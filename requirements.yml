@@ -3,10 +3,10 @@ collections:
   - name: ansible.posix
     version: "2.2.2"
   - name: community.postgresql
-    version: "5.1.2"
+    version: "5.1.3"
   - name: community.crypto
-    version: "3.5.1"
+    version: "3.6.0"
   - name: community.general
-    version: "13.5.1"
+    version: "13.5.2"
   - name: indigo423.grafana
     version: "7.5.0"
