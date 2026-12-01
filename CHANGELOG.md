@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.16.3] - 2026-12-01
+
+### Changed
+- OpenNMS Horizon 36.0.6 (#271).
+- Grafana 13.3.2 (#272).
+- Grafana Pyroscope server 2.4.4 (#270).
+- `community.crypto` 3.6.0, `community.general` 13.5.2, `community.postgresql` 5.1.3 (#273). Run `make deps`.
+
 ## [0.16.2] - 2026-11-18
 
 ### Changed
@@ -383,6 +391,7 @@ and `vm-single` are unaffected.
 - Renovate configuration for automated Ansible Galaxy collection updates.
 - CI on standard GitHub-hosted runners with SHA-pinned actions and Dependabot.
 
+[0.16.3]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.16.3
 [0.16.2]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.16.2
 [0.16.1]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.16.1
 [0.16.0]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.16.0
