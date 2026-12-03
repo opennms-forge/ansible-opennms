@@ -231,31 +231,8 @@
     - configuration
     - flows
 
-- name: Find the telemetry adapter files on disk
-  ansible.builtin.find:
-    paths: "{{ opennms_sentinel_home }}/etc"
-    patterns: "org.opennms.features.telemetry.adapters-*.cfg"
-  register: opennms_sentinel_adapter_files
-  # `always`: the removal below reads this result under its own tags.
-  tags:
-    - always
-
 - name: Remove telemetry adapters not handled by Sentinel
-  ansible.builtin.file:
-    path: "{{ item.path }}"
-    state: absent
-  loop: "{{ opennms_sentinel_adapter_files.files }}"
-  loop_control:
-    label: "{{ item.path | basename }}"
-  when: item.path | basename not in _opennms_sentinel_adapter_names
-  vars:
-    _opennms_sentinel_adapter_names: >-
-      {{ (opennms_sentinel_telemetry_adapters.keys()
-          | map('regex_replace', '^', 'org.opennms.features.telemetry.adapters-')
-          | map('regex_replace', '$', '.cfg')
-          | list) if opennms_elastic_flows | length > 0 else [] }}
-  notify:
-    - Restart sentinel
+  ansible.builtin.include_tasks: 32-flow-adapters-cleanup.yml
   tags:
     - opennms
     - sentinel

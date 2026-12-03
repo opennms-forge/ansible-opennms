@@ -13,7 +13,8 @@
 - name: Switch off the adapters on the flow queues
   ansible.builtin.replace:
     path: "{{ opennms_home }}/etc/telemetryd-configuration.xml"
-    after: '<queue name="{{ item }}">'
+    # The opening tag may carry threads, queue-size and the like.
+    after: '<queue name="{{ item }}"[^>]*>'
     before: '</queue>'
     regexp: '(<adapter [^>]*enabled=")true(")'
     replace: '\1false\2'

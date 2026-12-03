@@ -39,8 +39,13 @@ opennms_elastic_flows: {}
 # parser that fills it, or Sentinel starts cleanly and consumes nothing. The
 # names below are the ones the stock Minion flow listener uses.
 #
-# Setting the variable replaces the whole mapping. A file whose alias is no
-# longer listed is removed.
+# An adapter may carry `parameters`, a mapping written as
+# adapters.<n>.parameters.<key>.
+#
+# Setting the variable replaces the whole mapping. A file the role wrote for an
+# alias that is no longer listed is removed. An adapter file made by hand or
+# with Karaf's config:edit is left alone, unless its alias is listed here: then
+# the role owns it and overwrites it.
 opennms_sentinel_telemetry_adapters:
   netflow5:
     name: Netflow-5

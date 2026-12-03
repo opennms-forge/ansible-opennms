@@ -23,11 +23,10 @@
     - ../roles/opennms_core/defaults/main.yml
   vars:
     _stock: "{{ playbook_dir }}/flow-adapters/telemetryd-configuration.xml"
-    _flow_queues: [Netflow-5, Netflow-9, IPFIX, SFlow]
     # Each flow queue's block, from its opening tag to its closing one.
     _queue_blocks: >-
       {{ lookup('ansible.builtin.file', _work.path ~ '/etc/telemetryd-configuration.xml')
-         | regex_findall('(?s)<queue name="(?:Netflow-5|Netflow-9|IPFIX|SFlow)">.*?</queue>') }}
+         | regex_findall('(?s)<queue name="(?:Netflow-5|Netflow-9|IPFIX|SFlow)"[^>]*>.*?</queue>') }}
     _enabled_in_flow_queues: >-
       {{ _queue_blocks | map('regex_findall', '<adapter [^>]*enabled="true"') | map('length') | sum }}
     _enabled_total: >-
@@ -129,6 +128,30 @@
           ansible.builtin.assert:
             that:
               - lookup('ansible.builtin.file', _work.path ~ '/etc/telemetryd-configuration.xml') == lookup('ansible.builtin.file', _stock)
+            quiet: true
+
+        # Thread and queue size attributes on the queue element are the usual
+        # flow tuning. A switch that only finds the bare opening tag reports
+        # success here and leaves the Core consuming.
+        - name: Tune a flow queue the way an operator would
+          ansible.builtin.replace:
+            path: "{{ _work.path }}/etc/telemetryd-configuration.xml"
+            regexp: '<queue name="Netflow-5">'
+            replace: '<queue name="Netflow-5" threads="4" queue-size="20000">'
+          changed_when: false
+
+        - name: Run the tasks on the tuned file
+          ansible.builtin.include_tasks: ../roles/opennms_core/tasks/23-telemetryd.yml
+          vars:
+            opennms_home: "{{ _work.path }}"
+            opennms_core_flow_adapters_enabled: false
+
+        - name: Off reaches a queue that carries attributes
+          ansible.builtin.assert:
+            that:
+              - _queue_blocks | length == 4
+              - _enabled_in_flow_queues | int == 0
+              - _enabled_total | int == 1
             quiet: true
       always:
         - name: Remove the scratch OpenNMS home

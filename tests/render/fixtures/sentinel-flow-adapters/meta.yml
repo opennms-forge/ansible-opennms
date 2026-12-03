@@ -20,7 +20,8 @@ render_files:
   - name: org.opennms.features.telemetry.adapters-sflow.cfg
     src: org.opennms.features.telemetry.adapters.cfg.j2
     item: {key: sflow, value: "{{ opennms_sentinel_telemetry_adapters.sflow }}"}
-  # Two adapters on one queue: the index has to count up.
+  # Two adapters on one queue: the index has to count up, and an adapter's
+  # parameters render under its own index.
   - name: org.opennms.features.telemetry.adapters-two.cfg
     src: org.opennms.features.telemetry.adapters.cfg.j2
     item:
@@ -32,3 +33,6 @@ render_files:
             class-name: org.example.FirstAdapter
           - name: Second-Adapter
             class-name: org.example.SecondAdapter
+            parameters:
+              script: /opt/sentinel/etc/second.groovy
+              applicationDataCollection: true

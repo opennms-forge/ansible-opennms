@@ -184,8 +184,14 @@ opennms_sentinel_telemetry_adapters:
         class-name: org.example.MySecondAdapter
 ```
 
+An adapter may carry `parameters`, a mapping the role writes as `adapters.<n>.parameters.<key>`.
+
 Each alias becomes `etc/org.opennms.features.telemetry.adapters-<alias>.cfg`.
-A file whose alias is no longer listed is removed.
+The role removes a file it wrote once the alias is no longer listed.
+It never removes an adapter file made by hand or with Karaf's `config:edit`.
+
+Upgrading a Sentinel that already persists flows: the role now owns the files for the aliases `netflow5`, `netflow9`, `ipfix` and `sflow` and overwrites them.
+Move any setting you added to those files into `opennms_sentinel_telemetry_adapters` first.
 
 On the Core, set `opennms_core_flow_adapters_enabled: false` so it does not consume the same queues.
 

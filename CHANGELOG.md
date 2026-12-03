@@ -8,7 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - `opennms_sentinel` writes the telemetry adapter configs for flows from `opennms_sentinel_telemetry_adapters` when `opennms_elastic_flows` is set. Without them a Sentinel consumed no flow messages.
+- `make check-flow-adapters` checks the Core flow adapter switch and the Sentinel adapter cleanup against scratch directories.
 - `opennms_core_flow_adapters_enabled` switches the Telemetryd adapters on the flow queues off, for a Core whose flows a Sentinel persists.
+
+### Changed
+- A Sentinel with `opennms_elastic_flows` set: the role now owns `etc/org.opennms.features.telemetry.adapters-{netflow5,netflow9,ipfix,sflow}.cfg` and overwrites them. Move hand-made settings in those files into `opennms_sentinel_telemetry_adapters` before upgrading. Adapter files under other aliases are not touched.
 
 ## [0.16.3] - 2026-12-01
 

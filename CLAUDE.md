@@ -12,7 +12,7 @@ make check-urls           # every composed download URL in role defaults resolve
 make check-render         # rendered templates match tests/render/expected/ byte for byte
 make check-render-record  # re-record after an intended rendering change; read the diff
 make check-tags           # a tag filter cannot select a task without its registered inputs or an include without its inner tags
-make check-flow-adapters  # the Core flow adapter switch against the stock telemetryd-configuration.xml
+make check-flow-adapters  # the Core flow adapter switch and the Sentinel adapter cleanup, on scratch files
 make verify               # the six checks above
 ansible-playbook -i tests/render/fixtures/<name>/hosts.yml tests/check-rendered-config.yml -e fixture=<name>   # one fixture
 ansible-playbook -i inventory/simple-stack.yml opennms-playbook.yml   # colocated test rig

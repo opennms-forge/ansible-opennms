@@ -11,7 +11,7 @@ help:
 	@echo "  check-render         Compare rendered configuration to the recorded expectations"
 	@echo "  check-render-record  Re-record those expectations after an intended change"
 	@echo "  check-tags           Fail when a tag filter can select a task without what it depends on"
-	@echo "  check-flow-adapters  Run the Core flow adapter switch against the stock Telemetryd file"
+	@echo "  check-flow-adapters  Run the Core flow adapter switch and the Sentinel adapter cleanup on scratch files"
 	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters"
 
 deps:
@@ -68,7 +68,10 @@ check-tags:
 # telemetryd-configuration.xml. They edit a packaged file in place, so
 # check-render has no template to render; this checks which adapters they
 # touch, that a second run changes nothing, and that the switch reverses.
+# The second play runs the Sentinel role's adapter cleanup against a scratch
+# directory: it deletes files, and may only delete the ones the role wrote.
 check-flow-adapters:
 	ansible-playbook tests/check-flow-adapters.yml
+	ansible-playbook tests/check-sentinel-adapter-cleanup.yml
 
 verify: lint check-credentials check-urls check-render check-tags check-flow-adapters
