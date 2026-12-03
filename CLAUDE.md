@@ -12,12 +12,13 @@ make check-urls           # every composed download URL in role defaults resolve
 make check-render         # rendered templates match tests/render/expected/ byte for byte
 make check-render-record  # re-record after an intended rendering change; read the diff
 make check-tags           # a tag filter cannot select a task without its registered inputs or an include without its inner tags
-make verify               # the five checks above
+make check-flow-adapters  # the Core flow adapter switch against the stock telemetryd-configuration.xml
+make verify               # the six checks above
 ansible-playbook -i tests/render/fixtures/<name>/hosts.yml tests/check-rendered-config.yml -e fixture=<name>   # one fixture
 ansible-playbook -i inventory/simple-stack.yml opennms-playbook.yml   # colocated test rig
 ```
 
-CI is `.github/workflows/quality-gates.yml`, called by `ci.yml` on every PR and push to main and by `galaxy-release.yml` before publishing. It runs the five Makefile checks plus actionlint and zizmor on the workflows.
+CI is `.github/workflows/quality-gates.yml`, called by `ci.yml` on every PR and push to main and by `galaxy-release.yml` before publishing. It runs the six Makefile checks plus actionlint and zizmor on the workflows.
 
 ## Git
 

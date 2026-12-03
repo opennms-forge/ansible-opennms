@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- `opennms_sentinel` writes the telemetry adapter configs for flows from `opennms_sentinel_telemetry_adapters` when `opennms_elastic_flows` is set. Without them a Sentinel consumed no flow messages.
+- `opennms_core_flow_adapters_enabled` switches the Telemetryd adapters on the flow queues off, for a Core whose flows a Sentinel persists.
+
 ## [0.16.3] - 2026-12-01
 
 ### Changed

@@ -69,6 +69,8 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Compare rendered configuration
         run: make check-render
+      - name: Check the Core flow adapter switch
+        run: make check-flow-adapters
 
   workflows:
     # Lints the workflows themselves: unpinned actions, script injection, bad
