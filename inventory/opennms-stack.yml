@@ -153,8 +153,8 @@ all:
         #     sentinel-srv:
         #       ansible_host: 192.168.10.24
         #   vars:
-        #     # Flow persistence on Sentinel. Enable it here OR on Core, never
-        #     # both. Needs the elasticsearch group below.
+        #     # Flow persistence on Sentinel. Needs the elasticsearch group
+        #     # below, and the two Core settings after this group.
         #     opennms_elastic_flows:
         #       elasticUrl: >-
         #         http://{{ hostvars[groups['elasticsearch'][0]].ansible_host
@@ -164,6 +164,19 @@ all:
         #   # The database host comes from the stack-level value above, and the
         #   # Kafka bootstrap list from the role, which derives it from the
         #   # message_broker group.
+        #
+        # With a sentinel group, add both of these to the core group's vars.
+        # The Core reads flows from Elasticsearch through the same config, so
+        # it carries the URL too. The switch stops it consuming the flow queues
+        # the Sentinel reads.
+        #
+        #   opennms_core_flow_adapters_enabled: false
+        #   opennms_elastic_flows:
+        #     elasticUrl: >-
+        #       http://{{ hostvars[groups['elasticsearch'][0]].ansible_host
+        #                 | default(groups['elasticsearch'][0]) }}:9200
+        #     # elasticUrl: http://elastic.example.org:9200
+        #     elasticIndexStrategy: monthly
         #
         # Neither of the next two needs a reachability setting the way the
         # database and the broker do: Elasticsearch already binds 0.0.0.0, and

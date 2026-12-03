@@ -26,7 +26,8 @@ opennms_sentinel_distributed_datasource:
 
 # Elasticsearch flow persistence - disabled by default.
 # Populate this dict to enable flow persistence on Sentinel.
-# Do NOT also enable opennms_elastic_flows on Core when Sentinel handles flows.
+# The Core next to such a Sentinel keeps opennms_elastic_flows, because it
+# reads flows through it, and sets opennms_core_flow_adapters_enabled: false.
 # See inventory/group_vars/opennms_stack/vars.yml for all available properties and examples.
 opennms_elastic_flows: {}
 

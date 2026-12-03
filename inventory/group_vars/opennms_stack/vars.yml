@@ -20,11 +20,14 @@
 #
 # Elasticsearch flow persistence
 #
-# Flow data can be persisted by Core (single-node) OR by one or more Sentinels.
-# Enable it on exactly ONE of the two roles - never both.
+# Flow data is persisted by Core (single-node) OR by one or more Sentinels.
 #
-# Core or Sentinel handles flow persistence
-#   Set in group_vars for the Core host group or the Sentinel host group to handle flow persistence.
+# Core persists: set opennms_elastic_flows on the Core host group only.
+#
+# Sentinel persists: set opennms_elastic_flows on the Sentinel host group AND
+# on the Core host group, because Core reads flows through the same config.
+# Then set opennms_core_flow_adapters_enabled: false on the Core host group,
+# so the Core does not consume the flow queues the Sentinels read.
 #
 #   opennms_elastic_flows:
 #     elasticUrl: http://elasticsearch-host:9200

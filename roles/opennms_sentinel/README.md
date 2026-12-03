@@ -194,6 +194,8 @@ Upgrading a Sentinel that already persists flows: the role now owns the files fo
 Move any setting you added to those files into `opennms_sentinel_telemetry_adapters` first.
 
 On the Core, set `opennms_core_flow_adapters_enabled: false` so it does not consume the same queues.
+That also disables the Core's `SFlow-Telemetry` adapter, which turns sFlow counter samples into host metrics.
+The default mapping lists only `SFlow-Adapter`, so those metrics are no longer collected.
 
 ## Variables
 
