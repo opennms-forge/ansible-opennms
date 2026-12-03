@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-03
+
 ### Added
 - `opennms_sentinel` writes the telemetry adapter configs for flows from `opennms_sentinel_telemetry_adapters` when `opennms_elastic_flows` is set. Without them a Sentinel consumed no flow messages (#277).
 - `make check-flow-adapters` checks the Core flow adapter switch and the Sentinel adapter cleanup against scratch directories (#277).
@@ -399,6 +401,7 @@ and `vm-single` are unaffected.
 - Renovate configuration for automated Ansible Galaxy collection updates.
 - CI on standard GitHub-hosted runners with SHA-pinned actions and Dependabot.
 
+[0.17.0]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.17.0
 [0.16.3]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.16.3
 [0.16.2]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.16.2
 [0.16.1]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.16.1
