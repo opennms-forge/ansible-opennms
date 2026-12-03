@@ -19,6 +19,10 @@
     regexp: '(<adapter [^>]*enabled=")true(")'
     replace: '\1false\2'
   loop: "{{ opennms_core_flow_queues }}"
+  register: opennms_core_flow_switch
+  # `replace` reports ok when the file has no such queue. That queue then keeps
+  # its consumer, so it is a failure here.
+  failed_when: "'Pattern for before/after' in (opennms_core_flow_switch.msg | default(''))"
   when:
     - opennms_core_flow_adapters_enabled is not none
     - not (opennms_core_flow_adapters_enabled | bool)

@@ -140,18 +140,53 @@
             replace: '<queue name="Netflow-5" threads="4" queue-size="20000">'
           changed_when: false
 
+        # The switch stops at the queue's closing tag. Without that bound it
+        # runs to the end of the file and takes this adapter with it.
+        - name: Enable an adapter on a queue after the flow queues
+          ansible.builtin.replace:
+            path: "{{ _work.path }}/etc/telemetryd-configuration.xml"
+            regexp: '(<adapter name="BMP-Persisting-Adapter" [^>]*enabled=")false(")'
+            replace: '\1true\2'
+          changed_when: false
+
         - name: Run the tasks on the tuned file
           ansible.builtin.include_tasks: ../roles/opennms_core/tasks/23-telemetryd.yml
           vars:
             opennms_home: "{{ _work.path }}"
             opennms_core_flow_adapters_enabled: false
 
-        - name: Off reaches a queue that carries attributes
+        - name: Off reaches a queue that carries attributes and stops at its end
           ansible.builtin.assert:
             that:
               - _queue_blocks | length == 4
               - _enabled_in_flow_queues | int == 0
-              - _enabled_total | int == 1
+              # The Multi-UDP-9999 listener and the BMP adapter.
+              - _enabled_total | int == 2
+              - >-
+                lookup('ansible.builtin.file', _work.path ~ '/etc/telemetryd-configuration.xml')
+                is search('<adapter name="BMP-Persisting-Adapter" [^>]*enabled="true"')
+            quiet: true
+
+        # A queue the file does not have is a queue the switch did not reach.
+        # Reporting ok there leaves the Core consuming with nothing said.
+        - name: Run the tasks with a queue the file does not have
+          block:
+            - name: Switch off a missing queue
+              ansible.builtin.include_tasks: ../roles/opennms_core/tasks/23-telemetryd.yml
+              vars:
+                opennms_home: "{{ _work.path }}"
+                opennms_core_flow_adapters_enabled: false
+                opennms_core_flow_queues:
+                  - No-Such-Queue
+          rescue:
+            - name: Note that the tasks failed
+              ansible.builtin.set_fact:
+                _missing_queue_failed: true
+
+        - name: Off fails on a queue it cannot find
+          ansible.builtin.assert:
+            that:
+              - _missing_queue_failed | default(false)
             quiet: true
       always:
         - name: Remove the scratch OpenNMS home
