@@ -26,9 +26,48 @@ opennms_sentinel_distributed_datasource:
 
 # Elasticsearch flow persistence - disabled by default.
 # Populate this dict to enable flow persistence on Sentinel.
-# Do NOT also enable opennms_elastic_flows on Core when Sentinel handles flows.
+# The Core next to such a Sentinel keeps opennms_elastic_flows, because it
+# reads flows through it, and sets opennms_core_flow_adapters_enabled: false.
 # See inventory/group_vars/opennms_stack/vars.yml for all available properties and examples.
 opennms_elastic_flows: {}
+
+# Telemetry adapters - what makes Sentinel consume flow messages. One entry per
+# file etc/org.opennms.features.telemetry.adapters-<alias>.cfg. Rendered only
+# when opennms_elastic_flows is set, and removed again when it is empty, so the
+# two cannot disagree.
+#
+# `name` is the queue Sentinel reads. It must equal the queue of the Minion
+# parser that fills it, or Sentinel starts cleanly and consumes nothing. The
+# names below are the ones the stock Minion flow listener uses.
+#
+# An adapter may carry `parameters`, a mapping written as
+# adapters.<n>.parameters.<key>.
+#
+# Setting the variable replaces the whole mapping. A file the role wrote for an
+# alias that is no longer listed is removed. An adapter file made by hand or
+# with Karaf's config:edit is left alone, unless its alias is listed here: then
+# the role owns it and overwrites it.
+opennms_sentinel_telemetry_adapters:
+  netflow5:
+    name: Netflow-5
+    adapters:
+      - name: Netflow-5-Adapter
+        class-name: org.opennms.netmgt.telemetry.protocols.netflow.adapter.netflow5.Netflow5Adapter
+  netflow9:
+    name: Netflow-9
+    adapters:
+      - name: Netflow-9-Adapter
+        class-name: org.opennms.netmgt.telemetry.protocols.netflow.adapter.netflow9.Netflow9Adapter
+  ipfix:
+    name: IPFIX
+    adapters:
+      - name: IPFIX-Adapter
+        class-name: org.opennms.netmgt.telemetry.protocols.netflow.adapter.ipfix.IpfixAdapter
+  sflow:
+    name: SFlow
+    adapters:
+      - name: SFlow-Adapter
+        class-name: org.opennms.netmgt.telemetry.protocols.sflow.adapter.SFlowAdapter
 
 # Continuous profiling with the pinned Grafana Pyroscope Java agent - disabled
 # by default. Populate this dict with the PYROSCOPE_* environment keys the agent

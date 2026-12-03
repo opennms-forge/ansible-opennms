@@ -45,6 +45,7 @@ tests/
 | `kafka-cluster` | `stub_kafka` → `server.properties` | the cluster form: sorted quorum voters with stable node ids, replication 3, min.isr 2 |
 | `mimir-single` | `stub_mimir` → `mimir-dicts.yml` | the dicts handed to `indigo423.grafana.mimir` for one node: memberlist carrying only the advertise address, in-memory rings, replication 1, filesystem storage, an address in every ring, multitenancy off |
 | `mimir-cluster` | `stub_mimir` → `mimir-dicts.yml` | the cluster form: sorted `join_members` from members declared out of order, replication 3, memberlist rings, S3 storage |
+| `sentinel-flow-adapters` | `opennms_sentinel` → four `org.opennms.features.telemetry.adapters-<alias>.cfg`, plus one with two adapters | the default queue names and adapter classes, which must match the Minion parsers, and that the adapter index counts up |
 | `remotewrite-default` | `opennms_core` → `org.opennms.plugins.tss.prometheus.cfg` | that the role defaults render the three-line file from before the optional write settings existed |
 | `remotewrite-tuned` | `opennms_core` → `org.opennms.plugins.tss.prometheus.cfg` | every optional write setting, declared out of order: the plugin property names, table order, and booleans rendered `true`/`false` |
 
@@ -59,7 +60,7 @@ Those values are chosen to break a naive rendering — JSON, a `$` a sourcing sh
 ## Adding a fixture
 
 1. `tests/render/fixtures/<name>/hosts.yml` — declare the groups the role reads. **Check the role's actual group variable**: `stub_kafka` reads `kafka_cluster_group`, which defaults to `message_broker`, not `kafka`. A fixture naming a group nothing reads renders the fallback shape and passes having tested nothing — that mistake was made while writing these.
-2. `meta.yml` — `render_role` and `render_files`.
+2. `meta.yml` — `render_role` and `render_files`. A template the role renders in a loop reads `item`; give that render file an `item` holding the entry the loop would.
 3. `vars.yml` — overrides, including `render_canary: fixture`.
 4. `mkdir tests/render/expected/<name>` and run `make check-render-record`.
 5. **Read the recorded output before committing it.** An expectation is only as good as the review it got; recording a defect converts this check from a net into a ratchet.

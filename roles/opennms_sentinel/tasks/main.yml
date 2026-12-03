@@ -209,6 +209,36 @@
     - configuration
     - elasticsearch
 
+# Without an adapter file per queue Sentinel installs the flow features and
+# consumes nothing. Tied to opennms_elastic_flows like the persistence config
+# above, so a Sentinel never reads flows it has nowhere to write.
+- name: Configure the telemetry adapters for flows
+  ansible.builtin.template:
+    src: org.opennms.features.telemetry.adapters.cfg.j2
+    dest: "{{ opennms_sentinel_home }}/etc/org.opennms.features.telemetry.adapters-{{ item.key }}.cfg"
+    owner: sentinel
+    group: sentinel
+    mode: "0640"
+  loop: "{{ opennms_sentinel_telemetry_adapters | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when: opennms_elastic_flows | length > 0
+  notify:
+    - Restart sentinel
+  tags:
+    - opennms
+    - sentinel
+    - configuration
+    - flows
+
+- name: Remove telemetry adapters not handled by Sentinel
+  ansible.builtin.include_tasks: 32-flow-adapters-cleanup.yml
+  tags:
+    - opennms
+    - sentinel
+    - configuration
+    - flows
+
 - name: Configure the Sentinel controller
   ansible.builtin.template:
     src: org.opennms.sentinel.controller.cfg.j2

@@ -1,0 +1,44 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Telemetryd starts a consumer for every queue that has an enabled adapter.
+# Core and Sentinel share one Kafka consumer group, so a Core that keeps a
+# single adapter on a flow queue takes a share of that queue's messages away
+# from the Sentinels. Switching off means every adapter on the four flow
+# queues, not the four that persist flows: the stock sFlow queue carries a
+# second enabled adapter.
+#
+# The file is the packaged one, edited in place. `replace` rather than an XML
+# module, so the target needs no extra library.
+- name: Switch off the adapters on the flow queues
+  ansible.builtin.replace:
+    path: "{{ opennms_home }}/etc/telemetryd-configuration.xml"
+    # The opening tag may carry threads, queue-size and the like.
+    after: '<queue name="{{ item }}"[^>]*>'
+    before: '</queue>'
+    regexp: '(<adapter [^>]*enabled=")true(")'
+    replace: '\1false\2'
+  loop: "{{ opennms_core_flow_queues }}"
+  register: opennms_core_flow_switch
+  # `replace` reports ok when the file has no such queue. That queue then keeps
+  # its consumer, so it is a failure here.
+  failed_when: "'Pattern for before/after' in (opennms_core_flow_switch.msg | default(''))"
+  when:
+    - opennms_core_flow_adapters_enabled is not none
+    - not (opennms_core_flow_adapters_enabled | bool)
+  notify:
+    - Restart opennms
+
+# Back to what the package ships, which is not "everything on": each flow queue
+# also has a telemetry adapter that is off in the stock file, except sFlow's.
+- name: Switch the stock adapters on the flow queues back on
+  ansible.builtin.replace:
+    path: "{{ opennms_home }}/etc/telemetryd-configuration.xml"
+    regexp: '(<adapter name="{{ item }}" [^>]*enabled=")false(")'
+    replace: '\1true\2'
+  loop: "{{ opennms_core_flow_adapters_stock }}"
+  when:
+    - opennms_core_flow_adapters_enabled is not none
+    - opennms_core_flow_adapters_enabled | bool
+  notify:
+    - Restart opennms

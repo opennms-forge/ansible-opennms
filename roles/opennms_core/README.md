@@ -207,6 +207,26 @@ opennms_services:
 
 Empty by default; upstream defaults apply for every unmodified service. `Manager` and `Eventd` are not toggleable.
 
+### Flows next to a Sentinel
+
+Telemetryd starts a consumer for every queue that has an enabled adapter, and the packaged `telemetryd-configuration.xml` enables adapters on the NetFlow v5, NetFlow v9, IPFIX and sFlow queues.
+Core and Sentinel share one Kafka consumer group.
+A Core that keeps those adapters takes a share of the flow messages away from the Sentinels.
+
+| Variable | Purpose |
+| --- | --- |
+| `opennms_core_flow_adapters_enabled` | Unset by default, which leaves the packaged file alone. `false` disables every adapter on the flow queues, so Core starts no consumer for them. `true` switches the adapters the package ships enabled back on. |
+| `opennms_core_flow_queues` | The queues the switch covers. `false` fails the run when the file lacks one of them. |
+| `opennms_core_flow_adapters_stock` | The adapters `true` switches back on. |
+
+Set `opennms_core_flow_adapters_enabled: false` on a Core whose flows a Sentinel persists.
+Keep `opennms_elastic_flows` set on that Core: it reads flows from Elasticsearch through the same config.
+With the adapters off the Core does not process flows sent to its own listener on UDP 9999, so send them to a Minion.
+
+`false` also disables `SFlow-Telemetry`, the second adapter on the sFlow queue.
+It turns sFlow counter samples into host metrics.
+The default `opennms_sentinel_telemetry_adapters` does not take it over, so those metrics are no longer collected.
+
 ### Web UI and TLS
 
 The role serves the web UI over HTTPS on port 8443 and binds plaintext HTTP on port 8980 to `127.0.0.1`.

@@ -9,6 +9,10 @@
     src: "{{ playbook_dir }}/../roles/{{ render_role }}/templates/{{ render_file.src }}"
     dest: "{{ _render_tmp.path }}/{{ render_file.name }}"
     mode: "0644"
+  # A template the role renders in a loop reads `item`. A fixture hands it the
+  # entry the role's loop would through an optional `item` on the render file.
+  vars:
+    item: "{{ render_file.item | default({}) }}"
   changed_when: false
 
 # Recording is a separate, visible act rather than an automatic fallback for a

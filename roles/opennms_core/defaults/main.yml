@@ -173,10 +173,33 @@ opennms_properties_message_broker:
   org.opennms.core.ipc.kafka.bootstrap.servers: localhost:9092
 
 # Elasticsearch flow persistence - disabled by default on Core.
-# Enable when running a single-node stack without Sentinel.
-# Do NOT enable on Core and Sentinel at the same time.
+# Core reads flows through this config as well as writing them, so a Core next
+# to a Sentinel keeps it. What stops such a Core from consuming the flows is
+# opennms_core_flow_adapters_enabled below, not leaving this empty.
 # See inventory/group_vars/opennms_stack/vars.yml for override examples.
 opennms_elastic_flows: {}
+
+# Telemetryd's flow adapters. Unset leaves telemetryd-configuration.xml as the
+# package ships it. Set it to false on a Core whose flows a Sentinel persists:
+# the role then disables every adapter on the flow queues, so Core starts no
+# consumer for them and the Sentinels get every message. true switches the
+# adapters the package ships enabled back on.
+opennms_core_flow_adapters_enabled:
+
+# The queues that switch covers, and the adapters the stock file has enabled on
+# them. Change these only for a telemetryd-configuration.xml that differs from
+# the packaged one.
+opennms_core_flow_queues:
+  - Netflow-5
+  - Netflow-9
+  - IPFIX
+  - SFlow
+opennms_core_flow_adapters_stock:
+  - Netflow-5-Adapter
+  - Netflow-9-Adapter
+  - IPFIX-Adapter
+  - SFlow-Adapter
+  - SFlow-Telemetry
 
 # Ports opened in the host firewall: UFW on Debian and Ubuntu when UFW is
 # installed, firewalld on EL 10 when it is running. `port/proto`, or

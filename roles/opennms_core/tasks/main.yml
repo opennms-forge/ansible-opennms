@@ -286,6 +286,19 @@
     - core
     - timeseries
 
+- name: Configure the Telemetryd flow adapters
+  ansible.builtin.include_tasks:
+    file: 23-telemetryd.yml
+    apply:
+      tags:
+        - core
+        - configuration
+        - telemetryd
+  tags:
+    - core
+    - configuration
+    - telemetryd
+
 - name: Enable systemd unit for OpenNMS {{ opennms_distribution }}
   ansible.builtin.service:
     name: opennms.service

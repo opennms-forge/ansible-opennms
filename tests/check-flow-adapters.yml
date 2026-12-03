@@ -1,0 +1,196 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs the Core role's Telemetryd tasks against a copy of the stock
+# telemetryd-configuration.xml and checks what they change.
+#
+# Why this exists: the tasks edit a packaged XML file in place, so there is no
+# template for `make check-render` to render. What they must get right is which
+# adapters they touch. A Core that keeps one adapter on a flow queue keeps a
+# consumer on it, in the same Kafka consumer group as the Sentinels, and takes
+# a share of the flows without persisting them. The stock sFlow queue has two
+# enabled adapters, which is the case a switch keyed on adapter names misses.
+#
+# Nothing is connected to and nothing outside a temporary directory is written.
+#
+#   ansible-playbook tests/check-flow-adapters.yml
+- name: Verify the Core flow adapter switch
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  # The queue and adapter lists the tasks loop over are role defaults.
+  vars_files:
+    - ../roles/opennms_core/defaults/main.yml
+  vars:
+    _stock: "{{ playbook_dir }}/flow-adapters/telemetryd-configuration.xml"
+    # Each flow queue's block, from its opening tag to its closing one.
+    _queue_blocks: >-
+      {{ lookup('ansible.builtin.file', _work.path ~ '/etc/telemetryd-configuration.xml')
+         | regex_findall('(?s)<queue name="(?:Netflow-5|Netflow-9|IPFIX|SFlow)"[^>]*>.*?</queue>') }}
+    _enabled_in_flow_queues: >-
+      {{ _queue_blocks | map('regex_findall', '<adapter [^>]*enabled="true"') | map('length') | sum }}
+    _enabled_total: >-
+      {{ lookup('ansible.builtin.file', _work.path ~ '/etc/telemetryd-configuration.xml')
+         | regex_findall('enabled="true"') | length }}
+  handlers:
+    # The tasks notify the role's handler. Here there is no service to restart.
+    - name: Restart opennms
+      ansible.builtin.debug:
+        msg: restart skipped in the check
+  tasks:
+    - name: Create a scratch OpenNMS home
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: flow-adapters-
+      register: _work
+      changed_when: false
+
+    - name: Run the checks, then clean up
+      block:
+        - name: Create the etc directory
+          ansible.builtin.file:
+            path: "{{ _work.path }}/etc"
+            state: directory
+            mode: "0755"
+          changed_when: false
+
+        - name: Copy the stock file
+          ansible.builtin.copy:
+            src: "{{ _stock }}"
+            dest: "{{ _work.path }}/etc/telemetryd-configuration.xml"
+            mode: "0644"
+          changed_when: false
+
+        - name: The stock file has the shape this check assumes
+          ansible.builtin.assert:
+            that:
+              - _queue_blocks | length == 4
+              - _enabled_in_flow_queues | int == 5
+              - _enabled_total | int == 6
+            quiet: true
+
+        - name: Run the tasks with the variable unset
+          ansible.builtin.include_tasks: ../roles/opennms_core/tasks/23-telemetryd.yml
+          vars:
+            opennms_home: "{{ _work.path }}"
+            opennms_core_flow_adapters_enabled:
+
+        - name: Unset leaves the file alone
+          ansible.builtin.assert:
+            that:
+              - lookup('ansible.builtin.file', _work.path ~ '/etc/telemetryd-configuration.xml') == lookup('ansible.builtin.file', _stock)
+            quiet: true
+
+        - name: Run the tasks with the adapters switched off
+          ansible.builtin.include_tasks: ../roles/opennms_core/tasks/23-telemetryd.yml
+          vars:
+            opennms_home: "{{ _work.path }}"
+            opennms_core_flow_adapters_enabled: false
+
+        - name: Off disables every adapter on the flow queues and nothing else
+          ansible.builtin.assert:
+            that:
+              - _enabled_in_flow_queues | int == 0
+              # What is left is the Multi-UDP-9999 listener.
+              - _enabled_total | int == 1
+            quiet: true
+
+        - name: Remember the switched-off file
+          ansible.builtin.stat:
+            path: "{{ _work.path }}/etc/telemetryd-configuration.xml"
+          register: _off
+
+        - name: Run the tasks a second time
+          ansible.builtin.include_tasks: ../roles/opennms_core/tasks/23-telemetryd.yml
+          vars:
+            opennms_home: "{{ _work.path }}"
+            opennms_core_flow_adapters_enabled: false
+
+        - name: Read the file after the second run
+          ansible.builtin.stat:
+            path: "{{ _work.path }}/etc/telemetryd-configuration.xml"
+          register: _off_again
+
+        - name: A second run changes nothing
+          ansible.builtin.assert:
+            that:
+              - _off.stat.checksum == _off_again.stat.checksum
+              - _off.stat.mtime == _off_again.stat.mtime
+            quiet: true
+
+        - name: Run the tasks with the adapters switched on
+          ansible.builtin.include_tasks: ../roles/opennms_core/tasks/23-telemetryd.yml
+          vars:
+            opennms_home: "{{ _work.path }}"
+            opennms_core_flow_adapters_enabled: true
+
+        - name: On restores the stock file
+          ansible.builtin.assert:
+            that:
+              - lookup('ansible.builtin.file', _work.path ~ '/etc/telemetryd-configuration.xml') == lookup('ansible.builtin.file', _stock)
+            quiet: true
+
+        # Thread and queue size attributes on the queue element are the usual
+        # flow tuning. A switch that only finds the bare opening tag reports
+        # success here and leaves the Core consuming.
+        - name: Tune a flow queue the way an operator would
+          ansible.builtin.replace:
+            path: "{{ _work.path }}/etc/telemetryd-configuration.xml"
+            regexp: '<queue name="Netflow-5">'
+            replace: '<queue name="Netflow-5" threads="4" queue-size="20000">'
+          changed_when: false
+
+        # The switch stops at the queue's closing tag. Without that bound it
+        # runs to the end of the file and takes this adapter with it.
+        - name: Enable an adapter on a queue after the flow queues
+          ansible.builtin.replace:
+            path: "{{ _work.path }}/etc/telemetryd-configuration.xml"
+            regexp: '(<adapter name="BMP-Persisting-Adapter" [^>]*enabled=")false(")'
+            replace: '\1true\2'
+          changed_when: false
+
+        - name: Run the tasks on the tuned file
+          ansible.builtin.include_tasks: ../roles/opennms_core/tasks/23-telemetryd.yml
+          vars:
+            opennms_home: "{{ _work.path }}"
+            opennms_core_flow_adapters_enabled: false
+
+        - name: Off reaches a queue that carries attributes and stops at its end
+          ansible.builtin.assert:
+            that:
+              - _queue_blocks | length == 4
+              - _enabled_in_flow_queues | int == 0
+              # The Multi-UDP-9999 listener and the BMP adapter.
+              - _enabled_total | int == 2
+              - >-
+                lookup('ansible.builtin.file', _work.path ~ '/etc/telemetryd-configuration.xml')
+                is search('<adapter name="BMP-Persisting-Adapter" [^>]*enabled="true"')
+            quiet: true
+
+        # A queue the file does not have is a queue the switch did not reach.
+        # Reporting ok there leaves the Core consuming with nothing said.
+        - name: Run the tasks with a queue the file does not have
+          block:
+            - name: Switch off a missing queue
+              ansible.builtin.include_tasks: ../roles/opennms_core/tasks/23-telemetryd.yml
+              vars:
+                opennms_home: "{{ _work.path }}"
+                opennms_core_flow_adapters_enabled: false
+                opennms_core_flow_queues:
+                  - No-Such-Queue
+          rescue:
+            - name: Note that the tasks failed
+              ansible.builtin.set_fact:
+                _missing_queue_failed: true
+
+        - name: Off fails on a queue it cannot find
+          ansible.builtin.assert:
+            that:
+              - _missing_queue_failed | default(false)
+            quiet: true
+      always:
+        - name: Remove the scratch OpenNMS home
+          ansible.builtin.file:
+            path: "{{ _work.path }}"
+            state: absent
+          changed_when: false

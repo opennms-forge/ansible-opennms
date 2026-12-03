@@ -1,0 +1,36 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+- name: Find the telemetry adapter files on disk
+  ansible.builtin.find:
+    paths: "{{ opennms_sentinel_home }}/etc"
+    patterns: "org.opennms.features.telemetry.adapters-*.cfg"
+    # Only files this role wrote. An adapter file made by hand or with Karaf's
+    # config:edit carries no banner and is never the role's to delete.
+    contains: '# Managed by Ansible'
+  register: opennms_sentinel_adapter_files
+  # `always`: the removal below reads this result under its own tags.
+  tags:
+    - always
+
+- name: Remove telemetry adapters not handled by Sentinel
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ opennms_sentinel_adapter_files.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path | basename not in _opennms_sentinel_adapter_names
+  vars:
+    _opennms_sentinel_adapter_names: >-
+      {{ (opennms_sentinel_telemetry_adapters.keys()
+          | map('regex_replace', '^', 'org.opennms.features.telemetry.adapters-')
+          | map('regex_replace', '$', '.cfg')
+          | list) if opennms_elastic_flows | length > 0 else [] }}
+  notify:
+    - Restart sentinel
+  tags:
+    - opennms
+    - sentinel
+    - configuration
+    - flows

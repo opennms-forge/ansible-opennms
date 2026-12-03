@@ -161,6 +161,42 @@ Setting the port back to `0` removes the option and restarts the Sentinel once.
 The jar stays on disk, unloaded.
 On a host that also runs Core or another component, give each its own port.
 
+## Flow persistence
+
+Sentinel persists flows to Elasticsearch when `opennms_elastic_flows` is set.
+The role then installs the flow features, writes the Elasticsearch config and writes one telemetry adapter file per entry of `opennms_sentinel_telemetry_adapters`.
+Without an adapter file Sentinel reads no queue, so the two are tied together: an empty `opennms_elastic_flows` removes the adapter files again.
+
+The default covers NetFlow v5, NetFlow v9, IPFIX and sFlow with the queue names of the stock Minion flow listener.
+`name` is the queue Sentinel reads and must equal the queue of the Minion parser that fills it.
+
+Setting the variable replaces the whole mapping.
+This example reads only NetFlow v9 and runs a second adapter on the same queue:
+
+```yaml
+opennms_sentinel_telemetry_adapters:
+  netflow9:
+    name: Netflow-9
+    adapters:
+      - name: Netflow-9-Adapter
+        class-name: org.opennms.netmgt.telemetry.protocols.netflow.adapter.netflow9.Netflow9Adapter
+      - name: My-Second-Adapter
+        class-name: org.example.MySecondAdapter
+```
+
+An adapter may carry `parameters`, a mapping the role writes as `adapters.<n>.parameters.<key>`.
+
+Each alias becomes `etc/org.opennms.features.telemetry.adapters-<alias>.cfg`.
+The role removes a file it wrote once the alias is no longer listed.
+It never removes an adapter file made by hand or with Karaf's `config:edit`.
+
+Upgrading a Sentinel that already persists flows: the role now owns the files for the aliases `netflow5`, `netflow9`, `ipfix` and `sflow` and overwrites them.
+Move any setting you added to those files into `opennms_sentinel_telemetry_adapters` first.
+
+On the Core, set `opennms_core_flow_adapters_enabled: false` so it does not consume the same queues.
+That also disables the Core's `SFlow-Telemetry` adapter, which turns sFlow counter samples into host metrics.
+The default mapping lists only `SFlow-Adapter`, so those metrics are no longer collected.
+
 ## Variables
 
 See [`defaults/main.yml`](defaults/main.yml).
