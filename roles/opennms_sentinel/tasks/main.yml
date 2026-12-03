@@ -209,6 +209,59 @@
     - configuration
     - elasticsearch
 
+# Without an adapter file per queue Sentinel installs the flow features and
+# consumes nothing. Tied to opennms_elastic_flows like the persistence config
+# above, so a Sentinel never reads flows it has nowhere to write.
+- name: Configure the telemetry adapters for flows
+  ansible.builtin.template:
+    src: org.opennms.features.telemetry.adapters.cfg.j2
+    dest: "{{ opennms_sentinel_home }}/etc/org.opennms.features.telemetry.adapters-{{ item.key }}.cfg"
+    owner: sentinel
+    group: sentinel
+    mode: "0640"
+  loop: "{{ opennms_sentinel_telemetry_adapters | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when: opennms_elastic_flows | length > 0
+  notify:
+    - Restart sentinel
+  tags:
+    - opennms
+    - sentinel
+    - configuration
+    - flows
+
+- name: Find the telemetry adapter files on disk
+  ansible.builtin.find:
+    paths: "{{ opennms_sentinel_home }}/etc"
+    patterns: "org.opennms.features.telemetry.adapters-*.cfg"
+  register: opennms_sentinel_adapter_files
+  # `always`: the removal below reads this result under its own tags.
+  tags:
+    - always
+
+- name: Remove telemetry adapters not handled by Sentinel
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ opennms_sentinel_adapter_files.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: item.path | basename not in _opennms_sentinel_adapter_names
+  vars:
+    _opennms_sentinel_adapter_names: >-
+      {{ (opennms_sentinel_telemetry_adapters.keys()
+          | map('regex_replace', '^', 'org.opennms.features.telemetry.adapters-')
+          | map('regex_replace', '$', '.cfg')
+          | list) if opennms_elastic_flows | length > 0 else [] }}
+  notify:
+    - Restart sentinel
+  tags:
+    - opennms
+    - sentinel
+    - configuration
+    - flows
+
 - name: Configure the Sentinel controller
   ansible.builtin.template:
     src: org.opennms.sentinel.controller.cfg.j2

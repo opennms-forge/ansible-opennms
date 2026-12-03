@@ -1,0 +1,34 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+render_role: opennms_sentinel
+
+# The role renders one file per alias from one template, looping the mapping.
+# `item` hands each render the entry the role's loop would. All four defaults
+# are rendered, because a queue name that differs from the Minion parser's
+# leaves a Sentinel that starts cleanly and consumes nothing.
+render_files:
+  - name: org.opennms.features.telemetry.adapters-netflow5.cfg
+    src: org.opennms.features.telemetry.adapters.cfg.j2
+    item: {key: netflow5, value: "{{ opennms_sentinel_telemetry_adapters.netflow5 }}"}
+  - name: org.opennms.features.telemetry.adapters-netflow9.cfg
+    src: org.opennms.features.telemetry.adapters.cfg.j2
+    item: {key: netflow9, value: "{{ opennms_sentinel_telemetry_adapters.netflow9 }}"}
+  - name: org.opennms.features.telemetry.adapters-ipfix.cfg
+    src: org.opennms.features.telemetry.adapters.cfg.j2
+    item: {key: ipfix, value: "{{ opennms_sentinel_telemetry_adapters.ipfix }}"}
+  - name: org.opennms.features.telemetry.adapters-sflow.cfg
+    src: org.opennms.features.telemetry.adapters.cfg.j2
+    item: {key: sflow, value: "{{ opennms_sentinel_telemetry_adapters.sflow }}"}
+  # Two adapters on one queue: the index has to count up.
+  - name: org.opennms.features.telemetry.adapters-two.cfg
+    src: org.opennms.features.telemetry.adapters.cfg.j2
+    item:
+      key: two
+      value:
+        name: Netflow-9
+        adapters:
+          - name: First-Adapter
+            class-name: org.example.FirstAdapter
+          - name: Second-Adapter
+            class-name: org.example.SecondAdapter
