@@ -5,8 +5,9 @@
 # and checks what it leaves in custom.system.properties.
 #
 # Why this exists: Horizon's flow code reads opennms.home and the Sentinel
-# package sets none, so the role adds the line. The package file and a person
-# may hold other settings. The task may only touch the one line.
+# package sets none, so the role adds the line. The package ships no such file,
+# so the task creates it on a fresh install. A person may have put other
+# settings in it; on an existing file the task may only touch the one line.
 #
 #   ansible-playbook tests/check-sentinel-system-properties.yml
 - name: Verify the Sentinel system property task
@@ -48,6 +49,26 @@
             state: directory
             mode: "0755"
           changed_when: false
+
+        # A fresh install: the package ships no custom.system.properties,
+        # system.properties only names it as an optional include (#279).
+        - name: Run the task on a home without the file
+          ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/33-system-properties.yml
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+
+        - name: Note the created file
+          ansible.builtin.stat:
+            path: "{{ _file }}"
+          register: _created
+
+        - name: A missing file is created with the one line, readable by the sentinel user
+          ansible.builtin.assert:
+            that:
+              - _created.stat.exists
+              - _created.stat.mode == "0644"
+              - _lines == ['opennms.home = ' ~ _work.path]
+            quiet: true
 
         - name: Write a package-like file
           ansible.builtin.copy:
