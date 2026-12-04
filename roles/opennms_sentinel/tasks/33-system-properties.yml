@@ -16,7 +16,13 @@
     dest: "{{ opennms_sentinel_home }}/etc/custom.system.properties"
     force: false
     mode: "0644"
+  tags:
+    - opennms
+    - sentinel
+    - configuration
 
+# Both tasks carry the tags themselves: the include applies its tags to the
+# include only, so an untagged task here is skipped under `--tags sentinel`.
 # One line only: a person may have put other settings in the file.
 # lineinfile keeps owner and mode of an existing file.
 - name: Set opennms.home in the Sentinel system properties
@@ -27,3 +33,7 @@
     create: false
   notify:
     - Restart sentinel
+  tags:
+    - opennms
+    - sentinel
+    - configuration
