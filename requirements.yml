@@ -9,4 +9,4 @@ collections:
   - name: community.general
     version: "13.5.2"
   - name: indigo423.grafana
-    version: "7.5.0"
+    version: "7.6.0"
