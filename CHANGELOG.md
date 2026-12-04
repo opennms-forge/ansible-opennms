@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- `opennms_sentinel` sets the `opennms.home` system property in `etc/custom.system.properties`. It creates the file on a fresh install, where the package ships none, and leaves every other line of an existing file alone. Without it a Sentinel with `opennms_elastic_flows` set reported active and persisted no flows: the Elasticsearch persistence and every flow adapter failed with a `NullPointerException` (#279).
+
 ## [0.17.0] - 2026-12-03
 
 ### Added

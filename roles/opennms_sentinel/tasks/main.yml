@@ -180,6 +180,13 @@
     - sentinel
     - configuration
 
+- name: Set the Sentinel system properties
+  ansible.builtin.include_tasks: 33-system-properties.yml
+  tags:
+    - opennms
+    - sentinel
+    - configuration
+
 - name: Configure the Elasticsearch flow persistence
   ansible.builtin.template:
     src: org.opennms.features.flows.persistence.elastic.cfg.j2

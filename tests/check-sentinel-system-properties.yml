@@ -1,0 +1,178 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs the Sentinel role's system property task against a scratch etc directory
+# and checks what it leaves in custom.system.properties.
+#
+# Why this exists: Horizon's flow code reads opennms.home and the Sentinel
+# package sets none, so the role adds the line. The package ships no such file,
+# so the task creates it on a fresh install. A person may have put other
+# settings in it; on an existing file the task may only touch the one line.
+#
+#   ansible-playbook tests/check-sentinel-system-properties.yml
+- name: Verify the Sentinel system property task
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../roles/opennms_sentinel/defaults/main.yml
+  vars:
+    _file: "{{ _work.path }}/etc/custom.system.properties"
+    _stock: |
+      org.opennms.instance.id=OpenNMS
+      #opennms.home = /commented
+    _wrong: |
+      org.opennms.instance.id=OpenNMS
+      opennms.home = /elsewhere
+    _unspaced: |
+      org.opennms.instance.id=OpenNMS
+        opennms.home=/x
+    _lines: "{{ lookup('ansible.builtin.file', _file).splitlines() }}"
+    _homes: "{{ _lines | select('match', '^\\s*opennms\\.home\\s*=') | list }}"
+  handlers:
+    - name: Restart sentinel
+      ansible.builtin.debug:
+        msg: restart skipped in the check
+  tasks:
+    - name: Create a scratch Sentinel home
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: sentinel-properties-
+      register: _work
+      changed_when: false
+
+    - name: Run the checks, then clean up
+      block:
+        - name: Create the etc directory
+          ansible.builtin.file:
+            path: "{{ _work.path }}/etc"
+            state: directory
+            mode: "0755"
+          changed_when: false
+
+        # A fresh install: the package ships no custom.system.properties,
+        # system.properties only names it as an optional include.
+        - name: Run the task on a home without the file
+          ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/33-system-properties.yml
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+
+        - name: Note the created file
+          ansible.builtin.stat:
+            path: "{{ _file }}"
+          register: _created
+
+        - name: A missing file is created with the one line, readable by the sentinel user
+          ansible.builtin.assert:
+            that:
+              - _created.stat.exists
+              - _created.stat.mode == "0644"
+              - _lines == ['opennms.home = ' ~ _work.path]
+            quiet: true
+
+        - name: Write a package-like file
+          ansible.builtin.copy:
+            content: "{{ _stock }}"
+            dest: "{{ _file }}"
+            mode: "0640"
+          changed_when: false
+
+        - name: Run the task on the stock file
+          ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/33-system-properties.yml
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+
+        - name: Stock keeps the other lines and gains one active opennms.home
+          ansible.builtin.assert:
+            that:
+              - "'org.opennms.instance.id=OpenNMS' in _lines"
+              - "'#opennms.home = /commented' in _lines"
+              - _homes == ['opennms.home = ' ~ _work.path]
+              - _lines[-1] == 'opennms.home = ' ~ _work.path
+            quiet: true
+
+        - name: Note the file after the first run
+          ansible.builtin.stat:
+            path: "{{ _file }}"
+          register: _first
+
+        - name: Run the task a second time
+          ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/33-system-properties.yml
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+
+        - name: Note the file after the second run
+          ansible.builtin.stat:
+            path: "{{ _file }}"
+          register: _second
+
+        - name: A second run changes nothing
+          ansible.builtin.assert:
+            that:
+              - _second.stat.checksum == _first.stat.checksum
+              - _second.stat.mtime == _first.stat.mtime
+              - _second.stat.mode == "0640"
+            quiet: true
+
+        - name: Write a file with a wrong opennms.home
+          ansible.builtin.copy:
+            content: "{{ _wrong }}"
+            dest: "{{ _file }}"
+            mode: "0640"
+          changed_when: false
+
+        - name: Run the task on the wrong file
+          ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/33-system-properties.yml
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+
+        - name: A wrong value is replaced, not duplicated
+          ansible.builtin.assert:
+            that:
+              - _homes == ['opennms.home = ' ~ _work.path]
+              - "'org.opennms.instance.id=OpenNMS' in _lines"
+            quiet: true
+
+        - name: Write a file with an indented, unspaced opennms.home
+          ansible.builtin.copy:
+            content: "{{ _unspaced }}"
+            dest: "{{ _file }}"
+            mode: "0640"
+          changed_when: false
+
+        - name: Run the task on the unspaced file
+          ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/33-system-properties.yml
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+
+        - name: An indented, unspaced line is replaced, not duplicated
+          ansible.builtin.assert:
+            that:
+              - _homes == ['opennms.home = ' ~ _work.path]
+            quiet: true
+
+        - name: Remove the file to preview an upgrade of a Sentinel that has none
+          ansible.builtin.file:
+            path: "{{ _file }}"
+            state: absent
+          changed_when: false
+
+        - name: Run the task in check mode
+          ansible.builtin.include_tasks:
+            file: ../roles/opennms_sentinel/tasks/33-system-properties.yml
+            apply:
+              check_mode: true
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+
+        - name: Check mode does not fail and writes nothing
+          ansible.builtin.stat:
+            path: "{{ _file }}"
+          register: _previewed
+          failed_when: _previewed.stat.exists
+      always:
+        - name: Remove the scratch Sentinel home
+          ansible.builtin.file:
+            path: "{{ _work.path }}"
+            state: absent
+          changed_when: false

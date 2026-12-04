@@ -197,6 +197,12 @@ On the Core, set `opennms_core_flow_adapters_enabled: false` so it does not cons
 That also disables the Core's `SFlow-Telemetry` adapter, which turns sFlow counter samples into host metrics.
 The default mapping lists only `SFlow-Adapter`, so those metrics are no longer collected.
 
+The role also sets `opennms.home` to `opennms_sentinel_home` in `etc/custom.system.properties`.
+Horizon's flow code reads it and the package does not set it.
+Without it the persistence and every adapter fail at start while `sentinel.service` still reports active.
+The package ships no such file, so the role creates it on a fresh install.
+On an existing file the role changes that one line and leaves the rest, the owner and the mode alone.
+
 ## Variables
 
 See [`defaults/main.yml`](defaults/main.yml).

@@ -11,7 +11,7 @@ help:
 	@echo "  check-render         Compare rendered configuration to the recorded expectations"
 	@echo "  check-render-record  Re-record those expectations after an intended change"
 	@echo "  check-tags           Fail when a tag filter can select a task without what it depends on"
-	@echo "  check-flow-adapters  Run the Core flow adapter switch and the Sentinel adapter cleanup on scratch files"
+	@echo "  check-flow-adapters  Run the Core flow adapter switch, the Sentinel adapter cleanup and the Sentinel system property on scratch files"
 	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters"
 
 deps:
@@ -70,8 +70,11 @@ check-tags:
 # touch, that a second run changes nothing, and that the switch reverses.
 # The second play runs the Sentinel role's adapter cleanup against a scratch
 # directory: it deletes files, and may only delete the ones the role wrote.
+# The third play runs the Sentinel role's opennms.home task against a scratch
+# properties file: it may only touch that one line.
 check-flow-adapters:
 	ansible-playbook tests/check-flow-adapters.yml
 	ansible-playbook tests/check-sentinel-adapter-cleanup.yml
+	ansible-playbook tests/check-sentinel-system-properties.yml
 
 verify: lint check-credentials check-urls check-render check-tags check-flow-adapters
