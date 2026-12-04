@@ -6,8 +6,9 @@
 # This task also sets the time-series strategy to the integration layer via
 # _ansible.remotewrite.properties (org.opennms.timeseries.strategy=integration).
 # Note: the default opennms_properties_timeseries dict still renders the RRD
-# strategy/graph-engine props in 20-config.yml; under the integration strategy
-# those RRD settings are inert, but they are not removed here.
+# strategy props in 20-config.yml. Under the integration strategy they are
+# inert, but they are not removed here. Its graph engine defaults to backshift,
+# which reads from the integration layer; rrdtool would break every graph.
 # The optional write settings render only when set, so a misspelt key would
 # otherwise be dropped without a trace and leave the plugin on its default.
 - name: Reject unknown opennms_remotewrite keys
