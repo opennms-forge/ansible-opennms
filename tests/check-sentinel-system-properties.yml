@@ -51,7 +51,7 @@
           changed_when: false
 
         # A fresh install: the package ships no custom.system.properties,
-        # system.properties only names it as an optional include (#279).
+        # system.properties only names it as an optional include.
         - name: Run the task on a home without the file
           ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/33-system-properties.yml
           vars:
@@ -150,6 +150,26 @@
             that:
               - _homes == ['opennms.home = ' ~ _work.path]
             quiet: true
+
+        - name: Remove the file to preview an upgrade of a Sentinel that has none
+          ansible.builtin.file:
+            path: "{{ _file }}"
+            state: absent
+          changed_when: false
+
+        - name: Run the task in check mode
+          ansible.builtin.include_tasks:
+            file: ../roles/opennms_sentinel/tasks/33-system-properties.yml
+            apply:
+              check_mode: true
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+
+        - name: Check mode does not fail and writes nothing
+          ansible.builtin.stat:
+            path: "{{ _file }}"
+          register: _previewed
+          failed_when: _previewed.stat.exists
       always:
         - name: Remove the scratch Sentinel home
           ansible.builtin.file:
