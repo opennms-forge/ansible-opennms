@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- `opennms_core` sets `org.opennms.web.graphs.engine` to `backshift` by default, in place of `rrdtool`. With the remote-write plugin enabled the rrdtool engine found no `.rrd` files and every performance graph showed a broken image. Backshift renders graphs from RRD files and from the integration layer alike. To keep rrdtool, set `opennms_properties_timeseries` in inventory (#282).
+
 ## [0.17.1] - 2026-12-04
 
 ### Fixed

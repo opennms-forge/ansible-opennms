@@ -159,11 +159,14 @@ opennms_jvm_conf: {}
 # true once the host runs a fixed JDK (17.0.21.1, 21.0.13.1, 25.0.5.1).
 opennms_core_base64_intrinsics: false
 
+# Backshift renders graphs from any time-series strategy, RRD and the
+# integration layer alike. The rrdtool engine can only read .rrd files, so it
+# breaks every graph once the remote-write plugin is enabled.
 opennms_properties_timeseries:
   org.opennms.rrd.strategyClass: org.opennms.netmgt.rrd.rrdtool.MultithreadedJniRrdStrategy
   org.opennms.rrd.interfaceJar: /usr/share/java/jrrd2.jar
   opennms.library.jrrd2: /usr/lib/jni/libjrrd2.so
-  org.opennms.web.graphs.engine: rrdtool
+  org.opennms.web.graphs.engine: backshift
   rrd.binary: /usr/bin/rrdtool
 
 opennms_properties_message_broker:
