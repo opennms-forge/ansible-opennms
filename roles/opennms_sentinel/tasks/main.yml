@@ -180,15 +180,8 @@
     - sentinel
     - configuration
 
-- name: Configure the Sentinel system properties
-  ansible.builtin.template:
-    src: custom.system.properties.j2
-    dest: "{{ opennms_sentinel_home }}/etc/custom.system.properties"
-    owner: sentinel
-    group: sentinel
-    mode: "0640"
-  notify:
-    - Restart sentinel
+- name: Set the Sentinel system properties
+  ansible.builtin.include_tasks: 33-system-properties.yml
   tags:
     - opennms
     - sentinel

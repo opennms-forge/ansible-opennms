@@ -1,0 +1,16 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Horizon's flow code reads opennms.home and the package sets none, so without
+# this line the Elasticsearch persistence and every flow adapter fail at start
+# with a NullPointerException while sentinel.service still reports active.
+# One line only: the file is the package's, and a person may have edited it.
+# Owner and mode stay as they are. lineinfile keeps them on an existing file.
+- name: Set opennms.home in the Sentinel system properties
+  ansible.builtin.lineinfile:
+    path: "{{ opennms_sentinel_home }}/etc/custom.system.properties"
+    regexp: '^\s*opennms\.home\s*='
+    line: "opennms.home = {{ opennms_sentinel_home }}"
+    create: false
+  notify:
+    - Restart sentinel

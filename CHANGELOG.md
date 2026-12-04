@@ -7,13 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Fixed
-- `opennms_sentinel` sets the `opennms.home` system property in `etc/custom.system.properties`. Without it a Sentinel with `opennms_elastic_flows` set started, reported active and persisted no flows: the Elasticsearch persistence and every flow adapter failed with a `NullPointerException` (#279).
-
-### Added
-- `opennms_sentinel_system_properties` adds Java system properties to that file (#279).
-
-### Changed
-- `opennms_sentinel` now owns `etc/custom.system.properties` and overwrites it. Move hand-made settings in that file into `opennms_sentinel_system_properties` before upgrading (#279).
+- `opennms_sentinel` sets the `opennms.home` system property in `etc/custom.system.properties`, and leaves every other line in the file alone. Without it a Sentinel with `opennms_elastic_flows` set reported active and persisted no flows: the Elasticsearch persistence and every flow adapter failed with a `NullPointerException` (#279).
 
 ## [0.17.0] - 2026-12-03
 

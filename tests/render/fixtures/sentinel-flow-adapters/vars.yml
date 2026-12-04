@@ -5,6 +5,3 @@ render_canary: fixture
 
 opennms_elastic_flows:
   elasticUrl: http://es.example.org:9200
-
-opennms_sentinel_system_properties:
-  org.opennms.example.flag: "true"

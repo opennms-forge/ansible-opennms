@@ -24,14 +24,6 @@ opennms_sentinel_distributed_datasource:
   "datasource.password": "{{ opennms_datasource_db_password }}"
   "datasource.databaseName": "{{ opennms_datasource_db_name }}"
 
-# Java system properties, written to etc/custom.system.properties. The role
-# always writes opennms.home, set to opennms_sentinel_home: the package sets no
-# such property, and Horizon's flow code reads it, so without it the
-# Elasticsearch persistence and every flow adapter fail at start with a
-# NullPointerException while the service still reports active. Entries here
-# are written after it, one `key = value` per line.
-opennms_sentinel_system_properties: {}
-
 # Elasticsearch flow persistence - disabled by default.
 # Populate this dict to enable flow persistence on Sentinel.
 # The Core next to such a Sentinel keeps opennms_elastic_flows, because it
