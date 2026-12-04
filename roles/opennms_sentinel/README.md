@@ -197,6 +197,22 @@ On the Core, set `opennms_core_flow_adapters_enabled: false` so it does not cons
 That also disables the Core's `SFlow-Telemetry` adapter, which turns sFlow counter samples into host metrics.
 The default mapping lists only `SFlow-Adapter`, so those metrics are no longer collected.
 
+## System properties
+
+The role writes `etc/custom.system.properties` and always sets `opennms.home` to `opennms_sentinel_home` in it.
+The Sentinel package sets no such property, and Horizon's flow code reads it.
+Without it the Elasticsearch persistence and every flow adapter fail at start with a `NullPointerException`, while `sentinel.service` still reports active.
+
+Add Java system properties of your own with `opennms_sentinel_system_properties`:
+
+```yaml
+opennms_sentinel_system_properties:
+  org.opennms.example.flag: "true"
+```
+
+The role owns the file and overwrites it.
+Move settings from a hand-made `custom.system.properties` into the variable before upgrading.
+
 ## Variables
 
 See [`defaults/main.yml`](defaults/main.yml).

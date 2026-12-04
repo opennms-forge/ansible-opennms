@@ -8,6 +8,12 @@ render_role: opennms_sentinel
 # are rendered, because a queue name that differs from the Minion parser's
 # leaves a Sentinel that starts cleanly and consumes nothing.
 render_files:
+  # Horizon's flow code reads opennms.home; without it the Elasticsearch
+  # persistence and every flow adapter fail at start with a
+  # NullPointerException (#279). The fixture adds one property of its own, so
+  # the render shows both.
+  - name: custom.system.properties
+    src: custom.system.properties.j2
   - name: org.opennms.features.telemetry.adapters-netflow5.cfg
     src: org.opennms.features.telemetry.adapters.cfg.j2
     item: {key: netflow5, value: "{{ opennms_sentinel_telemetry_adapters.netflow5 }}"}
