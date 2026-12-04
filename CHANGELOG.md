@@ -6,11 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-12-04
+
 ### Changed
 - Grafana Mimir 3.2.7, through `indigo423.grafana` 7.6.0 (#284). Run `make deps`.
 
 ### Fixed
-- `opennms_core` sets `org.opennms.web.graphs.engine` to `backshift` by default, in place of `rrdtool`. With the remote-write plugin enabled the rrdtool engine found no `.rrd` files and every performance graph showed a broken image. Backshift renders graphs from RRD files and from the integration layer alike. To keep rrdtool, set `opennms_properties_timeseries` in inventory (#282).
+- `opennms_core` sets `org.opennms.web.graphs.engine` to `backshift` by default, in place of `rrdtool`. With the remote-write plugin enabled the rrdtool engine found no `.rrd` files and every performance graph showed a broken image. Backshift renders graphs from RRD files and from the integration layer alike. To keep rrdtool, set `opennms_properties_timeseries` in inventory (#282). Every Core restarts once on the first run after the upgrade.
 
 ## [0.17.1] - 2026-12-04
 
@@ -412,6 +414,7 @@ and `vm-single` are unaffected.
 - Renovate configuration for automated Ansible Galaxy collection updates.
 - CI on standard GitHub-hosted runners with SHA-pinned actions and Dependabot.
 
+[0.17.2]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.17.2
 [0.17.1]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.17.1
 [0.17.0]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.17.0
 [0.16.3]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.16.3
