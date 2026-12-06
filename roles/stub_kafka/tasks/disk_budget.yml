@@ -7,10 +7,11 @@
 - name: Require mount facts for the Kafka disk budget
   ansible.builtin.assert:
     that:
-      - ansible_mounts is defined
+      - ansible_facts.mounts is defined
     fail_msg: >-
-      The Kafka disk budget needs ansible_mounts. Run the play with
-      gather_facts: true, or set kafka_disk_max_percent: 0 to turn the budget off.
+      The Kafka disk budget needs mount facts. Run the play with
+      gather_facts: true, and keep the hardware or mounts subset if gather_subset
+      is set. Or set kafka_disk_max_percent: 0 to turn the budget off.
     quiet: true
   when: kafka_disk_max_percent | int > 0
   tags:

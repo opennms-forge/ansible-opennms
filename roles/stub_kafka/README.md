@@ -13,8 +13,8 @@ See [`defaults/main.yml`](defaults/main.yml).
 ## Disk budget
 
 The role caps Kafka's data at a share of the filesystem that holds the first `log.dirs` entry.
-Kafka has no setting for that, so the role sets `log.retention.bytes` and `log.segment.bytes` from the filesystem size in `ansible_mounts`.
-The play needs `gather_facts: true`.
+Kafka has no setting for that, so the role sets `log.retention.bytes` and `log.segment.bytes` from the filesystem size in the mount facts.
+The play needs gathered facts that include mounts.
 
 | Variable | Default | Meaning |
 |---|---|---|

@@ -1,6 +1,7 @@
 ---
 # A quarter of the share is over 1 GiB, so the segment clamps to 1 GiB.
 render_canary: fixture
-ansible_mounts:
-  - mount: /
-    size_total: 1099511627776
+ansible_facts:
+  mounts:
+    - mount: /
+      size_total: 1099511627776

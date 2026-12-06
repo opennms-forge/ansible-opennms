@@ -2,9 +2,10 @@
 # An inventory that restates kafka_server_properties with its own
 # log.segment.bytes, as olab does, still gets the computed value.
 render_canary: fixture
-ansible_mounts:
-  - mount: /
-    size_total: 51539607552
+ansible_facts:
+  mounts:
+    - mount: /
+      size_total: 51539607552
 kafka_server_properties:
   "process.roles": broker,controller
   "node.id": 1

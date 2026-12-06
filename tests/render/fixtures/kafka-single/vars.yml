@@ -1,5 +1,6 @@
 ---
 render_canary: fixture
-ansible_mounts:
-  - mount: /
-    size_total: 51539607552
+ansible_facts:
+  mounts:
+    - mount: /
+      size_total: 51539607552

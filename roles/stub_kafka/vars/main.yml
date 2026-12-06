@@ -53,13 +53,13 @@ _kafka_cluster_properties: >-
 # derived setting changes it, and the disk budget below depends on it.
 _kafka_data_dirs: "{{ (kafka_server_properties['log.dirs'] | default(kafka_log_dir)).split(',') | map('trim') | list }}"
 
-# The ansible_mounts entry for the filesystem holding the first data dir: the
+# The mount facts entry for the filesystem holding the first data dir: the
 # deepest mount that is a whole-path prefix of it, so /var/log/kaf never
 # matches /var/log/kafka. The regex matches every prefix of the dir,
 # component by component ("^(/var(/log(/kafka)?)?)?/?$"); / always matches.
 _kafka_log_mount: >-
   {%- set parts = _kafka_data_dirs[0].strip('/').split('/') -%}
-  {{ ansible_mounts
+  {{ ansible_facts.mounts
      | selectattr('mount', 'match',
                   '^' ~ (parts | map('regex_escape') | map('regex_replace', '^', '(/') | join)
                   ~ (')?' * (parts | length)) ~ '/?$')
@@ -74,7 +74,7 @@ _kafka_disk_share: "{{ (_kafka_log_mount.size_total | int) * (kafka_disk_max_per
 # filesystem. Kafka keeps the active segment beyond log.retention.bytes, so
 # retention is the share minus one segment. A quarter-share segment keeps that
 # overshoot small, within Kafka's 16 MiB to 1 GiB working range. Empty when
-# kafka_disk_max_percent is 0, which leaves ansible_mounts unread.
+# kafka_disk_max_percent is 0, which leaves the mount facts unread.
 _kafka_disk_segment_bytes: "{{ [[(_kafka_disk_share | int) // 4, 16777216] | max, 1073741824] | min }}"
 _kafka_disk_budget_properties: >-
   {{
