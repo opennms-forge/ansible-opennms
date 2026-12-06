@@ -32,6 +32,17 @@ kafka_controller_port: 9093
 # — and applies it to every member. Set explicitly to pin it.
 kafka_cluster_id: ""
 
+# The share of the filesystem holding the first log.dirs entry that Kafka's
+# data may fill, in percent. The role sets log.retention.bytes and
+# log.segment.bytes from it, overriding kafka_server_properties. Kafka then
+# deletes the oldest messages at the cap, whether consumed or not. 0 turns
+# this off and leaves kafka_server_properties as written. Needs gathered facts.
+kafka_disk_max_percent: 80
+# The delete-policy partitions the budget is split across. The cap holds while
+# the broker has at most this many; compacted topics such as
+# __consumer_offsets are not counted and fall outside it.
+kafka_expected_partitions: 16
+
 # Replication for the internal topics. Derived from the member count, capped at
 # 3, with min.isr at a majority once there is more than one broker. Kafka
 # refuses to start if these exceed the number of brokers.
@@ -56,7 +67,6 @@ kafka_server_properties:
   "transaction.state.log.replication.factor": 1
   "transaction.state.log.min.isr": 1
   "log.retention.hours": 168
-  "log.segment.bytes": 1073741824
   "log.retention.check.interval.ms": 300000
   "log.dirs": "{{ kafka_log_dir }}"
 
