@@ -71,6 +71,8 @@ jobs:
         run: make check-render
       - name: Check the Core flow adapter switch
         run: make check-flow-adapters
+      - name: Check the Kafka disk budget guard
+        run: make check-kafka-disk-budget
 
   workflows:
     # Lints the workflows themselves: unpinned actions, script injection, bad
