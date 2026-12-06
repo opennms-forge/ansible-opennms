@@ -1,6 +1,11 @@
 # Copyright 2023 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
+- name: Refuse a Kafka disk budget that cannot be computed
+  ansible.builtin.include_tasks: disk_budget.yml
+  tags:
+    - always
+
 - name: Include OpenNMS OpenJDK roles
   ansible.builtin.include_role:
     name: openjdk

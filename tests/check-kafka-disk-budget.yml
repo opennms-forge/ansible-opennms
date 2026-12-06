@@ -1,0 +1,66 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs the Kafka role's disk budget guard on fake mount facts and checks when
+# it stops the run.
+#
+# Why this exists: the role sizes log.retention.bytes from ansible_mounts. A
+# play without gathered facts would otherwise fail on an undefined variable
+# deep in a template, and a small disk would render a zero or negative
+# retention that Kafka reads as "keep everything" or rejects. The guard stops
+# first, naming the setting to change. check-render cannot show either case,
+# because the harness fails before it renders.
+#
+#   ansible-playbook tests/check-kafka-disk-budget.yml
+- name: Verify the Kafka disk budget guard
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../roles/stub_kafka/defaults/main.yml
+    - ../roles/stub_kafka/vars/main.yml
+  tasks:
+    - name: Run the guard without gathered facts
+      block:
+        - name: Run the guard with no ansible_mounts
+          ansible.builtin.include_tasks: ../roles/stub_kafka/tasks/disk_budget.yml
+      rescue:
+        - name: Keep the failure message
+          ansible.builtin.set_fact:
+            _no_facts_msg: "{{ ansible_failed_result.msg | default('the include itself failed') }}"
+
+    - name: Missing facts stop the run, naming gather_facts
+      ansible.builtin.assert:
+        that:
+          - _no_facts_msg is defined
+          - "'gather_facts' in _no_facts_msg"
+        fail_msg: "Expected a failure naming gather_facts, got: {{ _no_facts_msg | default('no failure') }}"
+        quiet: true
+
+    - name: Run the guard on a 100 MiB disk
+      block:
+        - name: Run the guard where a partition's share is under one segment
+          ansible.builtin.include_tasks: ../roles/stub_kafka/tasks/disk_budget.yml
+          vars:
+            ansible_mounts:
+              - mount: /
+                size_total: 104857600
+      rescue:
+        - name: Keep the failure message
+          ansible.builtin.set_fact:
+            _small_msg: "{{ ansible_failed_result.msg | default('the include itself failed') }}"
+
+    - name: A too-small disk stops the run, naming kafka_expected_partitions
+      ansible.builtin.assert:
+        that:
+          - _small_msg is defined
+          - "'kafka_expected_partitions' in _small_msg"
+        fail_msg: "Expected a failure naming kafka_expected_partitions, got: {{ _small_msg | default('no failure') }}"
+        quiet: true
+
+    - name: A 48 GiB disk passes the guard
+      ansible.builtin.include_tasks: ../roles/stub_kafka/tasks/disk_budget.yml
+      vars:
+        ansible_mounts:
+          - mount: /
+            size_total: 51539607552

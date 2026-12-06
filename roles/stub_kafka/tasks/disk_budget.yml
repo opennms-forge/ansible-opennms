@@ -1,0 +1,33 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# The disk budget sizes log.retention.bytes from the log-dir filesystem. Stop
+# before Kafka is configured when it cannot: without facts the template fails
+# on an undefined variable, and a zero or negative retention is not a cap.
+- name: Require mount facts for the Kafka disk budget
+  ansible.builtin.assert:
+    that:
+      - ansible_mounts is defined
+    fail_msg: >-
+      The Kafka disk budget needs ansible_mounts. Run the play with
+      gather_facts: true, or set kafka_disk_max_percent: 0 to turn the budget off.
+    quiet: true
+  when: kafka_disk_max_percent | int > 0
+  tags:
+    - always
+
+- name: Require a positive Kafka retention from the disk budget
+  ansible.builtin.assert:
+    that:
+      - _kafka_disk_budget_properties['log.retention.bytes'] | int > 0
+    fail_msg: >-
+      {{ _kafka_log_mount.mount }} holds {{ _kafka_log_mount.size_total }} bytes.
+      {{ kafka_disk_max_percent }}% of it split across kafka_expected_partitions
+      ({{ kafka_expected_partitions }}) leaves {{ _kafka_disk_share }} bytes per
+      partition, not more than one {{ _kafka_disk_segment_bytes }}-byte segment.
+      Lower kafka_expected_partitions, raise kafka_disk_max_percent, or give
+      Kafka a larger disk.
+    quiet: true
+  when: kafka_disk_max_percent | int > 0
+  tags:
+    - always
