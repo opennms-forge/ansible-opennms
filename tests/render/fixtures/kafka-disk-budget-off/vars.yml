@@ -1,0 +1,8 @@
+---
+# kafka_disk_max_percent: 0 renders kafka_server_properties unchanged.
+render_canary: fixture
+ansible_facts:
+  mounts:
+    - mount: /
+      size_total: 51539607552
+kafka_disk_max_percent: 0

@@ -1,0 +1,8 @@
+---
+# A quarter of the share is under 16 MiB, so the segment clamps to 16 MiB and
+# retention stays positive.
+render_canary: fixture
+ansible_facts:
+  mounts:
+    - mount: /
+      size_total: 1073741824

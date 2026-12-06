@@ -1,6 +1,6 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
-.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters verify
+.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget verify
 
 help:
 	@echo "Targets:"
@@ -12,7 +12,8 @@ help:
 	@echo "  check-render-record  Re-record those expectations after an intended change"
 	@echo "  check-tags           Fail when a tag filter can select a task without what it depends on"
 	@echo "  check-flow-adapters  Run the Core flow adapter switch, the Sentinel adapter cleanup and the Sentinel system property on scratch files"
-	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters"
+	@echo "  check-kafka-disk-budget  Run the Kafka disk budget guard on fake mount facts"
+	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget"
 
 deps:
 	ansible-galaxy collection install -r requirements.yml
@@ -77,4 +78,10 @@ check-flow-adapters:
 	ansible-playbook tests/check-sentinel-adapter-cleanup.yml
 	ansible-playbook tests/check-sentinel-system-properties.yml
 
-verify: lint check-credentials check-urls check-render check-tags check-flow-adapters
+# Runs the Kafka role's disk budget guard without facts, on a disk too small
+# for a positive retention, and on one that fits. The render harness cannot
+# show these, because it stops before rendering.
+check-kafka-disk-budget:
+	ansible-playbook tests/check-kafka-disk-budget.yml
+
+verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget

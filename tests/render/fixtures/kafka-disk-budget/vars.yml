@@ -1,0 +1,12 @@
+---
+# The log dir /var/log/kafka/combined-logs lives on the /var/log mount.
+# /var/log/kaf is a string prefix but not a path prefix, so it must not match.
+render_canary: fixture
+ansible_facts:
+  mounts:
+    - mount: /
+      size_total: 10737418240
+    - mount: /var/log/kaf
+      size_total: 5368709120
+    - mount: /var/log
+      size_total: 51539607552
