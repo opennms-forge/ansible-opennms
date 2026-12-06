@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- `stub_kafka` caps Kafka's data at `kafka_disk_max_percent` (80) of the filesystem that holds `log.dirs`. It sets `log.retention.bytes` and `log.segment.bytes` from the filesystem size, split across `kafka_expected_partitions` (16) delete-policy partitions. The role stops early when facts are missing or the disk is too small. Without the cap a lab broker filled its disk with unconsumed topic data and stopped (#286).
+- `make check-kafka-disk-budget` runs that guard on fake mount facts (#286).
+
+### Changed
+- Every broker's `log.segment.bytes` and `log.retention.bytes` change on the first run after the upgrade, and Kafka restarts once. The computed values override the ones in `kafka_server_properties`. Set `kafka_disk_max_percent: 0` to keep your own (#286).
+
 ## [0.17.2] - 2026-12-04
 
 ### Changed
