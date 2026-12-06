@@ -60,6 +60,53 @@
         fail_msg: "Expected a failure naming kafka_expected_partitions, got: {{ _small_msg | default('no failure') }}"
         quiet: true
 
+    - name: Fake the mount facts of a host whose mounts do not cover the log dir
+      ansible.builtin.set_fact:
+        ansible_facts:
+          mounts:
+            - mount: /boot
+              size_total: 1073741824
+
+    - name: Run the guard of a host whose mounts do not cover the log dir
+      block:
+        - name: Run the guard of a host whose mounts do not cover the log dir
+          ansible.builtin.include_tasks: ../roles/stub_kafka/tasks/disk_budget.yml
+      rescue:
+        - name: Keep the failure message
+          ansible.builtin.set_fact:
+            _uncovered_msg: "{{ ansible_failed_result.msg | default('the include itself failed') }}"
+
+    - name: The guard stops the run of a host whose mounts do not cover the log dir, naming the log dir
+      ansible.builtin.assert:
+        that:
+          - _uncovered_msg is defined
+          - "'covers /var/log/kafka/combined-logs' in _uncovered_msg"
+        fail_msg: "Expected a failure naming the log dir, got: {{ _uncovered_msg | default('no failure') }}"
+        quiet: true
+
+    - name: Fake the mount facts of a mount without a size
+      ansible.builtin.set_fact:
+        ansible_facts:
+          mounts:
+            - mount: /
+
+    - name: Run the guard of a mount without a size
+      block:
+        - name: Run the guard of a mount without a size
+          ansible.builtin.include_tasks: ../roles/stub_kafka/tasks/disk_budget.yml
+      rescue:
+        - name: Keep the failure message
+          ansible.builtin.set_fact:
+            _unsized_msg: "{{ ansible_failed_result.msg | default('the include itself failed') }}"
+
+    - name: The guard stops the run of a mount without a size, naming the log dir
+      ansible.builtin.assert:
+        that:
+          - _unsized_msg is defined
+          - "'covers /var/log/kafka/combined-logs' in _unsized_msg"
+        fail_msg: "Expected a failure naming the log dir, got: {{ _unsized_msg | default('no failure') }}"
+        quiet: true
+
     - name: Fake the mount facts of a 48 GiB disk
       ansible.builtin.set_fact:
         ansible_facts:

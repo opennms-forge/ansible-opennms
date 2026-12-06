@@ -39,7 +39,7 @@ To keep your own values, turn the budget off:
 kafka_disk_max_percent: 0
 ```
 
-The role stops before configuring Kafka when facts are missing or the disk is too small for a positive retention.
+The role stops before configuring Kafka when mount facts are missing, when no mount fact with a size covers the log dir, or when the disk is too small for a positive retention.
 
 ## Base64 intrinsics
 

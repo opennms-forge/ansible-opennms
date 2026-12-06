@@ -17,6 +17,20 @@
   tags:
     - always
 
+- name: Require a sized mount fact for the Kafka log dir
+  ansible.builtin.assert:
+    that:
+      - _kafka_log_mount.size_total is defined
+    fail_msg: >-
+      No mount fact with a size covers {{ _kafka_data_dirs[0] }}, so the Kafka
+      disk budget cannot size it. Ansible lists no / on a ZFS or overlay root,
+      and no size when statvfs fails. Set kafka_disk_max_percent: 0 to turn the
+      budget off and size retention in kafka_server_properties.
+    quiet: true
+  when: kafka_disk_max_percent | int > 0
+  tags:
+    - always
+
 - name: Require a positive Kafka retention from the disk budget
   ansible.builtin.assert:
     that:

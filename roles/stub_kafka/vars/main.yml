@@ -57,13 +57,15 @@ _kafka_data_dirs: "{{ (kafka_server_properties['log.dirs'] | default(kafka_log_d
 # deepest mount that is a whole-path prefix of it, so /var/log/kaf never
 # matches /var/log/kafka. The regex matches every prefix of the dir,
 # component by component ("^(/var(/log(/kafka)?)?)?/?$"); / always matches.
+# Empty when no mount fact covers the dir, as on a ZFS or overlay root,
+# whose / Ansible does not list.
 _kafka_log_mount: >-
   {%- set parts = _kafka_data_dirs[0].strip('/').split('/') -%}
   {{ ansible_facts.mounts
      | selectattr('mount', 'match',
                   '^' ~ (parts | map('regex_escape') | map('regex_replace', '^', '(/') | join)
                   ~ (')?' * (parts | length)) ~ '/?$')
-     | sort(attribute='mount') | last }}
+     | sort(attribute='mount') | last | default({}) }}
 
 # Bytes one delete-policy partition may hold: retained segments plus the
 # active one.
