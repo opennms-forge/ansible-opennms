@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - Debian 12 (bookworm) is no longer listed as a platform in the role metadata. It ships neither `openjdk-21-jdk-headless` nor `openjdk-25-jdk-headless`, so Kafka, Core, Minion and Sentinel cannot be installed there (#292).
+- `stub_pgsql` gives the PGDG repository dnf priority 10 on EL 10. Rocky Linux 10.3 ships `postgresql18-server` in AppStream, dnf preferred it over the PGDG package, and the cluster init failed because that build has no `/usr/pgsql-18` tree. A host that already has the AppStream packages needs `dnf -y remove postgresql18 postgresql18-server postgresql18-private-libs` before the next run. Run the role on an existing EL 10 database host before the next `dnf upgrade`. Without the priority dnf offers the AppStream build as an upgrade over the installed PGDG one (#293).
 
 ## [0.18.0] - 2026-12-06
 
