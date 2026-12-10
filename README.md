@@ -5,7 +5,7 @@
 [![Ansible Galaxy](https://img.shields.io/ansible/collection/v/indigo423/opennms)](https://galaxy.ansible.com/ui/repo/published/indigo423/opennms/)
 [![License](https://img.shields.io/github/license/opennms-forge/ansible-opennms)](LICENSE)
 
-An Ansible collection that deploys OpenNMS Horizon on Debian, Ubuntu and EL 10 (CentOS Stream 10, Rocky Linux 10, AlmaLinux 10): Core, Minion and Sentinel, plus the system-level configuration that wires them to PostgreSQL, Kafka, Elasticsearch and a Prometheus remote_write store.
+An Ansible collection that deploys OpenNMS Horizon on Debian 13, Ubuntu and EL 10 (CentOS Stream 10, Rocky Linux 10, AlmaLinux 10): Core, Minion and Sentinel, plus the system-level configuration that wires them to PostgreSQL, Kafka, Elasticsearch and a Prometheus remote_write store.
 
 The roles configure only what cannot be set from the OpenNMS web UI or its APIs. The collection drives lab deployments and the OpenNMS benchmark rigs; it is still `v0.x` and not yet production-ready, and breaking changes land in minor releases and are called out in the release notes.
 

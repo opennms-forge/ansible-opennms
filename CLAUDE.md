@@ -38,7 +38,7 @@ Endpoints (database host, Kafka bootstrap servers, `elasticUrl`, remote_write UR
 
 ## Gotchas an agent gets wrong
 
-- Platform-specific work dispatches on `ansible_facts['os_family']` to `tasks/<step>-<family>.yml` and `vars/<family>.yml`. Each dispatching role carries its own copy of `tasks/assert-platform.yml`, which refuses anything but Debian family and EL 10. Variables loaded by `include_vars` outlive the role for that host, so their names carry the role prefix.
+- Platform-specific work dispatches on `ansible_facts['os_family']` to `tasks/<step>-<family>.yml` and `vars/<family>.yml`. Each dispatching role carries its own copy of `tasks/assert-platform.yml`, which refuses anything but Debian family and EL 10, and Debian itself below 13. Variables loaded by `include_vars` outlive the role for that host, so their names carry the role prefix.
 
 - A tag defined only inside a dynamically included file is unreachable; put the tags on the `include_tasks`/`include_role` too, or use `apply:` on `include_role` (#175, #186). A probe whose result tasks with other tags read is tagged `always` (#241). `make check-tags` enforces both.
 - `opennms_jvm_conf` and `opennms_env` merge over role defaults; a `PYROSCOPE_*` key restated in both aborts the run.
