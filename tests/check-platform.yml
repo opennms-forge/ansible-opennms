@@ -30,6 +30,8 @@
       - { family: Debian, distribution: Kali, major: "2026", version: "2026.4", refused: false }
       - { family: RedHat, distribution: Rocky, major: "10", version: "10.3", refused: false }
       - { family: RedHat, distribution: Rocky, major: "9", version: "9.7", refused: true }
+      # Neither family.
+      - { family: Suse, distribution: SLES, major: "15", version: "15.6", refused: true }
     _results: []
     _wrong_outcome: "{{ _results | rejectattr('as_expected') | list }}"
     _wrong_message: >-

@@ -8,7 +8,7 @@ authors:
 description: >-
   Ansible collection for deploying OpenNMS Horizon monitoring infrastructure
   (Core, Minion, Sentinel) and supporting services (PostgreSQL, Kafka,
-  Elasticsearch, Grafana, Mimir) on Debian, Ubuntu and EL 10.
+  Elasticsearch, Grafana, Mimir) on Debian 13, Ubuntu and EL 10.
 license:
   - GPL-3.0-or-later
 tags:

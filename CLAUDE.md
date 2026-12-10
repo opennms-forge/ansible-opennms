@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Ansible collection `indigo423.opennms`: deploys OpenNMS Horizon (Core, Minion, Sentinel) on Debian, Ubuntu and EL 10, single-node or distributed. Not production-ready; the `stub_*` roles are POC only. Roles configure system-level files only, never anything the web UI or an API can set. The role catalogue is in `README.md` and `roles/<name>/README.md`; component versions live in `RELEASING.md`'s table and `roles/<role>/defaults/main.yml`.
+Ansible collection `indigo423.opennms`: deploys OpenNMS Horizon (Core, Minion, Sentinel) on Debian 13, Ubuntu and EL 10, single-node or distributed. Not production-ready; the `stub_*` roles are POC only. Roles configure system-level files only, never anything the web UI or an API can set. The role catalogue is in `README.md` and `roles/<name>/README.md`; component versions live in `RELEASING.md`'s table and `roles/<role>/defaults/main.yml`.
 
 ## Commands
 
@@ -13,12 +13,13 @@ make check-render         # rendered templates match tests/render/expected/ byte
 make check-render-record  # re-record after an intended rendering change; read the diff
 make check-tags           # a tag filter cannot select a task without its registered inputs or an include without its inner tags
 make check-flow-adapters  # the Core flow adapter switch and the Sentinel adapter cleanup, on scratch files
-make verify               # the six checks above
+make check-platform       # every role's platform check refuses and accepts the right platforms, on fake facts
+make verify               # the checks above, plus check-kafka-disk-budget
 ansible-playbook -i tests/render/fixtures/<name>/hosts.yml tests/check-rendered-config.yml -e fixture=<name>   # one fixture
 ansible-playbook -i inventory/simple-stack.yml opennms-playbook.yml   # colocated test rig
 ```
 
-CI is `.github/workflows/quality-gates.yml`, called by `ci.yml` on every PR and push to main and by `galaxy-release.yml` before publishing. It runs the six Makefile checks plus actionlint and zizmor on the workflows.
+CI is `.github/workflows/quality-gates.yml`, called by `ci.yml` on every PR and push to main and by `galaxy-release.yml` before publishing. It runs the Makefile checks of `make verify` plus actionlint and zizmor on the workflows.
 
 ## Git
 
