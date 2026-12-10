@@ -14,9 +14,10 @@
     - configuration
 
 # The heap from the common role, absent when it is 0, so turning the sizing off
-# removes it. Its own block, after java-agents, so the last assignment of the
-# two keys in the file is the role's. The file belongs to the package, so its
-# owner and mode stay as the package left them.
+# removes it. blockinfile appends a new block at the end of the file, after
+# the package's and the operator's lines, so its two keys are the last
+# assignment and win. The file belongs to the package, so its owner and mode
+# stay as the package left them.
 - name: Write the heap of the Sentinel JVM
   ansible.builtin.blockinfile:
     path: "{{ _opennms_sentinel_sysconfig_file }}"
