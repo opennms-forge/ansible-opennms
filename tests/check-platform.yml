@@ -22,8 +22,10 @@
       - { family: Debian, distribution: Debian, major: "12", version: "12.12", refused: true }
       - { family: Debian, distribution: Debian, major: "13", version: "13.2", refused: false }
       - { family: Debian, distribution: Debian, major: "14", version: "14.0", refused: false }
-      # Debian testing and unstable report no number.
-      - { family: Debian, distribution: Debian, major: testing, version: testing, refused: true }
+      # Debian testing and unstable report no number. They are newer than 13.
+      - { family: Debian, distribution: Debian, major: forky/sid, version: forky/sid, refused: false }
+      - { family: Debian, distribution: Debian, major: testing, version: testing, refused: false }
+      - { family: Debian, distribution: Debian, major: n/a, version: n/a, refused: false }
       - { family: Debian, distribution: Ubuntu, major: "22", version: "22.04", refused: false }
       - { family: Debian, distribution: Ubuntu, major: "24", version: "24.04", refused: false }
       # A Debian derivative. The floor is for Debian itself.

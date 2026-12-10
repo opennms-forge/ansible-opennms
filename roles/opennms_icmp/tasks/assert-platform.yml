@@ -10,15 +10,16 @@
 #
 # Debian older than 13 is refused for a similar reason. Debian 12 ships neither
 # JDK 21 nor JDK 25, so the JDK install would fail after other roles had already
-# changed the host. `| int` turns the version of Debian testing and unstable,
-# which is not a number, into 0. Ubuntu and other Debian derivatives have their
-# own numbering and are not held to this floor.
+# changed the host. Debian testing and unstable report a version that is not a
+# number, such as `forky/sid`. They are newer than 13 and pass. Ubuntu and other
+# Debian derivatives have their own numbering and are not held to this floor.
 - name: Fail on an unsupported platform
   ansible.builtin.assert:
     that:
       - >-
         (ansible_facts['os_family'] == 'Debian'
          and (ansible_facts['distribution'] != 'Debian'
+              or ansible_facts['distribution_major_version'] is not regex('^[0-9]+$')
               or ansible_facts['distribution_major_version'] | int >= 13))
         or (ansible_facts['os_family'] == 'RedHat'
             and ansible_facts['distribution_major_version'] == '10')
