@@ -14,6 +14,12 @@
   tags:
     - always
 
+# Before any package, repository or JDK is touched.
+- name: Refuse a Horizon release this role cannot run
+  ansible.builtin.include_tasks: assert-horizon-version.yml
+  tags:
+    - always
+
 # Transition guards for #170's variable scoping. Remove them a release or two
 # after this ships, as the `opennms_repo_major` guard from #181 is.
 #
@@ -70,8 +76,8 @@
   ansible.builtin.include_role:
     name: openjdk
   vars:
-    openjdk_version: 21
-    openjdk_pkg_version: "21*"
+    openjdk_version: 25
+    openjdk_pkg_version: "25*"
   tags:
     - java
 
@@ -122,15 +128,15 @@
   tags:
     - always
 
-# Same reasoning as the Minion role, because Sentinel runs the same launcher:
-# with JAVA_HOME unset, bin/sentinel falls back to bin/find-java.sh, which
-# returns the *first* JDK inside the range the launcher asks for (`17.0 21.9999`
-# on Horizon 36). On a host carrying both 17 and 21 that is a coin toss, and it
-# can hand Karaf a JDK other than the one the `openjdk` role installed here.
+# Same reasoning as the Minion role, because Sentinel runs the same launcher.
+# With JAVA_HOME unset, bin/sentinel falls back to bin/find-java.sh, which
+# returns the first JDK inside the range the launcher asks for. On Horizon 37
+# that is `25.0 25.9999`, a single major. Pinning names the JDK the `java`
+# alternative points at, which this role's `openjdk` include has just set, so
+# a second JDK 25 from another vendor cannot be picked instead.
 #
-# Not needed to make Sentinel start — measured on 36.0.4 with JDK 21, it comes
-# up on the right JVM with nothing pinned. This is about the deployment deciding
-# its own JVM rather than inheriting whatever a scan happens to find first.
+# Not needed to make Sentinel start. Measured on 37.0.0 with JDK 21 and JDK 25
+# both installed: it comes up on JDK 25 with nothing pinned.
 #
 # No `export`. On Debian systemd parses the file as KEY=value. On EL 10 only
 # bin/sentinel sources it, and the same line works there.

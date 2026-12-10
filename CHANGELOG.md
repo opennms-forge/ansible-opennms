@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Breaking Changes
 - The roles that carry the platform check refuse Debian older than 13 at the start of a run, before anything is installed. That covers every play of `opennms-playbook.yml`, because `common` runs first, and so also hosts that need no JDK, such as a database or Grafana host on Debian 12. The floor covers Debian itself. A derivative that reports its own name, such as Devuan or LMDE, is not checked against it, also when it is built on Debian 12. Debian testing and unstable report no version number and are accepted. Ubuntu and EL 10 are unaffected. `make check-platform` covers the check (#292).
+- `opennms_core`, `opennms_minion` and `opennms_sentinel` refuse an `opennms_version` below 37.0.0 before they install anything. They install JDK 25, and Horizon 36 starts on JDK 21 only. For Horizon 36 stay on collection v0.18.0 (#291).
+- A host that takes `opennms_version` from the role default moves to Horizon 37.0.0 and JDK 25 on its next run. **That run does not complete the upgrade.** Measured on Debian 13 from 36.0.6: the Core packages move to 37.0.0, then the run fails at the Core service start and does not reach Minion and Sentinel on the same host. Minion and Sentinel on other hosts are upgraded by the same run, which was not measured. Use `--limit` to upgrade Core first. The package upgrade leaves `.dpkg-dist` files in `/opt/opennms/etc` that the start script refuses to run with, and the role skips `install -dis` on a configured host. Resolve the `.dpkg-dist` files, run `install -dis`, start `opennms` and run the playbook again. The `opennms_core` README has the measured steps. EL 10 was not measured. To stay on 36.0.6, pin collection v0.18.0 (#291).
+
+### Changed
+- OpenNMS Horizon 36.0.6 to 37.0.0 in `opennms_core`, `opennms_minion`, `opennms_sentinel` and the repository fallback. A clean deploy was run on Debian 13, Ubuntu 24.04 and Rocky Linux 10.3 (#291).
+- Core, Minion and Sentinel install JDK 25. `stub_kafka` still installs JDK 21, and both JDKs stay installed on a host that runs Kafka and Core together. There every run sets the `java` alternative to JDK 21 in the Kafka play and back to JDK 25 in the Core play, and reports both as changed. Kafka has no `JAVA_HOME`, so it starts on whichever JDK the alternative names at that moment. Measured with Kafka 4.4.0: after a restart it ran 240 seconds on JDK 25 with no ERROR line and one `sun.misc.Unsafe` deprecation warning (#291).
+- The 37.0.0 floor replaces Core's check for `scvcli set --from-stdin` (36.0.2), which it covers (#291).
+
+### Added
+- `make check-horizon-version-floor` runs the version check of the three roles on both sides of the floor (#291).
 
 ### Fixed
 - Debian 12 (bookworm) is no longer listed as a platform in the role metadata. It ships neither `openjdk-21-jdk-headless` nor `openjdk-25-jdk-headless`, so Kafka, Core, Minion and Sentinel cannot be installed there (#292).

@@ -48,19 +48,11 @@
   tags:
     - always
 
-# `10-database-setup.yml` stores the vault passwords with `scvcli set
-# --from-stdin`, which upstream added in Horizon 36.0.2. Older releases reject
-# the option, and `no_log` hides why. Fail here, before any package is
-# installed, instead (#225).
-- name: Fail when opennms_version predates scvcli set --from-stdin
-  ansible.builtin.assert:
-    that:
-      - opennms_version is version('36.0.2', '>=')
-    fail_msg: >-
-      opennms_version is {{ opennms_version }}, but this role needs Horizon
-      36.0.2 or later. It stores the database passwords with
-      `scvcli set --from-stdin`, which older releases do not have.
-    quiet: true
+# Before any package, repository or JDK is touched. The floor also covers
+# `scvcli set --from-stdin`, which `10-database-setup.yml` stores the vault
+# passwords with and which Horizon has had since 36.0.2.
+- name: Refuse a Horizon release this role cannot run
+  ansible.builtin.include_tasks: assert-horizon-version.yml
   tags:
     - always
 
@@ -130,8 +122,8 @@
   ansible.builtin.include_role:
     name: openjdk
   vars:
-    openjdk_version: 21
-    openjdk_pkg_version: "21*"
+    openjdk_version: 25
+    openjdk_pkg_version: "25*"
   tags:
     - java
 

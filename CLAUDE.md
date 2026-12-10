@@ -14,6 +14,7 @@ make check-render-record  # re-record after an intended rendering change; read t
 make check-tags           # a tag filter cannot select a task without its registered inputs or an include without its inner tags
 make check-flow-adapters  # the Core flow adapter switch and the Sentinel adapter cleanup, on scratch files
 make check-platform       # every role's platform check refuses and accepts the right platforms, on fake facts
+make check-horizon-version-floor  # Core, Minion and Sentinel refuse an opennms_version below 37.0.0
 make verify               # the checks above, plus check-kafka-disk-budget
 ansible-playbook -i tests/render/fixtures/<name>/hosts.yml tests/check-rendered-config.yml -e fixture=<name>   # one fixture
 ansible-playbook -i inventory/simple-stack.yml opennms-playbook.yml   # colocated test rig

@@ -1,0 +1,64 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs each OpenNMS role's Horizon version check and checks when it stops the
+# run.
+#
+# Why this exists: Core, Minion and Sentinel install JDK 25, and a Horizon
+# release older than 37 does not start on it. Each role therefore refuses such
+# a release before it installs anything. check-render cannot show that, because
+# the harness renders templates and runs no assert. A role that lost the check,
+# ran it under some tags only, lowered the floor or compared the version as a
+# string would deploy a service that never starts.
+#
+#   ansible-playbook tests/check-horizon-version-floor.yml
+- name: Verify the Horizon version floor of the OpenNMS roles
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    _roles:
+      - opennms_core
+      - opennms_minion
+      - opennms_sentinel
+    # 4.0.0 sorts after 37.0.0 as a string and before it as a version.
+    _cases:
+      - { version: 36.0.6, refused: true }
+      # The highest version below the floor a release could carry.
+      - { version: 36.99.99, refused: true }
+      - { version: 4.0.0, refused: true }
+      - { version: 37.0.0, refused: false }
+      - { version: 37.0.1, refused: false }
+      - { version: 38.0.0, refused: false }
+    _results: []
+    # The include as each role's tasks/main.yml must carry it: tagged `always`,
+    # so no tag filter gets past the check.
+    _include: 'ansible\.builtin\.include_tasks: assert-horizon-version\.yml\n  tags:\n    - always\n'
+    _wrong: >-
+      {{ _results | rejectattr('refused', 'equalto', true) | selectattr('expected', 'equalto', true) | list
+         + _results | selectattr('refused', 'equalto', true) | rejectattr('expected', 'equalto', true) | list
+         + _results | selectattr('expected', 'equalto', true)
+           | rejectattr('msg', 'search', '37\.0\.0.*JDK 25.*v0\.18\.0') | list }}
+  tasks:
+    - name: Every role includes the version check under every tag filter
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.file', playbook_dir ~ '/../roles/' ~ item ~ '/tasks/main.yml') is search(_include)
+        fail_msg: "{{ item }} does not include assert-horizon-version.yml with the tag always"
+        quiet: true
+      loop: "{{ _roles }}"
+
+    - name: Run the version check of every role for every case
+      ansible.builtin.include_tasks: horizon-version-floor-case.yml
+      loop: "{{ _roles | product(_cases) | list }}"
+      loop_control:
+        loop_var: _case
+        label: "{{ _case.0 }} at {{ _case.1.version }}"
+
+    - name: Every role refuses a release older than 37.0.0 and accepts the rest
+      ansible.builtin.assert:
+        that:
+          - _results | length == (_roles | length) * (_cases | length)
+          - _wrong | length == 0
+        fail_msg: "Wrong outcome for: {{ _wrong | to_json }}"
+        quiet: true

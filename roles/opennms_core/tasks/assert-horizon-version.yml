@@ -1,0 +1,17 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Horizon 37 starts on JDK 25 only, and Horizon 36 on JDK 21 only. This role
+# installs JDK 25, so an older release would be installed and then refuse to
+# start, with an upstream message that does not name the cause.
+- name: Fail when opennms_version is older than Horizon 37.0.0
+  ansible.builtin.assert:
+    that:
+      - opennms_version is version('37.0.0', '>=')
+    fail_msg: >-
+      opennms_version is {{ opennms_version }}, but this role needs Horizon
+      37.0.0 or later. It installs JDK 25, which older releases do not start
+      on. For Horizon 36 use collection v0.18.0.
+    quiet: true
+  tags:
+    - always

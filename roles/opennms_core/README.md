@@ -29,6 +29,21 @@ The `-1` tier is not a lock. An explicit `apt-get install <package>=<version>` i
 
 To upgrade deliberately, change `opennms_version` and re-run the role. The pin is rewritten before the packages are installed, so the new version is permitted in the same run; there is no separate unpin step.
 
+**A re-run does not complete an upgrade to a new Horizon major on its own.**
+Measured on Debian 13, from 36.0.6 to 37.0.0: the run upgrades the Core packages and installs JDK 25, then fails at the service start, and Minion and Sentinel on the same host are not reached.
+The package upgrade leaves `.dpkg-dist` files in `/opt/opennms/etc`, here `service-configuration.xml.dpkg-dist` and `datacollection/dell.xml.dpkg-dist`, and the start script refuses to run while one exists.
+The role also skips `install -dis` once `/opt/opennms/etc/configured` exists, so the schema is not migrated.
+Minion and Sentinel on other hosts are not held back by the Core failure. The same playbook run upgrades them, which was not measured. Use `--limit` to upgrade Core first.
+A re-run on EL 10 was not measured.
+
+The steps that finished the upgrade in that measurement:
+
+1. Resolve every `.dpkg-dist` file under `/opt/opennms/etc`. Merge it into the live file, or replace the live file with it when you never changed that file. When no live file exists, move it into place and give it to `opennms:opennms`.
+2. Run the installer with the option the role passes, where `19.0` is `pg_version` plus one: `sudo -u opennms env ADDITIONAL_MANAGER_OPTIONS=-Dopennms.postgresql.maxVersion=19.0 /opt/opennms/bin/install -dis`.
+3. Start `opennms`, then run the playbook again. That run moved Minion and Sentinel on the same host.
+
+Plan a maintenance window and take a database backup first.
+
 | Variable | Purpose |
 |---|---|
 | `opennms_core_pinned_packages` | The OpenNMS packages covered by the pin. Named for the role, so setting it for a host that runs several OpenNMS roles reaches this one only. Every entry must be a package whose versions track `opennms_version`: all three tiers key on it and the last gives every other version from the OpenNMS origin priority -1, so adding `jrrd2` or `iplike` leaves them with no installation candidate rather than a pin. |
@@ -36,7 +51,7 @@ To upgrade deliberately, change `opennms_version` and re-run the role. The pin i
 
 `rrdtool`, `jrrd2` and `iplike` are deliberately **not** pinned, though for different reasons. `rrdtool` is an ordinary Debian package and pinning it would block security updates to protect something that is not OpenNMS — the wrong trade. `jrrd2` and `iplike` are published only by `debian.opennms.org` and exist in no Debian suite, so there is no security stream to preserve for them; they are excluded because they are not OpenNMS itself. Whether they should be pinned anyway is an open question.
 
-The APT source also targets an explicit per-major dist (`opennms-36`) rather than the floating `stable` alias, so a major-version jump cannot happen even if the pin is removed. See [`opennms_repositories`](../opennms_repositories/README.md).
+The APT source also targets an explicit per-major dist (`opennms-37`) rather than the floating `stable` alias, so a major-version jump cannot happen even if the pin is removed. See [`opennms_repositories`](../opennms_repositories/README.md).
 
 ### Unattended upgrades
 
@@ -118,7 +133,7 @@ See [`defaults/main.yml`](defaults/main.yml) for the full list. The most relevan
 
 ### Datasource configuration
 
-Connection parameters are exported as environment variables in `/opt/opennms/etc/opennms.conf`. OpenNMS Horizon 36's pristine `opennms-datasources.xml` resolves these via the chain:
+Connection parameters are exported as environment variables in `/opt/opennms/etc/opennms.conf`. OpenNMS Horizon 37's pristine `opennms-datasources.xml` resolves these via the chain:
 
 ```
 ${scv:<key>:<field> | env:<VAR> | <literal default>}
@@ -128,7 +143,7 @@ ${scv:<key>:<field> | env:<VAR> | <literal default>}
        `- populated by scvcli set (this role)
 ```
 
-Credentials flow through the Secure Credential Vault (SCV) — populated by `scvcli set --from-stdin postgres ...` and `scvcli set --from-stdin postgres-admin ...` in `10-database-setup.yml`; the password travels on stdin, so values that start with `-` (which `scvcli` would otherwise parse as an option) are stored verbatim. `--from-stdin` needs Horizon 36.0.2 or later, and the role fails before installing anything when `opennms_version` is older. Host, port, and dbname flow through env vars in `opennms.conf`. SSL and connection-pool tunables are left to the pristine XML's literal defaults unless you explicitly set them.
+Credentials flow through the Secure Credential Vault (SCV) — populated by `scvcli set --from-stdin postgres ...` and `scvcli set --from-stdin postgres-admin ...` in `10-database-setup.yml`; the password travels on stdin, so values that start with `-` (which `scvcli` would otherwise parse as an option) are stored verbatim. The role needs Horizon 37.0.0 or later and fails before installing anything when `opennms_version` is older. It installs JDK 25, the only JDK Horizon 37 starts on. For Horizon 36 use collection v0.18.0. Host, port, and dbname flow through env vars in `opennms.conf`. SSL and connection-pool tunables are left to the pristine XML's literal defaults unless you explicitly set them.
 
 | Legacy variable | Env var rendered |
 |---|---|
@@ -145,7 +160,7 @@ opennms_env:
   OPENNMS_DATABASE_CONNECTION_MAXPOOL: 100    # raise the main pool ceiling
 ```
 
-The pristine Horizon 36 `opennms-datasources.xml` defaults are: `POSTGRES_SSL_MODE=prefer`, `POSTGRES_SSL_FACTORY=org.postgresql.ssl.LibPQFactory`, `OPENNMS_DATABASE_CONNECTION_IDLETIMEOUT=600`, `LOGINTIMEOUT=3`, `MINPOOL=25`, `MAXPOOL=50`, `MAXSIZE=50`.
+The pristine Horizon 37 `opennms-datasources.xml` defaults are: `POSTGRES_SSL_MODE=prefer`, `POSTGRES_SSL_FACTORY=org.postgresql.ssl.LibPQFactory`, `OPENNMS_DATABASE_CONNECTION_IDLETIMEOUT=600`, `LOGINTIMEOUT=3`, `MINPOOL=25`, `MAXPOOL=50`, `MAXSIZE=50`.
 
 ### JVM tunables and profiling
 

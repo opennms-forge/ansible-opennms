@@ -10,11 +10,11 @@ Part of the [`indigo423.opennms`](https://galaxy.ansible.com/ui/repo/published/i
 
 The APT source targets an explicit per-major dist, `opennms-<major>`, derived from the OpenNMS version.
 
-`stable` is deliberately **not** used. It is an alias that floats: it resolves to `opennms-36` today, and the presence of `opennms-34`, `opennms-35` and `opennms-36` shows it has moved before. Pointing a source at it means a plain `apt upgrade` could offer a *major* version jump once `stable` follows `opennms-37`. Using the explicit dist also silences apt's `Conflicting distribution … expected stable but got opennms-NN` warning.
+`stable` is deliberately **not** used. It is an alias that floats: it resolves to `opennms-37` since 2026-12-09, and resolved to `opennms-36` before that. Pointing a source at it means a plain `apt upgrade` could offer a *major* version jump once `stable` follows the next major. Using the explicit dist also silences apt's `Conflicting distribution … expected stable but got opennms-NN` warning.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `opennms_repo_fallback_version` | `36.0.4` | OpenNMS release used only when the caller defines no `opennms_version`. |
+| `opennms_repo_fallback_version` | `37.0.0` | OpenNMS release used only when the caller defines no `opennms_version`. |
 | `opennms_repo_dist` | derived from `opennms_version` | The dist used in the APT source line. Override for a mirror with a different layout. |
 | `opennms_repo_filename` | `opennms` | Name of the sources file the role owns, without the `.list` or `.repo` suffix. |
 

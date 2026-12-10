@@ -3,7 +3,7 @@
 ---
 opennms_distribution: Horizon
 # renovate: datasource=github-tags depName=OpenNMS/opennms extractVersion=^opennms-(?<version>\d+\.\d+\.\d+)-\d+$
-opennms_version: 36.0.6
+opennms_version: 37.0.0
 opennms_pkg_version: "{{ opennms_version }}*"
 
 opennms_home: /opt/opennms
@@ -67,7 +67,7 @@ pg_version: 18
 # Datasource connection parameters.
 #
 # These variables drive the env-var entries rendered into /opt/opennms/etc/opennms.conf
-# (see opennms_env below). OpenNMS Horizon 36 resolves placeholders in the pristine
+# (see opennms_env below). OpenNMS Horizon 37 resolves placeholders in the pristine
 # /opt/opennms/etc/opennms-datasources.xml using the chain:
 #
 #   ${scv:<key>:<field> | env:<VAR> | <literal default>}
