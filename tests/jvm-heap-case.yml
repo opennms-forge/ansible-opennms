@@ -1,0 +1,30 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# One case of check-jvm-heap.yml: fakes the RAM fact of `_case`, runs the rule
+# and appends the outcome to `_results`. A block cannot loop, so the case lives
+# in its own file.
+- name: Fake the RAM fact
+  ansible.builtin.set_fact:
+    ansible_facts: "{{ {'memtotal_mb': _case.ram} if _case.ram is defined else {} }}"
+    opennms_jvm_heap_mb: unset
+
+- name: Run the rule
+  block:
+    - name: Run the rule at {{ _case.percent }}%
+      ansible.builtin.include_tasks: ../roles/common/tasks/jvm-heap.yml
+      vars:
+        opennms_jvm_heap_percent: "{{ _case.percent }}"
+
+    - name: Record the heap the rule set
+      ansible.builtin.set_fact:
+        _results: >-
+          {{ _results + [{'case': _case, 'got': opennms_jvm_heap_mb,
+                          'ok': _case.heap is defined and opennms_jvm_heap_mb | string == _case.heap | string}] }}
+  rescue:
+    - name: Record that the rule stopped the run
+      ansible.builtin.set_fact:
+        _results: >-
+          {{ _results + [{'case': _case, 'got': ansible_failed_result.msg | default('the include itself failed'),
+                          'ok': _case.refused is defined
+                                and (ansible_failed_result.msg | default('')) is search(_case.refused)}] }}

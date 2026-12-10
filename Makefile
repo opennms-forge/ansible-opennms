@@ -1,6 +1,6 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
-.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor verify
+.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap verify
 
 help:
 	@echo "Targets:"
@@ -15,7 +15,8 @@ help:
 	@echo "  check-kafka-disk-budget  Run the Kafka disk budget guard on fake mount facts"
 	@echo "  check-platform       Run every role's platform check on fake facts"
 	@echo "  check-horizon-version-floor  Run the Horizon version check of Core, Minion and Sentinel on both sides of the floor"
-	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor"
+	@echo "  check-jvm-heap       Run the JVM heap rule of the common role on fake RAM facts"
+	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap"
 
 deps:
 	ansible-galaxy collection install -r requirements.yml
@@ -98,4 +99,10 @@ check-platform:
 check-horizon-version-floor:
 	ansible-playbook tests/check-horizon-version-floor.yml
 
-verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor
+# Runs the JVM heap rule of the common role on fake RAM facts: the heap it sets
+# for each host shape and when it stops the run. The render harness cannot show
+# it, because it renders templates and runs no assert.
+check-jvm-heap:
+	ansible-playbook -i tests/jvm-heap/hosts.yml tests/check-jvm-heap.yml
+
+verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap

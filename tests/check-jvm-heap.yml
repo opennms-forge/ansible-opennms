@@ -1,0 +1,51 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs the JVM heap rule of the common role on fake RAM facts and checks the
+# heap it sets and when it stops the run.
+#
+# Why this exists: the rule decides the heap of every Core, Minion and Sentinel.
+# A wrong reserve, cap, split or floor would ship a JVM that the OOM killer
+# ends, or a run that refuses a host it should accept. check-render cannot
+# show it, because the harness renders templates and runs no assert.
+#
+#   ansible-playbook -i tests/jvm-heap/hosts.yml tests/check-jvm-heap.yml
+- name: Verify the JVM heap rule
+  hosts: all
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../roles/common/defaults/main.yml
+    - ../roles/common/vars/main.yml
+  vars:
+    # ram: memtotal_mb, or omit for a play without gathered facts.
+    # heap: the fact the rule sets. refused: a text the failure must carry.
+    _cases:
+      - { host: core-01, ram: 4096, percent: 70, heap: 2048 }
+      - { host: core-01, ram: 8192, percent: 70, heap: 5734 }
+      - { host: core-01, ram: 16384, percent: 70, heap: 11468 }
+      - { host: core-01, ram: 32768, percent: 70, heap: 22937 }
+      - { host: core-01, ram: 65536, percent: 70, heap: 31744 }
+      - { host: core-01, ram: 3072, percent: 70, refused: "3072 MB" }
+      - { host: core-01, ram: 3072, percent: 70, refused: "opennms_jvm_heap_percent" }
+      - { host: core-01, percent: 70, refused: "gather_facts" }
+      - { host: core-01, percent: 0, heap: 0 }
+      - { host: minion-01, ram: 3072, percent: 70, heap: 1024 }
+      - { host: trio-01, ram: 16384, percent: 70, heap: 3822 }
+      - { host: trio-01, ram: 8192, percent: 70, refused: "2048 MB" }
+      - { host: db-01, percent: 70, heap: 0 }
+    _results: []
+  tasks:
+    - name: Run the rule for every case of this host
+      ansible.builtin.include_tasks: jvm-heap-case.yml
+      loop: "{{ _cases | selectattr('host', 'equalto', inventory_hostname) | list }}"
+      loop_control:
+        loop_var: _case
+        label: "{{ _case }}"
+
+    - name: Every case sets the expected heap or stops with the expected message
+      ansible.builtin.assert:
+        that:
+          - _results | rejectattr('ok') | list | length == 0
+        fail_msg: "{{ _results | rejectattr('ok') | list }}"
+        quiet: true
