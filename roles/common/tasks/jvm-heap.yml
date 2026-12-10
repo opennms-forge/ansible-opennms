@@ -4,6 +4,11 @@
 # Sets opennms_jvm_heap_mb, the heap in MB of each OpenNMS JVM on this host,
 # from the rule in vars/main.yml. 0 means the roles write no heap setting.
 # Stops the run first when the rule cannot size the host.
+#
+# Every task is tagged `always` itself. The tag on the include in main.yml does
+# not reach the tasks inside, and a tag-filtered run that skipped them would
+# leave the heap at 0: the component roles would remove their heap settings
+# and restart.
 - name: Require the RAM fact for the JVM heap
   ansible.builtin.assert:
     that:
@@ -14,6 +19,8 @@
       Horizon heap defaults.
     quiet: true
   when: _opennms_jvm_sized | bool
+  tags:
+    - always
 
 - name: Require a heap above the floor
   ansible.builtin.assert:
@@ -28,7 +35,11 @@
       opennms_jvm_heap_percent: 0 to leave the Horizon heap defaults.
     quiet: true
   when: _opennms_jvm_sized | bool
+  tags:
+    - always
 
 - name: Set the JVM heap of this host
   ansible.builtin.set_fact:
     opennms_jvm_heap_mb: "{{ (_opennms_jvm_heap_mb | int) if _opennms_jvm_sized | bool else 0 }}"
+  tags:
+    - always

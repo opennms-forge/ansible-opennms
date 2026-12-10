@@ -42,13 +42,21 @@
       loop_control:
         loop_var: _case
         label: "{{ _case }}"
+      # make check-jvm-heap runs this file a second time under --tags heap.
+      # Tagged on the task, not the play, like the include in
+      # roles/common/tasks/main.yml: a play tag would reach the rule's tasks
+      # and hide whether they carry `always` themselves.
+      tags:
+        - always
 
     - name: Every case sets the expected heap or stops with the expected message
       ansible.builtin.assert:
         that:
           - _results | rejectattr('ok') | list | length == 0
-        fail_msg: "{{ _results | rejectattr('ok') | list }}"
+        fail_msg: "{{ _results | rejectattr('ok') | list | to_json }}"
         quiet: true
+      tags:
+        - always
 
 # The heap block of Minion and Sentinel, on scratch sysconfig files: written
 # next to the operator's lines, removed when the sizing is turned off, and no
@@ -58,6 +66,8 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  tags:
+    - always
   vars:
     # The roles' restart handlers run at the end of the play: no service here.
     skip_minion_startup: true
