@@ -15,7 +15,7 @@ help:
 	@echo "  check-kafka-disk-budget  Run the Kafka disk budget guard on fake mount facts"
 	@echo "  check-platform       Run every role's platform check on fake facts"
 	@echo "  check-horizon-version-floor  Run the Horizon version check of Core, Minion and Sentinel on both sides of the floor"
-	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform" + check-horizon-version-floor"
+	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor"
 
 deps:
 	ansible-galaxy collection install -r requirements.yml

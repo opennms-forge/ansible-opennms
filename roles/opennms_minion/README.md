@@ -29,6 +29,8 @@ The `-1` tier is not a lock. An explicit `apt-get install <package>=<version>` i
 
 To upgrade deliberately, change `opennms_version` and re-run the role. The pin is rewritten before the packages are installed, so the new version is permitted in the same run; there is no separate unpin step.
 
+For a new Horizon major, upgrade Core first. A re-run against a host that also runs Core stops at the Core service start, see the [`opennms_core`](../opennms_core/README.md) README. Measured from 36.0.6 to 37.0.0, this role then moves Minion to the new release and to JDK 25 without a manual step.
+
 | Variable | Purpose |
 |---|---|
 | `opennms_minion_pinned_packages` | The OpenNMS packages covered by the pin. Named for the role, so setting it for a host that runs several OpenNMS roles reaches this one only. Every entry must be a package whose versions track `opennms_version`: all three tiers key on it and the last gives every other version from the OpenNMS origin priority -1, so adding `jrrd2` or `iplike` leaves them with no installation candidate rather than a pin. |
@@ -36,7 +38,7 @@ To upgrade deliberately, change `opennms_version` and re-run the role. The pin i
 
 `rrdtool`, `jrrd2` and `iplike` are deliberately **not** pinned, though for different reasons. `rrdtool` is an ordinary Debian package and pinning it would block security updates to protect something that is not OpenNMS — the wrong trade. `jrrd2` and `iplike` are published only by `debian.opennms.org` and exist in no Debian suite, so there is no security stream to preserve for them; they are excluded because they are not OpenNMS itself. Whether they should be pinned anyway is an open question.
 
-The APT source also targets an explicit per-major dist (`opennms-36`) rather than the floating `stable` alias, so a major-version jump cannot happen even if the pin is removed. See [`opennms_repositories`](../opennms_repositories/README.md).
+The APT source also targets an explicit per-major dist (`opennms-37`) rather than the floating `stable` alias, so a major-version jump cannot happen even if the pin is removed. See [`opennms_repositories`](../opennms_repositories/README.md).
 
 ### Unattended upgrades
 

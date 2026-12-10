@@ -65,9 +65,9 @@ opennms_repo_filename: opennms
 opennms_repo_fallback_version: 37.0.0
 
 # Explicit per-major dist rather than the `stable` alias. `stable` floats: it
-# resolves to opennms-36 today, and dists opennms-34/35/36 show it has moved
-# before. Pointing at it means a plain `apt upgrade` could offer a *major*
-# version jump once `stable` follows opennms-37. Using the explicit dist also
+# resolves to opennms-37 since 2026-12-09 and resolved to opennms-36 before
+# that. Pointing at it means a plain `apt upgrade` could offer a *major*
+# version jump once `stable` follows the next major. Using the explicit dist also
 # silences apt's "Conflicting distribution ... expected stable but got
 # opennms-NN" warning.
 #
