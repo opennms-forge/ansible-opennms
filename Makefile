@@ -1,6 +1,6 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
-.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget verify
+.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform verify
 
 help:
 	@echo "Targets:"
@@ -13,7 +13,8 @@ help:
 	@echo "  check-tags           Fail when a tag filter can select a task without what it depends on"
 	@echo "  check-flow-adapters  Run the Core flow adapter switch, the Sentinel adapter cleanup and the Sentinel system property on scratch files"
 	@echo "  check-kafka-disk-budget  Run the Kafka disk budget guard on fake mount facts"
-	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget"
+	@echo "  check-platform       Run every role's platform check on fake facts"
+	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform"
 
 deps:
 	ansible-galaxy collection install -r requirements.yml
@@ -84,4 +85,10 @@ check-flow-adapters:
 check-kafka-disk-budget:
 	ansible-playbook tests/check-kafka-disk-budget.yml
 
-verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget
+# Runs the platform check of every role on fake facts, for platforms on both
+# sides of what the roles support. The render harness cannot show a refusal,
+# because it renders templates and runs no assert.
+check-platform:
+	ansible-playbook tests/check-platform.yml
+
+verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform

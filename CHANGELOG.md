@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Breaking Changes
+- The roles that carry the platform check refuse Debian older than 13 at the start of a run, before anything is installed. That covers every play of `opennms-playbook.yml`, because `common` runs first, and so also hosts that need no JDK, such as a database or Grafana host on Debian 12. The floor covers Debian itself. A derivative that reports its own name, such as Devuan or LMDE, is not checked against it, also when it is built on Debian 12. Debian testing and unstable report no version number and are accepted. Ubuntu and EL 10 are unaffected. `make check-platform` covers the check (#292).
+
+### Fixed
+- Debian 12 (bookworm) is no longer listed as a platform in the role metadata. It ships neither `openjdk-21-jdk-headless` nor `openjdk-25-jdk-headless`, so Kafka, Core, Minion and Sentinel cannot be installed there (#292).
+
 ## [0.18.0] - 2026-12-06
 
 ### Added

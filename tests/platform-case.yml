@@ -1,0 +1,33 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# One case of check-platform.yml: runs the platform check in file `_case.0` on
+# the fake platform `_case.1` and appends the outcome to `_results`. A block
+# cannot loop, so the case lives in its own file.
+- name: Fake the facts of the platform
+  ansible.builtin.set_fact:
+    ansible_facts:
+      os_family: "{{ _case.1.family }}"
+      distribution: "{{ _case.1.distribution }}"
+      distribution_major_version: "{{ _case.1.major }}"
+      distribution_version: "{{ _case.1.version }}"
+
+- name: Run the platform check
+  block:
+    - name: Run the platform check
+      ansible.builtin.include_tasks: "{{ _case.0 }}"
+
+    - name: Record that the platform was accepted
+      ansible.builtin.set_fact:
+        _results: >-
+          {{ _results + [{'copy': _case.0 | regex_replace('^.*/roles/([^/]+)/.*$', '\1'),
+                          'platform': _case.1.distribution ~ ' ' ~ _case.1.version,
+                          'refused': false, 'as_expected': not _case.1.refused, 'msg': ''}] }}
+  rescue:
+    - name: Record that the platform was refused
+      ansible.builtin.set_fact:
+        _results: >-
+          {{ _results + [{'copy': _case.0 | regex_replace('^.*/roles/([^/]+)/.*$', '\1'),
+                          'platform': _case.1.distribution ~ ' ' ~ _case.1.version,
+                          'refused': true, 'as_expected': _case.1.refused,
+                          'msg': (ansible_failed_result.msg | default('the include itself failed')) | replace('\n', ' ')}] }}

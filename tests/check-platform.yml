@@ -1,0 +1,93 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs every role's platform check on fake facts and checks which platforms it
+# refuses.
+#
+# Why this exists: the check is what stops a run on a platform the roles cannot
+# deploy on, before anything is installed. Debian 12 is such a platform, because
+# it ships neither JDK 21 nor JDK 25. check-render cannot show a refusal,
+# because the harness renders templates and runs no assert. Each role carries
+# its own copy of the check, so one edited copy and ten forgotten ones is the
+# likely mistake, and lint cannot see it.
+#
+#   ansible-playbook tests/check-platform.yml
+- name: Verify the platform check of every role
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    _copies: "{{ _found.files | map(attribute='path') | sort }}"
+    _cases:
+      - { family: Debian, distribution: Debian, major: "12", version: "12.12", refused: true }
+      - { family: Debian, distribution: Debian, major: "13", version: "13.2", refused: false }
+      - { family: Debian, distribution: Debian, major: "14", version: "14.0", refused: false }
+      # Debian testing and unstable report no number. They are newer than 13.
+      - { family: Debian, distribution: Debian, major: forky/sid, version: forky/sid, refused: false }
+      - { family: Debian, distribution: Debian, major: testing, version: testing, refused: false }
+      - { family: Debian, distribution: Debian, major: n/a, version: n/a, refused: false }
+      - { family: Debian, distribution: Ubuntu, major: "22", version: "22.04", refused: false }
+      - { family: Debian, distribution: Ubuntu, major: "24", version: "24.04", refused: false }
+      # A Debian derivative. The floor is for Debian itself.
+      - { family: Debian, distribution: Kali, major: "2026", version: "2026.4", refused: false }
+      - { family: RedHat, distribution: Rocky, major: "10", version: "10.3", refused: false }
+      - { family: RedHat, distribution: Rocky, major: "9", version: "9.7", refused: true }
+      # Neither family.
+      - { family: Suse, distribution: SLES, major: "15", version: "15.6", refused: true }
+    _results: []
+    _wrong_outcome: "{{ _results | rejectattr('as_expected') | list }}"
+    _wrong_message: >-
+      {{ _results | selectattr('refused')
+         | rejectattr('msg', 'search', 'is not supported.*Debian 13 or newer') | list }}
+  tasks:
+    # Found, not listed, so a role that gains a copy is covered without an
+    # edit here.
+    - name: Find every copy of the platform check
+      ansible.builtin.find:
+        paths: "{{ playbook_dir }}/../roles"
+        patterns: assert-platform.yml
+        recurse: true
+        get_checksum: true
+      register: _found
+
+    - name: Every role carries the same check
+      ansible.builtin.assert:
+        that:
+          - _copies | length >= 11
+          - _found.files | map(attribute='checksum') | unique | length == 1
+        fail_msg: "Expected at least 11 identical copies, found {{ _copies | length }} with {{ _found.files | map(attribute='checksum') | unique | length }} different contents"
+        quiet: true
+
+    - name: Run the check without gathered facts
+      block:
+        - name: Run the check with no facts
+          ansible.builtin.include_tasks: "{{ _copies | first }}"
+      rescue:
+        - name: Keep the failure message
+          ansible.builtin.set_fact:
+            _no_facts_msg: "{{ ansible_failed_result.msg | default('the include itself failed') }}"
+
+    # Unchanged behaviour: the first fact the check reads is the family.
+    - name: The check fails without facts, naming os_family
+      ansible.builtin.assert:
+        that:
+          - _no_facts_msg is defined
+          - "'os_family' in _no_facts_msg"
+        fail_msg: "Expected a failure naming os_family, got: {{ _no_facts_msg | default('no failure') }}"
+        quiet: true
+
+    - name: Run every copy of the check for every platform
+      ansible.builtin.include_tasks: platform-case.yml
+      loop: "{{ _copies | product(_cases) | list }}"
+      loop_control:
+        loop_var: _case
+        label: "{{ _case.0 | regex_replace('^.*/roles/([^/]+)/.*$', '\\1') }} on {{ _case.1.distribution }} {{ _case.1.version }}"
+
+    - name: Every copy refuses the unsupported platforms and accepts the rest
+      ansible.builtin.assert:
+        that:
+          - _results | length == (_copies | length) * (_cases | length)
+          - _wrong_outcome | length == 0
+          - _wrong_message | length == 0
+        fail_msg: "Wrong outcome: {{ _wrong_outcome | to_json }}. Wrong message: {{ _wrong_message | to_json }}"
+        quiet: true
