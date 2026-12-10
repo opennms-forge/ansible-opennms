@@ -9,7 +9,7 @@
 # ends, or a run that refuses a host it should accept. check-render cannot
 # show it, because the harness renders templates and runs no assert.
 #
-#   ansible-playbook -i tests/jvm-heap/hosts.yml tests/check-jvm-heap.yml
+#   make check-jvm-heap
 - name: Verify the JVM heap rule
   hosts: all
   connection: local
@@ -81,7 +81,7 @@
 
         - name: Write the heap block of a 1024 MB Minion
           ansible.builtin.include_role:
-            name: "{{ playbook_dir }}/../roles/opennms_minion"
+            name: opennms_minion
             tasks_from: 35-heap.yml
           vars:
             _opennms_minion_sysconfig_file: "{{ _work.path }}/minion"
@@ -97,7 +97,7 @@
 
         - name: Turn the sizing off on the same Minion
           ansible.builtin.include_role:
-            name: "{{ playbook_dir }}/../roles/opennms_minion"
+            name: opennms_minion
             tasks_from: 35-heap.yml
           vars:
             _opennms_minion_sysconfig_file: "{{ _work.path }}/minion"
@@ -113,7 +113,7 @@
 
         - name: Run the heap block of a Sentinel with no sysconfig file and sizing off
           ansible.builtin.include_role:
-            name: "{{ playbook_dir }}/../roles/opennms_sentinel"
+            name: opennms_sentinel
             tasks_from: 35-heap.yml
           vars:
             _opennms_sentinel_sysconfig_file: "{{ _work.path }}/sentinel"

@@ -217,6 +217,23 @@ Setting the port back to `0` removes the option and restarts the Minion once.
 The jar stays on disk, unloaded.
 On a host that also runs Core or another component, give each its own port.
 
+## Heap
+
+The role writes the heap the [`common`](../common/README.md#jvm-heap) role sized from host RAM into the sysconfig file, in a block of its own:
+
+```
+# BEGIN ANSIBLE MANAGED BLOCK: heap
+JAVA_MIN_MEM='5734m'
+JAVA_MAX_MEM='5734m'
+# END ANSIBLE MANAGED BLOCK: heap
+```
+
+`container.init` turns the two keys into `-Xms` and `-Xmx` when it starts Minion.
+The block comes after any line of yours, so a `JAVA_MIN_MEM` or `JAVA_MAX_MEM` you wrote in the file yourself is overridden.
+An `-Xmx` in `JAVA_OPTS` still wins, because `container.init` places it after the block's options.
+It must not be smaller than the block's `-Xms`, or the JVM does not start.
+To size the heap fully by hand, set `opennms_jvm_heap_percent: 0`. The block is then removed.
+
 ## Startup readiness
 
 After starting `minion.service`, the role polls `http://localhost:8181/minion/rest/health/probe?tag=local` until it returns 200. The `local` tag limits the probe to Karaf's bundle check, so a Minion deployed before Kafka or Core is reachable still passes. The role fails when the probe never succeeds.

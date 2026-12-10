@@ -101,8 +101,9 @@ check-horizon-version-floor:
 
 # Runs the JVM heap rule of the common role on fake RAM facts: the heap it sets
 # for each host shape and when it stops the run. The render harness cannot show
-# it, because it renders templates and runs no assert.
+# it, because it renders templates and runs no assert. The roles path lets the
+# check include the Minion and Sentinel roles by name.
 check-jvm-heap:
-	ansible-playbook -i tests/jvm-heap/hosts.yml tests/check-jvm-heap.yml
+	ANSIBLE_ROLES_PATH=roles ansible-playbook -i tests/jvm-heap/hosts.yml tests/check-jvm-heap.yml
 
 verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap
