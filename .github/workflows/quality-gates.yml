@@ -73,6 +73,8 @@ jobs:
         run: make check-flow-adapters
       - name: Check the Kafka disk budget guard
         run: make check-kafka-disk-budget
+      - name: Check the platform refusal
+        run: make check-platform
 
   workflows:
     # Lints the workflows themselves: unpinned actions, script injection, bad
