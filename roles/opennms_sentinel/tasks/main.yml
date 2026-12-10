@@ -317,6 +317,14 @@
     - pyroscope
     - configuration
 
+- name: Write the heap sized from host RAM
+  ansible.builtin.include_tasks: 35-heap.yml
+  tags:
+    - opennms
+    - sentinel
+    - heap
+    - configuration
+
 - name: Enable systemd unit for OpenNMS Sentinel
   ansible.builtin.service:
     name: sentinel.service

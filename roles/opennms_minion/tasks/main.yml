@@ -223,6 +223,14 @@
     - pyroscope
     - configuration
 
+- name: Write the heap sized from host RAM
+  ansible.builtin.include_tasks: 35-heap.yml
+  tags:
+    - opennms
+    - minion
+    - heap
+    - configuration
+
 # Wired like opennms_core's firewall: UFW when it is installed on Debian and
 # Ubuntu, firewalld when it is running on EL 10 (#243). Before the start, so
 # the ports are open when the listeners bind, and a slow readiness probe

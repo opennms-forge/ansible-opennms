@@ -38,6 +38,7 @@ tests/
 | `distributed` | `opennms_sentinel` → Kafka sink cfg, `pyroscope-env`, `java-agents-env` | the one existing inventory-derived address — three brokers joined, sorted despite being declared out of order — and Sentinel's copy of the Pyroscope stanza |
 | `minion-jmx-exporter` | `opennms_minion` → `java-agents-env` | the exporter alone: one `-javaagent` option with the port and config path |
 | `minion-java-agents` | `opennms_minion` → `java-agents-env` | both agents on one `EXTRA_JAVA_OPTS` line, Pyroscope first |
+| `minion-jvm-heap` | `opennms_minion` → `heap-env` | the heap from the common role as `JAVA_MIN_MEM` and `JAVA_MAX_MEM`, single-quoted, in MB |
 | `sentinel-java-agents` | `opennms_sentinel` → `java-agents-env` | Sentinel's copy of `minion-java-agents`; the two differ only in the home directory |
 | `core-jmx-exporter` | `opennms_core` → `opennms.conf` | the exporter on with no operator options: `ADDITIONAL_MANAGER_OPTIONS` holds only its `-javaagent` |
 | `core-jmx-exporter-options` | `opennms_core` → `opennms.conf` | operator `ADDITIONAL_MANAGER_OPTIONS` kept, with the exporter option appended after them |
@@ -49,6 +50,7 @@ tests/
 | `mimir-single` | `stub_mimir` → `mimir-dicts.yml` | the dicts handed to `indigo423.grafana.mimir` for one node: memberlist carrying only the advertise address, in-memory rings, replication 1, filesystem storage, an address in every ring, multitenancy off |
 | `mimir-cluster` | `stub_mimir` → `mimir-dicts.yml` | the cluster form: sorted `join_members` from members declared out of order, replication 3, memberlist rings, S3 storage |
 | `sentinel-flow-adapters` | `opennms_sentinel` → four `org.opennms.features.telemetry.adapters-<alias>.cfg`, plus one with two adapters | the default queue names and adapter classes, which must match the Minion parsers, and that the adapter index counts up |
+| `sentinel-jvm-heap` | `opennms_sentinel` → `heap-env` | the heap from the common role as `JAVA_MIN_MEM` and `JAVA_MAX_MEM`, single-quoted, in MB |
 | `remotewrite-default` | `opennms_core` → `org.opennms.plugins.tss.prometheus.cfg` | that the role defaults render the three-line file from before the optional write settings existed |
 | `remotewrite-tuned` | `opennms_core` → `org.opennms.plugins.tss.prometheus.cfg` | every optional write setting, declared out of order: the plugin property names, table order, and booleans rendered `true`/`false` |
 

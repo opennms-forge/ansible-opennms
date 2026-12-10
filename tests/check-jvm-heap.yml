@@ -49,3 +49,84 @@
           - _results | rejectattr('ok') | list | length == 0
         fail_msg: "{{ _results | rejectattr('ok') | list }}"
         quiet: true
+
+# The heap block of Minion and Sentinel, on scratch sysconfig files: written
+# next to the operator's lines, removed when the sizing is turned off, and no
+# file created where the package left none. include_role, so the block's
+# template is found as it is in a real run.
+- name: Verify the heap block of Minion and Sentinel
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    # The roles' restart handlers run at the end of the play: no service here.
+    skip_minion_startup: true
+    skip_sentinel_startup: true
+  tasks:
+    - name: Create a scratch directory
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: jvm-heap-
+      register: _work
+      changed_when: false
+
+    - name: Run the checks, then clean up
+      block:
+        - name: Write a Minion sysconfig file with an operator line
+          ansible.builtin.copy:
+            content: "JAVA_OPTS=''\n"
+            dest: "{{ _work.path }}/minion"
+            mode: "0644"
+          changed_when: false
+
+        - name: Write the heap block of a 1024 MB Minion
+          ansible.builtin.include_role:
+            name: "{{ playbook_dir }}/../roles/opennms_minion"
+            tasks_from: 35-heap.yml
+          vars:
+            _opennms_minion_sysconfig_file: "{{ _work.path }}/minion"
+            opennms_jvm_heap_mb: 1024
+
+        - name: The block holds the heap and the operator line stays
+          ansible.builtin.assert:
+            that:
+              - lookup('ansible.builtin.file', _work.path ~ '/minion') is search("JAVA_MIN_MEM='1024m'\nJAVA_MAX_MEM='1024m'")
+              - lookup('ansible.builtin.file', _work.path ~ '/minion') is search("^JAVA_OPTS=''$", multiline=true)
+            fail_msg: "{{ lookup('ansible.builtin.file', _work.path ~ '/minion') }}"
+            quiet: true
+
+        - name: Turn the sizing off on the same Minion
+          ansible.builtin.include_role:
+            name: "{{ playbook_dir }}/../roles/opennms_minion"
+            tasks_from: 35-heap.yml
+          vars:
+            _opennms_minion_sysconfig_file: "{{ _work.path }}/minion"
+            opennms_jvm_heap_mb: 0
+
+        - name: The block is gone and the operator line stays
+          ansible.builtin.assert:
+            that:
+              - "lookup('ansible.builtin.file', _work.path ~ '/minion') is not search('ANSIBLE MANAGED BLOCK: heap')"
+              - lookup('ansible.builtin.file', _work.path ~ '/minion') is search("^JAVA_OPTS=''$", multiline=true)
+            fail_msg: "{{ lookup('ansible.builtin.file', _work.path ~ '/minion') }}"
+            quiet: true
+
+        - name: Run the heap block of a Sentinel with no sysconfig file and sizing off
+          ansible.builtin.include_role:
+            name: "{{ playbook_dir }}/../roles/opennms_sentinel"
+            tasks_from: 35-heap.yml
+          vars:
+            _opennms_sentinel_sysconfig_file: "{{ _work.path }}/sentinel"
+            opennms_jvm_heap_mb: 0
+
+        - name: No Sentinel sysconfig file was created
+          ansible.builtin.assert:
+            that:
+              - (_work.path ~ '/sentinel') is not exists
+            quiet: true
+      always:
+        - name: Remove the scratch directory
+          ansible.builtin.file:
+            path: "{{ _work.path }}"
+            state: absent
+          changed_when: false
