@@ -31,15 +31,16 @@ To upgrade deliberately, change `opennms_version` and re-run the role. The pin i
 
 **A re-run does not complete an upgrade to a new Horizon major on its own.**
 Measured on Debian 13, from 36.0.6 to 37.0.0: the run upgrades the Core packages and installs JDK 25, then fails at the service start, and Minion and Sentinel on the same host are not reached.
-Two things stop Core.
 The package upgrade leaves `.dpkg-dist` files in `/opt/opennms/etc`, here `service-configuration.xml.dpkg-dist` and `datacollection/dell.xml.dpkg-dist`, and the start script refuses to run while one exists.
 The role also skips `install -dis` once `/opt/opennms/etc/configured` exists, so the schema is not migrated.
+Minion and Sentinel on other hosts are not held back by the Core failure. The same playbook run upgrades them, which was not measured. Use `--limit` to upgrade Core first.
+A re-run on EL 10 was not measured.
 
-To finish the upgrade by hand:
+The steps that finished the upgrade in that measurement:
 
-1. Resolve every `.dpkg-dist` file under `/opt/opennms/etc`: merge it into the live file, or replace the live file with it when you never changed that file.
-2. Run `sudo -u opennms /opt/opennms/bin/install -dis`. With a PostgreSQL release newer than Horizon documents, pass the same `ADDITIONAL_MANAGER_OPTIONS` the role uses.
-3. Start `opennms`, then run the playbook again. That run moves Minion and Sentinel.
+1. Resolve every `.dpkg-dist` file under `/opt/opennms/etc`. Merge it into the live file, or replace the live file with it when you never changed that file. When no live file exists, move it into place and give it to `opennms:opennms`.
+2. Run the installer with the option the role passes, where `19.0` is `pg_version` plus one: `sudo -u opennms env ADDITIONAL_MANAGER_OPTIONS=-Dopennms.postgresql.maxVersion=19.0 /opt/opennms/bin/install -dis`.
+3. Start `opennms`, then run the playbook again. That run moved Minion and Sentinel on the same host.
 
 Plan a maintenance window and take a database backup first.
 

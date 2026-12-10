@@ -131,9 +131,9 @@
 # Same reasoning as the Minion role, because Sentinel runs the same launcher.
 # With JAVA_HOME unset, bin/sentinel falls back to bin/find-java.sh, which
 # returns the first JDK inside the range the launcher asks for. On Horizon 37
-# that is `25.0 25.9999`, a single major. Pinning names the JDK the `openjdk`
-# role installed, so a second JDK 25 from another vendor cannot be picked
-# instead.
+# that is `25.0 25.9999`, a single major. Pinning names the JDK the `java`
+# alternative points at, which this role's `openjdk` include has just set, so
+# a second JDK 25 from another vendor cannot be picked instead.
 #
 # Not needed to make Sentinel start. Measured on 37.0.0 with JDK 21 and JDK 25
 # both installed: it comes up on JDK 25 with nothing pinned.

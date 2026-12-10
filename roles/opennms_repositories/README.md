@@ -14,7 +14,7 @@ The APT source targets an explicit per-major dist, `opennms-<major>`, derived fr
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `opennms_repo_fallback_version` | `36.0.4` | OpenNMS release used only when the caller defines no `opennms_version`. |
+| `opennms_repo_fallback_version` | `37.0.0` | OpenNMS release used only when the caller defines no `opennms_version`. |
 | `opennms_repo_dist` | derived from `opennms_version` | The dist used in the APT source line. Override for a mirror with a different layout. |
 | `opennms_repo_filename` | `opennms` | Name of the sources file the role owns, without the `.list` or `.repo` suffix. |
 

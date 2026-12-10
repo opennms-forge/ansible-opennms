@@ -29,7 +29,7 @@ The `-1` tier is not a lock. An explicit `apt-get install <package>=<version>` i
 
 To upgrade deliberately, change `opennms_version` and re-run the role. The pin is rewritten before the packages are installed, so the new version is permitted in the same run; there is no separate unpin step.
 
-For a new Horizon major, upgrade Core first. A re-run against a host that also runs Core stops at the Core service start, see the [`opennms_core`](../opennms_core/README.md) README. Measured from 36.0.6 to 37.0.0, this role then moves Sentinel to the new release and to JDK 25 without a manual step.
+For a new Horizon major, upgrade Core first. A re-run against a host that also runs Core stops at the Core service start and does not reach this role, see the [`opennms_core`](../opennms_core/README.md) README. On a host without Core the same run upgrades Sentinel even when Core failed, so use `--limit` to hold it back. Measured from 36.0.6 to 37.0.0 on one host with Core: once Core was up, this role moved Sentinel to the new release and to JDK 25 without a manual step.
 
 | Variable | Purpose |
 |---|---|

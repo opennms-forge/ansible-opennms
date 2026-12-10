@@ -67,7 +67,7 @@ pg_version: 18
 # Datasource connection parameters.
 #
 # These variables drive the env-var entries rendered into /opt/opennms/etc/opennms.conf
-# (see opennms_env below). OpenNMS Horizon 36 resolves placeholders in the pristine
+# (see opennms_env below). OpenNMS Horizon 37 resolves placeholders in the pristine
 # /opt/opennms/etc/opennms-datasources.xml using the chain:
 #
 #   ${scv:<key>:<field> | env:<VAR> | <literal default>}

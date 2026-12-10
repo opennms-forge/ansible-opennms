@@ -154,8 +154,9 @@
 # The Minion service has no equivalent of Core's `runjava -s`. With JAVA_HOME
 # unset, bin/minion falls back to bin/find-java.sh, which returns the first
 # JDK it finds inside the range the launcher asks for. On Horizon 37 that is
-# `25.0 25.9999`, a single major. Pinning names the JDK the `openjdk` role
-# installed, so a second JDK 25 from another vendor cannot be picked instead.
+# `25.0 25.9999`, a single major. Pinning names the JDK the `java` alternative
+# points at, which this role's `openjdk` include has just set, so a second
+# JDK 25 from another vendor cannot be picked instead.
 #
 # It is not needed to make Minion start. Measured on 37.0.0 with JDK 21 and
 # JDK 25 both installed: with this line commented out the service comes up on
