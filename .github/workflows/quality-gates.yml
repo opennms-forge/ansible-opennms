@@ -76,6 +76,9 @@ jobs:
       - name: Check the platform refusal
         run: make check-platform
 
+      - name: Check the Horizon version floor
+        run: make check-horizon-version-floor
+
   workflows:
     # Lints the workflows themselves: unpinned actions, script injection, bad
     # expressions, invalid schema. Cheap, and it catches the mistakes that are
