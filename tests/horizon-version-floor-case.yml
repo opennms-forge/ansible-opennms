@@ -1,0 +1,22 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# One case of check-horizon-version-floor.yml: runs the version check of role
+# `_case.0` with `opennms_version` set to `_case.1.version` and appends the
+# outcome to `_results`. A block cannot loop, so the case lives in its own file.
+- name: Run the version check
+  block:
+    - name: Run the version check of {{ _case.0 }}
+      ansible.builtin.include_tasks: "../roles/{{ _case.0 }}/tasks/assert-horizon-version.yml"
+      vars:
+        opennms_version: "{{ _case.1.version }}"
+
+    - name: Record that the version was accepted
+      ansible.builtin.set_fact:
+        _results: "{{ _results + [{'role': _case.0, 'version': _case.1.version, 'expected': _case.1.refused, 'refused': false, 'msg': ''}] }}"
+  rescue:
+    - name: Record that the version was refused
+      ansible.builtin.set_fact:
+        _results: >-
+          {{ _results + [{'role': _case.0, 'version': _case.1.version, 'expected': _case.1.refused, 'refused': true,
+                          'msg': (ansible_failed_result.msg | default('the include itself failed')) | replace('\n', ' ')}] }}

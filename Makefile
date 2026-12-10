@@ -1,6 +1,6 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
-.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform verify
+.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor verify
 
 help:
 	@echo "Targets:"
@@ -14,7 +14,8 @@ help:
 	@echo "  check-flow-adapters  Run the Core flow adapter switch, the Sentinel adapter cleanup and the Sentinel system property on scratch files"
 	@echo "  check-kafka-disk-budget  Run the Kafka disk budget guard on fake mount facts"
 	@echo "  check-platform       Run every role's platform check on fake facts"
-	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform"
+	@echo "  check-horizon-version-floor  Run the Horizon version check of Core, Minion and Sentinel on both sides of the floor"
+	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform" + check-horizon-version-floor"
 
 deps:
 	ansible-galaxy collection install -r requirements.yml
@@ -91,4 +92,10 @@ check-kafka-disk-budget:
 check-platform:
 	ansible-playbook tests/check-platform.yml
 
-verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform
+# Runs the Horizon version check of Core, Minion and Sentinel with releases on
+# both sides of the floor. The render harness cannot show it, because it
+# renders templates and runs no assert.
+check-horizon-version-floor:
+	ansible-playbook tests/check-horizon-version-floor.yml
+
+verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor

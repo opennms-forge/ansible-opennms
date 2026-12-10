@@ -9,6 +9,12 @@
 # tasks keep being filtered by their own tags, so the union widens what can be
 # reached, never what runs. Add a tag inside one of these files and add it here
 # too.
+# Before any package, repository or JDK is touched.
+- name: Refuse a Horizon release this role cannot run
+  ansible.builtin.include_tasks: assert-horizon-version.yml
+  tags:
+    - always
+
 # Transition guards for #170's variable scoping. Remove them a release or two
 # after this ships, as the `opennms_repo_major` guard from #181 is.
 #
@@ -85,8 +91,8 @@
   ansible.builtin.include_role:
     name: openjdk
   vars:
-    openjdk_version: 21
-    openjdk_pkg_version: "21*"
+    openjdk_version: 25
+    openjdk_pkg_version: "25*"
   tags:
     - java
 

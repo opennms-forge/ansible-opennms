@@ -9,16 +9,16 @@
 # The key is a local file this role verified by fingerprint, so dnf never
 # fetches one on its own. The repository signs its metadata too.
 [opennms-common]
-name=OpenNMS opennms-37 (noarch)
-baseurl=https://yum.opennms.org/opennms-37/common
+name=OpenNMS opennms-38 (noarch)
+baseurl=https://yum.opennms.org/opennms-38/common
 enabled=1
 gpgcheck=1
 repo_gpgcheck=1
 gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-opennms
 
 [opennms-rhel]
-name=OpenNMS opennms-37 (RHEL 10)
-baseurl=https://yum.opennms.org/opennms-37/rhel10
+name=OpenNMS opennms-38 (RHEL 10)
+baseurl=https://yum.opennms.org/opennms-38/rhel10
 enabled=1
 gpgcheck=1
 repo_gpgcheck=1
