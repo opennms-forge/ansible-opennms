@@ -41,6 +41,9 @@ tests/
 | `sentinel-java-agents` | `opennms_sentinel` → `java-agents-env` | Sentinel's copy of `minion-java-agents`; the two differ only in the home directory |
 | `core-jmx-exporter` | `opennms_core` → `opennms.conf` | the exporter on with no operator options: `ADDITIONAL_MANAGER_OPTIONS` holds only its `-javaagent` |
 | `core-jmx-exporter-options` | `opennms_core` → `opennms.conf` | operator `ADDITIONAL_MANAGER_OPTIONS` kept, with the exporter option appended after them |
+| `core-jvm-heap` | `opennms_core` → `opennms.conf` | the heap from the common role as `JAVA_INITIAL_HEAP_SIZE` and `JAVA_HEAP_SIZE`, both the same |
+| `core-jvm-heap-operator` | `opennms_core` → `opennms.conf` | an operator `JAVA_HEAP_SIZE` turns both computed keys off |
+| `core-jvm-heap-initial-only` | `opennms_core` → `opennms.conf` | an operator `JAVA_INITIAL_HEAP_SIZE` alone turns both computed keys off |
 | `kafka-single` | `stub_kafka` → `server.properties` | that a single-member group still renders the pre-clustering single-node form |
 | `kafka-cluster` | `stub_kafka` → `server.properties` | the cluster form: sorted quorum voters with stable node ids, replication 3, min.isr 2 |
 | `mimir-single` | `stub_mimir` → `mimir-dicts.yml` | the dicts handed to `indigo423.grafana.mimir` for one node: memberlist carrying only the advertise address, in-memory rings, replication 1, filesystem storage, an address in every ring, multitenancy off |

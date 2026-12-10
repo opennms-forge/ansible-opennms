@@ -1,0 +1,6 @@
+---
+render_canary: fixture
+
+opennms_jvm_heap_mb: 5734
+opennms_jvm_conf:
+  JAVA_HEAP_SIZE: 4096

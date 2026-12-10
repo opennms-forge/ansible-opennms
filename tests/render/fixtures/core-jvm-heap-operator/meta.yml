@@ -1,0 +1,8 @@
+---
+render_role: opennms_core
+
+# The operator sets the maximum heap. The role sets neither key, because its
+# -Xms above the operator's -Xmx would stop the JVM at startup.
+render_files:
+  - name: opennms.conf
+    src: etc/opennms.conf.j2
