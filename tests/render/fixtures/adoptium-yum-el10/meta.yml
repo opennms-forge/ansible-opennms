@@ -1,0 +1,6 @@
+---
+render_role: openjdk
+
+render_files:
+  - name: adoptium.repo
+    src: adoptium.repo.j2

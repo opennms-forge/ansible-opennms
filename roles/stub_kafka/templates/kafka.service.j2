@@ -6,6 +6,7 @@ After=network.target auditd.service
 [Service]
 Type=simple
 User={{ kafka_user }}
+Environment=JAVA_HOME={{ openjdk_java_home }}
 {% if not (kafka_base64_intrinsics | bool) %}
 Environment=KAFKA_OPTS=-XX:-UseBASE64Intrinsics
 {% endif %}

@@ -10,6 +10,11 @@ Part of the [`indigo423.opennms`](https://galaxy.ansible.com/ui/repo/published/i
 
 See [`defaults/main.yml`](defaults/main.yml).
 
+## JDK
+
+The role installs JDK 21 and sets `JAVA_HOME` to it in the Kafka unit.
+Kafka runs on JDK 21 also on a host where Core installs JDK 25 and a bare `java` resolves to JDK 25.
+
 ## Disk budget
 
 The role caps Kafka's data at a share of the filesystem that holds the first `log.dirs` entry.

@@ -1,5 +1,7 @@
 ---
 render_canary: fixture
+# Set by the openjdk role on a real host.
+openjdk_java_home: /usr/lib/jvm/temurin-21-jdk-amd64
 ansible_facts:
   mounts:
     - mount: /

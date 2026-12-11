@@ -1,10 +1,37 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
-- name: Installing OpenJDK JDK
+- name: Add the Adoptium repository
+  ansible.builtin.deb822_repository:
+    name: adoptium
+    types: deb
+    uris: "{{ openjdk_repo_url }}/deb"
+    suites: "{{ ansible_distribution_release }}"
+    components: main
+    signed_by: "{{ openjdk_key_ring_file }}"
+    state: present
+  register: openjdk_apt_source
+  tags:
+    - java
+
+- name: Install the Temurin JDK {{ openjdk_version }}
   ansible.builtin.apt:
-    name: "openjdk-{{ openjdk_version }}-jdk-headless={{ openjdk_pkg_version }}"
+    name: "temurin-{{ openjdk_version }}-jdk={{ openjdk_pkg_version }}"
     state: present
     install_recommends: false
+    # A new or changed source needs a fresh package index.
+    update_cache: "{{ openjdk_apt_source is changed }}"
+  tags:
+    - java
+
+# Earlier releases of this role installed the distro OpenJDK. Its java
+# alternative ranks one below Temurin, so which JDK wins would hang on one
+# point. It goes once Temurin is in place.
+- name: Remove the distro OpenJDK {{ openjdk_version }}
+  ansible.builtin.apt:
+    name:
+      - "openjdk-{{ openjdk_version }}-jdk-headless"
+      - "openjdk-{{ openjdk_version }}-jre-headless"
+    state: absent
   tags:
     - java
