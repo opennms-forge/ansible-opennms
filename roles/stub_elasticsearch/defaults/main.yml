@@ -17,19 +17,17 @@ es_key_fingerprints:
 es_key_sha256: null
 
 es_key_ring_file: /usr/share/keyrings/elasticsearch-keyring.gpg
-es_repo_url: https://artifacts.elastic.co/packages/8.x/apt
+# Elastic publishes one repository per major. The defaults follow the major of
+# es_version. A host that is upgraded across majors from an overridden URL, such
+# as a mirror, is refused: the role cannot know the mirror's address for the
+# 8.19 step (see README.md).
+es_repo_url: "{{ _es_public_repo_base }}/{{ _es_target_major }}.x/apt"
 # EL 10. The same key signs the yum repository.
-es_yum_repo_url: https://artifacts.elastic.co/packages/8.x/yum
+es_yum_repo_url: "{{ _es_public_repo_base }}/{{ _es_target_major }}.x/yum"
 es_rpm_key_file: /etc/pki/rpm-gpg/RPM-GPG-KEY-elasticsearch
 arch: amd64
-es_version: 8.18.2
-drift_version: 2.0.7
+es_version: 9.6.0
 es_pkg_version: "{{ es_version }}*"
-# Declared here rather than inline in the task so the download-URL check covers
-# it. Its release tag is a compound of both versions (`v2.0.7_es-8.18.2`), which
-# is exactly the shape that silently 404s when one of them moves.
-es_drift_plugin_url: "https://github.com/OpenNMS/elasticsearch-drift-plugin/releases/download/v{{ drift_version }}_es-{{ es_version }}/elasticsearch-drift-plugin-{{ es_version }}-{{ drift_version }}.zip"
-onms_drift_plugin_dir: /usr/share/elasticsearch/plugins/drift
 es_etc_dir: /etc/elasticsearch
 # Inventory group whose members form the cluster. One member -> single-node
 # discovery; more than one -> seed hosts and initial master nodes are derived

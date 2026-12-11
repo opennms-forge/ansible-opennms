@@ -25,6 +25,16 @@
   tags:
     - always
 
+- name: Read the installed packages
+  ansible.builtin.package_facts:
+  tags:
+    - always
+
+- name: Refuse an upgrade the role cannot take in one run
+  ansible.builtin.include_tasks: assert-upgrade-path.yml
+  tags:
+    - always
+
 # Installed here rather than relying on another role: this role is now the gpg
 # consumer, and unlike stub_pgsql it does not include opennms_repositories (it
 # has no reason to add the OpenNMS APT repo to an Elasticsearch host). Minimal
@@ -188,31 +198,6 @@
   ansible.builtin.include_tasks: "install-{{ ansible_facts['os_family'] }}.yml"
   tags:
     - elasticsearch
-
-- name: Install unzip for OpenNMS Drift plugin
-  ansible.builtin.package:
-    name: unzip
-    state: present
-  tags:
-    - elasticsearch
-
-- name: Create Elasticsearch plugin directory for OpenNMS Drift
-  ansible.builtin.file:
-    path: '{{ onms_drift_plugin_dir }}'
-    state: directory
-    mode: '0755'
-  tags:
-    - elasticsearch
-    - plugin_drift
-
-- name: Install OpenNMS Drift plugin
-  ansible.builtin.unarchive:
-    src: "{{ es_drift_plugin_url }}"
-    dest: '{{ onms_drift_plugin_dir }}'
-    remote_src: true
-  tags:
-    - elasticsearch
-    - plugin_drift
 
 # bootstrap.memory_lock is only enforced once bootstrap checks run, which
 # single-node Elasticsearch skips. A cluster runs them, so without this limit

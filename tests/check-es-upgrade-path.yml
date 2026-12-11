@@ -1,0 +1,74 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs the upgrade-path check of stub_elasticsearch on installed versions,
+# cluster sizes and repository settings on both sides of what the role can
+# upgrade, and checks when it takes the 8.19 step.
+#
+# Why this exists: Elasticsearch 9 refuses to start on data written by 8.x
+# older than 8.19, and on 7.x indices at all. The role installs 8.19 first on a
+# single node from Elastic's own repository, and refuses the cases it cannot
+# do in one run. check-render cannot show any of that, because the harness
+# renders templates and runs no assert.
+#
+#   ansible-playbook tests/check-es-upgrade-path.yml
+- name: Verify the upgrade path of stub_elasticsearch
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    _public: https://artifacts.elastic.co/packages
+    # `members` stands in for the cluster group; `family` for the OS family.
+    _cases:
+      - { name: not installed, installed: "", refused: false, bridge: false }
+      - { name: 7.x, installed: 7.17.29, refused: true, msg: '7\.x indices.*upgrade guide' }
+      - { name: 8.18 single node, installed: 8.18.2, refused: false, bridge: true }
+      - { name: 8.18 in a cluster, installed: 8.18.2, members: [es-01, es-02], refused: true, msg: 'cluster.*README' }
+      - name: 8.18 from a mirror
+        installed: 8.18.2
+        repo: https://mirror.example/es/9.x/apt
+        refused: true
+        msg: 'mirror.*8\.19'
+      - name: 8.18 with the public URL written out
+        installed: 8.18.2
+        repo: https://artifacts.elastic.co/packages/9.x/apt
+        refused: false
+        bridge: true
+      - name: 8.18 on EL from a mirror
+        installed: 8.18.2
+        family: RedHat
+        yum_repo: https://mirror.example/es/9.x/yum
+        refused: true
+        msg: 'mirror.*8\.19'
+      - { name: 8.18 on EL, installed: 8.18.2, family: RedHat, refused: false, bridge: true }
+      - { name: 8.19 already, installed: 8.19.26, refused: false, bridge: false }
+      - { name: 9.x already, installed: 9.6.0, refused: false, bridge: false }
+      - { name: target 8.19, installed: 8.18.2, version: 8.19.26, refused: false, bridge: false }
+    _results: []
+    # The include as tasks/main.yml must carry it: tagged `always`, so no tag
+    # filter gets past the check.
+    _include: 'ansible\.builtin\.include_tasks: assert-upgrade-path\.yml\n  tags:\n    - always\n'
+    _wrong: >-
+      {{ _results | rejectattr('as_expected') | list }}
+  tasks:
+    - name: The role includes the upgrade-path check under every tag filter
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.file', playbook_dir ~ '/../roles/stub_elasticsearch/tasks/main.yml') is search(_include)
+        fail_msg: stub_elasticsearch does not include assert-upgrade-path.yml with the tag always
+        quiet: true
+
+    - name: Run the upgrade-path check for every case
+      ansible.builtin.include_tasks: es-upgrade-path-case.yml
+      loop: "{{ _cases }}"
+      loop_control:
+        loop_var: _case
+        label: "{{ _case.name }}"
+
+    - name: Every case is refused or upgraded as expected
+      ansible.builtin.assert:
+        that:
+          - _results | length == _cases | length
+          - _wrong | length == 0
+        fail_msg: "Wrong outcome for: {{ _wrong | to_json }}"
+        quiet: true

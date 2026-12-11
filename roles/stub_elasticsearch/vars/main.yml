@@ -51,3 +51,26 @@ _es_effective_configuration: >-
 # `{}` default, a bare `es_jvm_options:` (null) or '' — read as no options.
 _es_jvm_options: "{{ es_jvm_options | default([], true) }}"
 _es_jvm_options_file: "{{ es_etc_dir }}/jvm.options.d/_ansible.jvm.options"
+
+_es_public_repo_base: https://artifacts.elastic.co/packages
+_es_target_major: "{{ es_version.split('.') | first | int }}"
+
+# The version of the installed elasticsearch package, empty when there is none.
+# Read from package facts, which tasks/main.yml gathers before the check.
+_es_installed_version: >-
+  {{ (ansible_facts['packages']['elasticsearch'] | default([{}]) | first).version | default('') }}
+
+# Elasticsearch 9 refuses to start on node metadata written by 8.x older than
+# 8.19. Such a node first runs the latest 8.19, from Elastic's 8.x repository.
+_es_needs_bridge: >-
+  {{ (_es_installed_version | length > 0)
+     and _es_installed_version is version('8.0', '>=')
+     and _es_installed_version is version('8.19', '<')
+     and (_es_target_major | int) >= 9 }}
+_es_bridge_pkg_version: "8.19.*"
+_es_bridge_repo_url: "{{ _es_public_repo_base }}/8.x/apt"
+_es_bridge_yum_repo_url: "{{ _es_public_repo_base }}/8.x/yum"
+
+# Earlier versions of the role installed the OpenNMS drift plugin here.
+# Elasticsearch 9 refuses to start while it exists.
+_es_drift_plugin_dir: /usr/share/elasticsearch/plugins/drift

@@ -114,4 +114,10 @@ check-jvm-heap:
 	  ansible-playbook -i localhost, $$p --list-tasks | grep -q 'Size the JVM heap from host RAM' || { echo "$$p does not size the heap"; exit 1; }; \
 	done
 
-verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap
+# Runs the upgrade-path check of stub_elasticsearch on installed versions,
+# cluster sizes and repository overrides on both sides of what the role can
+# upgrade in one run. The render harness cannot show a refusal.
+check-es-upgrade-path:
+	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-es-upgrade-path.yml
+
+verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path
