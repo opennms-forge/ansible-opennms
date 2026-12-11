@@ -1,0 +1,23 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Ansible checks these before the role's first task, so a value the rule
+# cannot use stops the run and never reaches the int filter, which would turn
+# it into 0 and the sizing off. The range 0 to 100 is checked in
+# tasks/main.yml: an argument spec has no bounds.
+argument_specs:
+  main:
+    short_description: Size the JVM heap of an OpenNMS component from host RAM.
+    options:
+      opennms_jvm_heap_percent:
+        type: int
+        default: 70
+        description:
+          - Share of host RAM, in percent from 0 to 100, that the OpenNMS JVMs on the host take as heap.
+          - 0 turns the sizing off and leaves the Horizon defaults.
+      opennms_jvm_heap_component:
+        type: str
+        required: true
+        choices: [core, minion, sentinel]
+        description:
+          - The component whose heap is sized. Core, Minion and Sentinel pass their own name.

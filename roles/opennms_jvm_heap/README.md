@@ -38,7 +38,7 @@ What a host with one OpenNMS JVM gets:
 | 64 GB | 31 GB | 33 GB |
 
 The run stops before anything is installed when the heap would be below 2048 MB on a host that runs Core, or below 1024 MB on a host that runs only Minion or Sentinel.
-It also stops when facts were not gathered.
+It also stops when facts were not gathered, and when `opennms_jvm_heap_percent` is not a whole number from 0 to 100.
 
 ## When to change the default
 

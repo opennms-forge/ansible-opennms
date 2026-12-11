@@ -38,6 +38,13 @@
       # In no OpenNMS group, as with the hzn-* playbooks: the component counts itself.
       - { host: db-01, component: core, ram: 16384, percent: 70, heap: 11468 }
       - { host: db-01, component: minion, ram: 2048, percent: 70, refused: "1024 MB floor" }
+      # A value the rule cannot use stops the run, never turns the sizing off.
+      - { host: core-01, component: core, ram: 16384, percent: seventy, refused: "opennms_jvm_heap_percent" }
+      - { host: core-01, component: core, ram: 16384, percent: "70%", refused: "opennms_jvm_heap_percent" }
+      - { host: core-01, component: core, ram: 16384, percent: -10, refused: "is -10, outside 0 to 100" }
+      - { host: core-01, component: core, ram: 16384, percent: 101, refused: "is 101, outside 0 to 100" }
+      - { host: core-01, component: core, ram: 16384, percent: 100, heap: 14336 }
+      - { host: core-01, component: kafka, ram: 16384, percent: 70, refused: "opennms_jvm_heap_component" }
     _results: []
   tasks:
     - name: Run the rule for every case of this host
