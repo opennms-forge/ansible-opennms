@@ -17,13 +17,11 @@ es_key_fingerprints:
 es_key_sha256: null
 
 es_key_ring_file: /usr/share/keyrings/elasticsearch-keyring.gpg
-# Elastic publishes one repository per major. The defaults follow the major of
-# es_version. A host that is upgraded across majors from an overridden URL, such
-# as a mirror, is refused: the role cannot know the mirror's address for the
-# 8.19 step (see README.md).
-es_repo_url: "{{ _es_public_repo_base }}/{{ _es_target_major }}.x/apt"
-# EL 10. The same key signs the yum repository.
-es_yum_repo_url: "{{ _es_public_repo_base }}/{{ _es_target_major }}.x/yum"
+# Elastic publishes one repository per major and OS family under this base. The
+# role appends `<major>.x/apt` or `<major>.x/yum` for the major it installs, so
+# a mirror with the same layout serves the 8.19 step and the target alike. The
+# same key signs the apt and the yum repository.
+es_repo_base_url: https://artifacts.elastic.co/packages
 es_rpm_key_file: /etc/pki/rpm-gpg/RPM-GPG-KEY-elasticsearch
 arch: amd64
 es_version: 9.6.0

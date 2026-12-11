@@ -45,8 +45,7 @@ See [`defaults/main.yml`](defaults/main.yml).
 | `es_key_sha256` | `null` | Optional file-hash pin. Off by default; set it to opt into a second, stricter gate. |
 | `es_key_ring_file` | `/usr/share/keyrings/elasticsearch-keyring.gpg` | Where the verified keyring is installed. |
 | `es_version` | `9.6.0` | Elasticsearch version to install. |
-| `es_repo_url` | `https://artifacts.elastic.co/packages/<major>.x/apt` | APT repository base URL. The major follows `es_version`. |
-| `es_yum_repo_url` | `https://artifacts.elastic.co/packages/<major>.x/yum` | yum repository base URL (EL 10). The major follows `es_version`. |
+| `es_repo_base_url` | `https://artifacts.elastic.co/packages` | Base of the package repositories. The role appends `<major>.x/apt` or `<major>.x/yum` for the major it installs, so a mirror needs Elastic's layout below this base. |
 | `es_rpm_key_file` | `/etc/pki/rpm-gpg/RPM-GPG-KEY-elasticsearch` | Where the verified key is stored for rpm and dnf (EL 10). |
 | `es_jvm_options` | `[]` | Extra JVM options, one `jvm.options` line per item, for example `["-Xms2g", "-Xmx2g"]`. Written to `jvm.options.d/_ansible.jvm.options`; an empty list removes that file. |
 
@@ -74,11 +73,11 @@ Every OpenNMS role in this collection refuses Horizon older than 37, so no suppo
 ## Upgrade from Elasticsearch 8
 
 Elasticsearch 9 starts only on data written by 8.19 or later.
-On a node with an older 8.x, the role installs the latest 8.19 from Elastic's 8.x repository, starts it, waits until it answers, and then installs `es_version`.
+On a node with an older 8.x, the role installs the latest 8.19 from the `8.x` repository below `es_repo_base_url`, starts it, waits until it answers, and then installs `es_version`.
 That takes one run.
 Measured on Debian 13 from 8.18.2 to 9.6.0 on a single node: the data stayed intact, and the existing `elasticsearch.yml` and `jvm.options.d` file worked unchanged.
 
-The role refuses the upgrade, before it changes anything, in three cases:
+The role refuses the upgrade, before it changes anything, in two cases:
 
 - **Elasticsearch 7.x.** Version 9 cannot read 7.x indices. Follow Elastic's upgrade guide to 8.19 and reindex.
 - **A cluster.** The host's `es_cluster_group` has two or more members. Take every node to 8.19 first, one at a time:
@@ -86,7 +85,6 @@ The role refuses the upgrade, before it changes anything, in three cases:
   2. Install the latest 8.19 from the 8.x repository, for example `apt-get install elasticsearch=8.19.*`.
   3. Start Elasticsearch and wait until `_cluster/health` is green, then go to the next node.
   4. Run the role. It installs `es_version` on all nodes.
-- **A repository override.** `es_repo_url` or `es_yum_repo_url` points somewhere other than Elastic, such as a mirror. The role cannot know where the mirror keeps 8.19. Install the latest 8.19 from it by hand, start Elasticsearch, then run the role.
 
 A node where 9.x was installed by hand straight from an older 8.x does not start, and the role sees 9.x installed.
 Install the latest 8.19 over it, start it, then run the role.

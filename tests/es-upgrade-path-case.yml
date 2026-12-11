@@ -11,38 +11,49 @@
 
 - name: Run the upgrade-path check
   # Block vars outrank the role's own vars, so the case sets the installed
-  # version, the cluster members and the repositories the role sees, and the
-  # record below reads the role's decision with the same inputs.
+  # version, the cluster members and the repository base the role sees, and
+  # the record below reads the role's decision and URLs with the same inputs.
   vars:
     _es_installed_version: "{{ _case.installed }}"
     _es_members: "{{ _case.members | default(['localhost']) }}"
     es_version: "{{ _case.version | default('9.6.0') }}"
+    es_repo_base_url: "{{ _case.base | default(_public) }}"
   block:
-    # The role's own repository defaults, for cases that override neither.
     - name: Run the upgrade-path check for {{ _case.name }}
       ansible.builtin.include_role:
         name: stub_elasticsearch
         tasks_from: assert-upgrade-path.yml
         public: true
-      when: _case.repo is not defined and _case.yum_repo is not defined
+      when: _case.old_repo is not defined and _case.old_yum_repo is not defined
 
-    # Only the family's own repository is read, so the other gets a value
-    # that would fail any comparison.
-    - name: Run the upgrade-path check with a repository override for {{ _case.name }}
+    # The removed variables must be undefined unless a case sets one, so each
+    # gets an include of its own.
+    - name: Run the upgrade-path check with es_repo_url set for {{ _case.name }}
       ansible.builtin.include_role:
         name: stub_elasticsearch
         tasks_from: assert-upgrade-path.yml
         public: true
       vars:
-        es_repo_url: "{{ _case.repo | default('unused') }}"
-        es_yum_repo_url: "{{ _case.yum_repo | default('unused') }}"
-      when: _case.repo is defined or _case.yum_repo is defined
+        es_repo_url: "{{ _case.old_repo }}"
+      when: _case.old_repo is defined
+
+    - name: Run the upgrade-path check with es_yum_repo_url set for {{ _case.name }}
+      ansible.builtin.include_role:
+        name: stub_elasticsearch
+        tasks_from: assert-upgrade-path.yml
+        public: true
+      vars:
+        es_yum_repo_url: "{{ _case.old_yum_repo }}"
+      when: _case.old_yum_repo is defined
 
     - name: Record that the case was accepted
       ansible.builtin.set_fact:
         _results: >-
           {{ _results + [{'case': _case.name, 'refused': false, 'bridge': _es_needs_bridge | bool, 'msg': '',
-                          'as_expected': (not _case.refused) and (_es_needs_bridge | bool) == _case.bridge}] }}
+                          'repo_url': _es_repo_url, 'bridge_url': _es_bridge_repo_url,
+                          'as_expected': (not _case.refused) and (_es_needs_bridge | bool) == _case.bridge
+                                         and _es_repo_url == _case.repo_url | default(_es_repo_url)
+                                         and _es_bridge_repo_url == _case.bridge_url | default(_es_bridge_repo_url)}] }}
   rescue:
     - name: Record that the case was refused
       ansible.builtin.set_fact:

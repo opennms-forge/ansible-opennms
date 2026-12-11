@@ -8,7 +8,7 @@
 # fingerprint and stored locally.
 [elasticsearch]
 name=Elasticsearch repository
-baseurl={{ _es_yum_repo_url_in_use | default(es_yum_repo_url) }}
+baseurl={{ _es_repo_url_in_use | default(_es_repo_url) }}
 enabled=1
 gpgcheck=1
 repo_gpgcheck=1
