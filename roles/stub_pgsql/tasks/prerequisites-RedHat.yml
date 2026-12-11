@@ -6,5 +6,6 @@
     name: gnupg2
     state: present
   tags:
+    - opennms
     - postgresql
     - repository

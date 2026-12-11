@@ -45,6 +45,7 @@
 - name: Install gnupg for repository key handling
   ansible.builtin.include_tasks: "prerequisites-{{ ansible_facts['os_family'] }}.yml"
   tags:
+    - opennms
     - postgresql
     - repository
 
