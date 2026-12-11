@@ -3,3 +3,20 @@
 ---
 openjdk_version: 21
 openjdk_pkg_version: "{{ openjdk_version }}*"
+
+# Eclipse Temurin from Adoptium. Point openjdk_repo_url at a mirror of
+# packages.adoptium.net/artifactory on a host without internet access.
+openjdk_repo_url: https://packages.adoptium.net/artifactory
+openjdk_key_url: "{{ openjdk_repo_url }}/api/gpg/key/public"
+
+# Accepted signing-key fingerprints, the authoritative trust control.
+# See roles/opennms_repositories/README.md for why the fingerprint is pinned
+# rather than the key file's hash.
+openjdk_key_fingerprints:
+  - "3B04D753C9050D9A5D343F39843C48A565F8F04B"
+
+# Optional file-hash pin, off by default. See opennms_key_sha256.
+openjdk_key_sha256: null
+
+openjdk_key_ring_file: /usr/share/keyrings/adoptium.gpg
+openjdk_rpm_key_file: /etc/pki/rpm-gpg/RPM-GPG-KEY-adoptium

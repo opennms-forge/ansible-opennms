@@ -174,10 +174,12 @@
     mode: "0644"
   notify:
     - Restart minion
+  # java: a JDK-only run can remove the JDK this line names.
   tags:
     - opennms
     - minion
     - configuration
+    - java
 
 - name: Configure Minion system properties
   ansible.builtin.template:

@@ -6,6 +6,8 @@
   tags:
     - always
 
+# The unit template reads openjdk_java_home, so the include runs under any
+# tag filter. The role tags its own install tasks with java.
 - name: Include OpenNMS OpenJDK roles
   ansible.builtin.include_role:
     name: openjdk
@@ -13,7 +15,7 @@
     openjdk_version: 21
     openjdk_pkg_version: "21*"
   tags:
-    - java
+    - always
 
 - name: Create Kafka system group
   ansible.builtin.group:
@@ -174,10 +176,12 @@
   notify:
     - Reload systemd
     - Restart kafka
+  # java: the unit names the JDK, so a JDK-only run keeps it current.
   tags:
     - opennms
     - kafka
     - systemd
+    - java
 
 - name: Enable systemd unit for Kafka
   ansible.builtin.service:

@@ -4,6 +4,7 @@ After=network.target auditd.service
 [Service]
 Type=simple
 User=kafka
+Environment=JAVA_HOME=/usr/lib/jvm/temurin-21-jdk-amd64
 Environment=KAFKA_OPTS=-XX:-UseBASE64Intrinsics
 ExecStart=/bin/sh -c '/opt/kafka_2.13-4.4.0/bin/kafka-server-start.sh /opt/kafka_2.13-4.4.0/config/kraft/server.properties > /var/log/kafka/kafka.log 2>&1'
 ExecStop=/opt/kafka_2.13-4.4.0/bin/kafka-server-stop.sh

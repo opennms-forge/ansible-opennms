@@ -1,4 +1,5 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
-_openjdk_java_path: /usr/lib/jvm/java-{{ openjdk_version }}-openjdk/bin/java
+_openjdk_java_home: /usr/lib/jvm/java-{{ openjdk_version }}-temurin-jdk
+_openjdk_el_major: "{{ ansible_facts['distribution_major_version'] }}"
