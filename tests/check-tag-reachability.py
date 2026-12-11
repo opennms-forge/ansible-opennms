@@ -16,12 +16,15 @@ Two rules, each of which has shipped broken before:
   its own tags match, so that inner tag selects nothing. Give the include the
   union of the inner tags. `apply:` tags reach the inner tasks but not the
   include itself, so the include still needs them, or `always`.
+- Published facts: a role sets a fact with set_fact and another role reads it
+  in its tasks or templates. The reader's tag filter is unknown to the setting
+  role, so the set_fact must be tagged `always`. Tag it `always`.
 
 Reads the task YAML only; nothing is run. A variable counts as read where it
 appears in a Jinja expression or a condition key (`when`, `that`, ...), so a
 registered name that is also a module or key name is not mistaken for a read.
-Known limit: templates, handlers and other roles are not scanned for readers;
-no role reads a registered value there today.
+Known limit: for registered values, templates, handlers and other roles are
+not scanned for readers; no role reads a registered value there today.
 """
 
 import glob
@@ -37,6 +40,7 @@ IGNORED = {"always", "never"}
 INCLUDE_TASKS = {"include_tasks", "ansible.builtin.include_tasks"}
 INCLUDE_ROLE = {"include_role", "ansible.builtin.include_role"}
 BLOCK_KEYS = ("block", "rescue", "always")
+SET_FACT = {"set_fact", "ansible.builtin.set_fact"}
 # Keys whose values are bare Jinja expressions, without {{ }}.
 EXPRESSION_KEYS = {"when", "that", "until", "failed_when", "changed_when", "loop", "with_items"}
 JINJA = re.compile(r"\{\{(.*?)\}\}|\{%(.*?)%\}", re.S)
@@ -197,6 +201,36 @@ def check_includes(role, entries):
     return findings, checked
 
 
+def check_published(roles):
+    """Facts a role sets and another role reads, set without `always`."""
+    findings = []
+    checked = 0
+    for role in roles:
+        for path in task_files(role):
+            for task, tags in walk(load(path)):
+                for key in SET_FACT & task.keys():
+                    for fact in task[key] or {}:
+                        if fact == "cacheable":
+                            continue
+                        pattern = re.compile(r"(?<![\w.])" + re.escape(fact) + r"\b")
+                        readers = [
+                            reader
+                            for other in roles
+                            if other != role
+                            for reader in sorted(glob.glob(os.path.join(ROLES, other, "tasks", "*.yml")) + glob.glob(os.path.join(ROLES, other, "templates", "**", "*.j2"), recursive=True))
+                            if pattern.search(open(reader, encoding="utf-8").read())
+                        ]
+                        if not readers:
+                            continue
+                        checked += 1
+                        if "always" not in tags:
+                            findings.append(
+                                f"{path}: '{task.get('name')}' sets `{fact}`, which {', '.join(readers)} reads, "
+                                "without the tag `always`. Tag it `always`."
+                            )
+    return findings, checked
+
+
 def main():
     roles = sorted(os.path.basename(path) for path in glob.glob(os.path.join(ROLES, "*")) if os.path.isdir(path))
     if not roles:
@@ -209,6 +243,9 @@ def main():
         for check in (check_registered(entries), check_includes(role, entries)):
             findings += check[0]
             checked += check[1]
+    published = check_published(roles)
+    findings += published[0]
+    checked += published[1]
     for finding in findings:
         print(finding)
     print(f"Checked {checked} reads and includes in {len(roles)} roles: {len(findings)} unreachable under a tag filter.")
