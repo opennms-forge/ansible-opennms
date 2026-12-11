@@ -1,0 +1,14 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Stops the run when a package upgrade left a configuration file it did not
+# merge, given as `_opennms_unmerged_config_paths`. OpenNMS refuses to start
+# while such a file exists, and only the operator can decide how to merge it,
+# so the role names the files and leaves them alone.
+- name: Refuse to start Core beside configuration files the upgrade left unmerged
+  ansible.builtin.fail:
+    msg: |-
+      Core's package upgrade left configuration files it did not merge:
+      {{ _opennms_unmerged_config_paths | sort | join('\n') }}
+      OpenNMS refuses to start while they exist. For each file, merge the package's version into your file or replace your file with it, then delete the leftover. Run `sudo -u opennms {{ opennms_home }}/bin/install -dis`, start opennms, and run the playbook again.
+  when: _opennms_unmerged_config_paths | length > 0

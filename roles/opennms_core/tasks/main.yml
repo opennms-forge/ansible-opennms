@@ -187,6 +187,26 @@
     - tools
     - web
 
+# An upgrade that brings a configuration file the host has changed writes the
+# package's version beside it, and OpenNMS refuses to start while one exists.
+# Checked before install -dis and the service start, so the role stops with
+# the list of files rather than failing at the start with Core down.
+- name: Find configuration files a package upgrade left unmerged
+  ansible.builtin.find:
+    paths: "{{ opennms_home }}/etc"
+    recurse: true
+    patterns: "{{ _opennms_unmerged_config_patterns }}"
+  register: _opennms_unmerged_config
+  tags:
+    - always
+
+- name: Refuse to start Core beside unmerged configuration files
+  ansible.builtin.include_tasks: assert-package-config.yml
+  vars:
+    _opennms_unmerged_config_paths: "{{ _opennms_unmerged_config.files | map(attribute='path') | list }}"
+  tags:
+    - always
+
 # Only when a port is set. opennms.conf loads the agent from the same port
 # variable, so the jar and the JVM option cannot disagree about being on.
 - name: Install the JMX Prometheus exporter

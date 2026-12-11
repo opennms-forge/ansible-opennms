@@ -1,0 +1,26 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# One case of check-core-package-config.yml: runs the leftover-file check of
+# opennms_core on the paths `_case.paths` and appends the outcome to
+# `_results`. A block cannot loop, so the case lives in its own file.
+- name: Run the leftover-file check
+  vars:
+    opennms_home: /opt/opennms
+    _opennms_unmerged_config_paths: "{{ _case.paths }}"
+  block:
+    - name: Run the leftover-file check on {{ _case.paths }}
+      ansible.builtin.include_tasks: ../roles/opennms_core/tasks/assert-package-config.yml
+
+    - name: Record that the host was accepted
+      ansible.builtin.set_fact:
+        _results: "{{ _results + [{'paths': _case.paths, 'expected': _case.refused, 'refused': false, 'matched': true}] }}"
+  rescue:
+    - name: Record that the host was refused
+      vars:
+        _msg: "{{ (ansible_failed_result.msg | default('the include itself failed')) | replace('\n', ' ') }}"
+      ansible.builtin.set_fact:
+        _results: >-
+          {{ _results + [{'paths': _case.paths, 'expected': _case.refused, 'refused': true, 'msg': _msg,
+                          'matched': (_case.paths | select('in', _msg) | list | length == _case.paths | length)
+                                     and _msg is search('install -dis')}] }}
