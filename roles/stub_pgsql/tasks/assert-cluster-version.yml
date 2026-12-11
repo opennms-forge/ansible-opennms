@@ -6,8 +6,19 @@
 # such a host it would set up a second, empty server next to the data, and Core
 # reads its own pg_version, so it could be pointed at either one.
 #
-# Input: _pgsql_cluster_majors, the majors of the clusters on the host, as a
-# list of int. An empty list is a fresh host.
+# Input: _pgsql_cluster_paths, the paths a search found for the marker of a
+# cluster, and _pgsql_cluster_root and _pgsql_cluster_marker, the layout
+# <root>/<major>/<marker>. A path outside that layout is not a cluster. No path
+# is a fresh host.
+- name: Read the PostgreSQL majors from the cluster paths
+  vars:
+    _pgsql_cluster_layout: "^{{ _pgsql_cluster_root | regex_escape }}/[0-9]+/{{ _pgsql_cluster_marker | regex_escape }}$"
+  ansible.builtin.set_fact:
+    _pgsql_cluster_majors: >-
+      {{ _pgsql_cluster_paths | select('match', _pgsql_cluster_layout)
+         | map('relpath', _pgsql_cluster_root) | map('split', '/') | map('first')
+         | map('int') | unique | list }}
+
 - name: Refuse a host that holds only an older PostgreSQL cluster
   vars:
     _pgsql_older: "{{ _pgsql_cluster_majors | select('lt', pg_version | int) | max }}"

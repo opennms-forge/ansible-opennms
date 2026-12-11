@@ -1,25 +1,28 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
-# One case of check-pgsql-cluster-version.yml: runs the check with the cluster
-# majors `_case.majors` at pg_version 19 and appends the outcome to `_results`.
-# A block cannot loop, so the case lives in its own file.
+# One case of check-pgsql-cluster-version.yml: runs the check on the cluster
+# paths `_case.paths` at pg_version 19, in the Debian layout unless the case
+# names another, and appends the outcome to `_results`. A block cannot loop, so
+# the case lives in its own file.
 - name: Run the cluster-version check
   vars:
     pg_version: 19
-    _pgsql_cluster_majors: "{{ _case.majors }}"
+    _pgsql_cluster_root: "{{ _case.root | default('/etc/postgresql') }}"
+    _pgsql_cluster_marker: "{{ _case.marker | default('main') }}"
+    _pgsql_cluster_paths: "{{ _case.paths }}"
   block:
-    - name: Run the cluster-version check on {{ _case.majors }}
+    - name: Run the cluster-version check on {{ _case.paths }}
       ansible.builtin.include_tasks: ../roles/stub_pgsql/tasks/assert-cluster-version.yml
 
     - name: Record that the host was accepted
       ansible.builtin.set_fact:
-        _results: "{{ _results + [{'majors': _case.majors, 'expected': _case.refused, 'refused': false, 'matched': false}] }}"
+        _results: "{{ _results + [{'paths': _case.paths, 'expected': _case.refused, 'refused': false, 'matched': false}] }}"
   rescue:
     - name: Record that the host was refused
       vars:
         _msg: "{{ (ansible_failed_result.msg | default('the include itself failed')) | replace('\n', ' ') }}"
       ansible.builtin.set_fact:
         _results: >-
-          {{ _results + [{'majors': _case.majors, 'expected': _case.refused, 'refused': true, 'msg': _msg,
+          {{ _results + [{'paths': _case.paths, 'expected': _case.refused, 'refused': true, 'msg': _msg,
                           'matched': _msg is search(_case.msg | default('^$'))}] }}

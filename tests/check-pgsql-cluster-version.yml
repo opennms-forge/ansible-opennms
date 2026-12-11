@@ -1,8 +1,8 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
-# Runs the cluster-version check of stub_pgsql on fake lists of the clusters a
-# host holds, and checks when it stops the run.
+# Runs the cluster-version check of stub_pgsql on fake lists of the cluster
+# paths found on a host, and checks when it stops the run.
 #
 # Why this exists: the role installs the PostgreSQL major in pg_version and
 # never upgrades a cluster. On a host that holds only an older cluster it would
@@ -16,16 +16,22 @@
   connection: local
   gather_facts: false
   vars:
+    # Paths as the role's find returns them for <root>/<major>/<marker>.
     _cases:
       # A fresh host: no cluster exists yet.
-      - { majors: [], refused: false }
-      - { majors: [19], refused: false }
+      - { paths: [], refused: false }
+      - { paths: [/etc/postgresql/19/main], refused: false }
       # What pg_upgradecluster leaves behind until the old cluster is dropped.
-      - { majors: [18, 19], refused: false }
-      - { majors: [18], refused: true, msg: 'pg_version: 18\b.*database and Core hosts.*README' }
+      - { paths: [/etc/postgresql/18/main, /etc/postgresql/19/main], refused: false }
+      - { paths: [/etc/postgresql/18/main], refused: true, msg: 'pg_version: 18\b.*database and Core hosts.*README' }
       # The message names the highest older cluster.
-      - { majors: [16, 18], refused: true, msg: 'pg_version: 18\b.*database and Core hosts.*README' }
-      - { majors: [20], refused: true, msg: 'downgrade' }
+      - { paths: [/etc/postgresql/16/main, /etc/postgresql/18/main], refused: true, msg: 'pg_version: 18\b.*database and Core hosts.*README' }
+      - { paths: [/etc/postgresql/20/main], refused: true, msg: 'downgrade' }
+      # A match of the marker name outside <root>/<major>/ is no cluster.
+      - { paths: [/etc/postgresql/main, /etc/postgresql/18/conf.d/main], refused: false }
+      # The EL layout.
+      - { paths: [/var/lib/pgsql/18/data/PG_VERSION], root: /var/lib/pgsql, marker: data/PG_VERSION, refused: true, msg: 'pg_version: 18\b' }
+      - { paths: [/var/lib/pgsql/data/PG_VERSION, /var/lib/pgsql/19/data/PG_VERSION], root: /var/lib/pgsql, marker: data/PG_VERSION, refused: false }
     _results: []
     # The include as tasks/main.yml must carry it: tagged `always`, so no tag
     # filter gets past the check. Its vars may sit in between: indented lines
@@ -48,7 +54,7 @@
       loop: "{{ _cases }}"
       loop_control:
         loop_var: _case
-        label: "{{ _case.majors }}"
+        label: "{{ _case.paths }}"
 
     - name: The role refuses a host with only an older or only a newer cluster
       ansible.builtin.assert:
