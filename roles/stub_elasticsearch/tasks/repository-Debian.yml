@@ -1,11 +1,50 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
-- name: Add Elasticsearch repo to sources list
-  ansible.builtin.apt_repository:
-    repo: deb [arch={{ arch }} signed-by={{ es_key_ring_file }}] {{ es_repo_url }} stable main
-    state: present
+# One file with one line, so a switch between majors replaces the source rather
+# than adding a second one. bridge.yml passes `_es_repo_url_in_use` for the
+# 8.19 step; otherwise the source is es_repo_url.
+#
+# Earlier versions of the role let apt_repository name the file after the URL.
+# Any such file, found by the keyring it trusts, is removed first.
+- name: Find Elasticsearch sources written by earlier versions of the role
+  ansible.builtin.find:
+    paths: /etc/apt/sources.list.d
+    patterns: "*.list"
+    excludes: elasticsearch.list
+    contains: ".*signed-by={{ es_key_ring_file | regex_escape }}.*"
+  register: _es_legacy_sources
+  tags:
+    - elasticsearch
+    - repository
+
+- name: Remove Elasticsearch sources written by earlier versions of the role
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _es_legacy_sources.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  tags:
+    - elasticsearch
+    - repository
+
+- name: Write the Elasticsearch package source
+  ansible.builtin.copy:
+    content: "deb [arch={{ arch }} signed-by={{ es_key_ring_file }}] {{ _es_repo_url_in_use | default(es_repo_url) }} stable main\n"
+    dest: /etc/apt/sources.list.d/elasticsearch.list
+    owner: root
+    group: root
+    mode: "0644"
+  register: _es_source
+  tags:
+    - elasticsearch
+    - repository
+
+- name: Refresh the package index for the Elasticsearch source
+  ansible.builtin.apt:
     update_cache: true
+  when: _es_source is changed or _es_legacy_sources.files | length > 0
   tags:
     - elasticsearch
     - repository

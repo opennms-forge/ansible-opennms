@@ -1,0 +1,47 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Elasticsearch 9 starts only on node metadata written by 8.19 or later. A node
+# on older 8.x runs the latest 8.19 once, from Elastic's 8.x repository, before
+# main.yml installs the target. assert-upgrade-path.yml has already refused the
+# cases where this is unsafe: a cluster, or a repository the role cannot map to
+# 8.x. A run interrupted after the 8.19 install resumes past this file, because
+# the installed version is then 8.19.
+- name: Point the package source at Elasticsearch 8.x for the 8.19 step
+  ansible.builtin.include_tasks: "repository-{{ ansible_facts['os_family'] }}.yml"
+  vars:
+    _es_repo_url_in_use: "{{ _es_bridge_repo_url }}"
+    _es_yum_repo_url_in_use: "{{ _es_bridge_yum_repo_url }}"
+  tags:
+    - elasticsearch
+    - repository
+
+- name: Install the latest Elasticsearch 8.19
+  ansible.builtin.include_tasks: "install-{{ ansible_facts['os_family'] }}.yml"
+  vars:
+    _es_pkg_version_in_use: "{{ _es_bridge_pkg_version }}"
+  tags:
+    - elasticsearch
+
+- name: Start Elasticsearch 8.19 so it rewrites the node metadata
+  ansible.builtin.systemd_service:
+    name: elasticsearch.service
+    state: restarted
+    daemon_reload: true
+  tags:
+    - elasticsearch
+
+# Any answer means the node has started and written its metadata. 401 counts,
+# so the wait works with authentication on. The certificate is not checked:
+# the wait asks only whether the node is up.
+- name: Wait until Elasticsearch 8.19 answers
+  ansible.builtin.uri:
+    url: "{{ _es_bridge_wait_url }}"
+    status_code: [200, 401]
+    validate_certs: false
+  register: _es_bridge_answer
+  until: _es_bridge_answer.status in [200, 401]
+  retries: 60
+  delay: 5
+  tags:
+    - elasticsearch

@@ -1,6 +1,6 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
-.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap verify
+.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path verify
 
 help:
 	@echo "Targets:"
@@ -16,7 +16,8 @@ help:
 	@echo "  check-platform       Run every role's platform check on fake facts"
 	@echo "  check-horizon-version-floor  Run the Horizon version check of Core, Minion and Sentinel on both sides of the floor"
 	@echo "  check-jvm-heap       Run the JVM heap rule on fake RAM facts"
-	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap"
+	@echo "  check-es-upgrade-path  Run the Elasticsearch upgrade-path check on fake installed versions"
+	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap + check-es-upgrade-path"
 
 deps:
 	ansible-galaxy collection install -r requirements.yml
@@ -114,4 +115,11 @@ check-jvm-heap:
 	  ansible-playbook -i localhost, $$p --list-tasks | grep -q 'Size the JVM heap from host RAM' || { echo "$$p does not size the heap"; exit 1; }; \
 	done
 
-verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap
+# Runs the upgrade-path check of stub_elasticsearch on installed versions,
+# cluster sizes and repository overrides on both sides of what the role can
+# upgrade in one run, and checks where the 8.19 step waits for the node. The
+# render harness cannot show a refusal.
+check-es-upgrade-path:
+	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-es-upgrade-path.yml
+
+verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path

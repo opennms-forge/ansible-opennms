@@ -7,8 +7,8 @@
 # Elastic signs packages and metadata with the key this role verified by
 # fingerprint and stored locally.
 [elasticsearch]
-name=Elasticsearch repository for 8.x packages
-baseurl={{ es_yum_repo_url }}
+name=Elasticsearch repository
+baseurl={{ _es_yum_repo_url_in_use | default(es_yum_repo_url) }}
 enabled=1
 gpgcheck=1
 repo_gpgcheck=1

@@ -1,0 +1,47 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Refuses an installed Elasticsearch the role cannot take to es_version in one
+# run, before anything on the host changes. A node below 8.19 headed for 9 or
+# later takes a step through 8.19 (see bridge.yml), and that step is only safe
+# on a single node, from Elastic's own repository.
+- name: Refuse an Elasticsearch older than 8 headed for {{ es_version }}
+  ansible.builtin.assert:
+    that:
+      - >-
+        _es_installed_version | length == 0
+        or _es_installed_version is version('8.0', '>=')
+        or (_es_target_major | int) < 9
+    fail_msg: >-
+      Elasticsearch {{ _es_installed_version }} is installed. Elasticsearch
+      {{ es_version }} cannot read 7.x indices, and the role does not upgrade
+      across two majors. Follow Elastic's upgrade guide to reach 8.19 and
+      reindex, then run the role again.
+    quiet: true
+
+- name: Refuse the 8.19 step on a cluster
+  ansible.builtin.assert:
+    that:
+      - not (_es_needs_bridge | bool) or (_es_members | length) < 2
+    fail_msg: >-
+      Elasticsearch {{ _es_installed_version }} must run 8.19 before
+      {{ es_version }}, and this host is one of {{ _es_members | length }}
+      cluster members. The role takes that step on a single node only. Upgrade
+      the cluster to 8.19 as the stub_elasticsearch README describes, then run
+      the role again.
+    quiet: true
+
+- name: Refuse the 8.19 step from an overridden repository
+  vars:
+    _es_family_repo_url: "{{ es_yum_repo_url if ansible_facts['os_family'] == 'RedHat' else es_repo_url }}"
+    _es_family_repo_default: >-
+      {{ _es_public_repo_base }}/{{ _es_target_major }}.x/{{ 'yum' if ansible_facts['os_family'] == 'RedHat' else 'apt' }}
+  ansible.builtin.assert:
+    that:
+      - not (_es_needs_bridge | bool) or _es_family_repo_url == _es_family_repo_default
+    fail_msg: >-
+      Elasticsearch {{ _es_installed_version }} must run 8.19 before
+      {{ es_version }}, and the package source is {{ _es_family_repo_url }}, not
+      Elastic's. The role cannot know where your mirror keeps 8.19. Install the
+      latest 8.19 from it by hand, start Elasticsearch, then run the role again.
+    quiet: true
