@@ -32,11 +32,13 @@
     - elasticsearch
 
 # Any answer means the node has started and written its metadata. 401 counts,
-# so the wait works with security on.
+# so the wait works with authentication on. The certificate is not checked:
+# the wait asks only whether the node is up.
 - name: Wait until Elasticsearch 8.19 answers
   ansible.builtin.uri:
-    url: "http://localhost:{{ es_configuration['http.port'] | default(9200) }}/"
+    url: "{{ _es_bridge_wait_url }}"
     status_code: [200, 401]
+    validate_certs: false
   register: _es_bridge_answer
   until: _es_bridge_answer.status in [200, 401]
   retries: 60

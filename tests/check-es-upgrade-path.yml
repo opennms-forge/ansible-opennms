@@ -72,3 +72,35 @@
           - _wrong | length == 0
         fail_msg: "Wrong outcome for: {{ _wrong | to_json }}"
         quiet: true
+
+# The wait after the 8.19 step must reach the node the way it serves HTTP: a
+# node with HTTP TLS drops plain connections, and a node bound to one address
+# does not answer on localhost.
+- name: Verify where the 8.19 step waits for the node
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    _url_cases:
+      - { conf: {}, url: 'http://localhost:9200/' }
+      - { conf: { http.port: 9200, network.host: 0.0.0.0, xpack.security.http.ssl.enabled: 'false' }, url: 'http://localhost:9200/' }
+      - { conf: { xpack.security.http.ssl.enabled: 'true' }, url: 'https://localhost:9200/' }
+      - { conf: { network.host: 10.0.0.5, http.port: 9201 }, url: 'http://10.0.0.5:9201/' }
+      - { conf: { network.host: _site_ }, url: 'http://localhost:9200/' }
+      - { conf: { network.host: '::' }, url: 'http://localhost:9200/' }
+      - { conf: { network.host: [10.0.0.5, 10.0.0.6] }, url: 'http://localhost:9200/' }
+  tasks:
+    - name: Load the role's computed values
+      ansible.builtin.include_vars: ../roles/stub_elasticsearch/vars/main.yml
+
+    - name: The wait URL follows the node's HTTP settings
+      vars:
+        es_configuration: "{{ item.conf }}"
+      ansible.builtin.assert:
+        that:
+          - _es_bridge_wait_url == item.url
+        fail_msg: "{{ item.conf | to_json }} gives {{ _es_bridge_wait_url }}, expected {{ item.url }}"
+        quiet: true
+      loop: "{{ _url_cases }}"
+      loop_control:
+        label: "{{ item.url }}"

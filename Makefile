@@ -117,7 +117,8 @@ check-jvm-heap:
 
 # Runs the upgrade-path check of stub_elasticsearch on installed versions,
 # cluster sizes and repository overrides on both sides of what the role can
-# upgrade in one run. The render harness cannot show a refusal.
+# upgrade in one run, and checks where the 8.19 step waits for the node. The
+# render harness cannot show a refusal.
 check-es-upgrade-path:
 	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-es-upgrade-path.yml
 
