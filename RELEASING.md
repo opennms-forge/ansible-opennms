@@ -20,7 +20,7 @@ When preparing a release, check these files for any version drift that should be
 |-----------|------|
 | OpenNMS Horizon | `roles/opennms_core/defaults/main.yml`, `roles/opennms_minion/defaults/main.yml`, `roles/opennms_sentinel/defaults/main.yml` (`opennms_version`). A new major also moves the floor in `roles/opennms_*/tasks/assert-horizon-version.yml`, the JDK the three roles ask for, the next-major fixtures `tests/render/fixtures/repo-source-nondefault` and `repo-yum-el10`, and the stock file `tests/flow-adapters/telemetryd-configuration.xml` |
 | OpenJDK | `roles/openjdk/defaults/main.yml` (`openjdk_version`) and per-role overrides in `roles/opennms_*/tasks/main.yml` |
-| PostgreSQL | `roles/opennms_core/defaults/main.yml` (`pg_version`) |
+| PostgreSQL | `roles/opennms_core/defaults/main.yml` and `roles/stub_pgsql/defaults/main.yml` (`pg_version`, the same value in both) |
 | Kafka | `roles/stub_kafka/defaults/main.yml` |
 | Elasticsearch | `roles/stub_elasticsearch/defaults/main.yml` |
 | Grafana | `inventory/group_vars/grafana/vars.yml` (`grafana_version`) |

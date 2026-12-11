@@ -62,7 +62,7 @@ opennms_rpm_perl_deps:
   - libxml2
   - perl-libwww-perl
 
-pg_version: 18
+pg_version: 19
 
 # Datasource connection parameters.
 #

@@ -24,8 +24,8 @@ pgsql_rpm_key_sha256: null
 pgsql_rpm_key_file: /etc/pki/rpm-gpg/PGDG-RPM-GPG-KEY-RHEL
 pgsql_yum_repo_url: https://download.postgresql.org/pub/repos/yum
 arch: amd64
-# Just the major version for PostgreSQL, used also for iplike installation and setup
-pg_version: 18
+# Just the major version for PostgreSQL. Set the same value for opennms_core.
+pg_version: 19
 pg_pkg_version: "{{ pg_version }}.*"
 
 postgres_user: postgres
