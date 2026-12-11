@@ -1,10 +1,14 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
-- name: Install Elasticsearch {{ es_version }}
+# bridge.yml passes `_es_pkg_version_in_use` for the 8.19 step.
+- name: Install Elasticsearch {{ _es_pkg_version_in_use | default(es_version) }}
   ansible.builtin.apt:
-    name: elasticsearch={{ es_pkg_version }}
+    name: elasticsearch={{ _es_pkg_version_in_use | default(es_pkg_version) }}
     state: present
     allow_downgrade: true
+  # A new package does not replace the running node until it restarts.
+  notify:
+    - Restart elasticsearch
   tags:
     - elasticsearch

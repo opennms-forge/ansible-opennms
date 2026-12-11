@@ -188,6 +188,25 @@
       changed_when: false
       check_mode: false
 
+# Elasticsearch 9 refuses to start while a plugin built for another version
+# is installed. Removed before the 8.19 step too, since no drift build matches
+# 8.19.
+- name: Remove the OpenNMS drift plugin
+  ansible.builtin.file:
+    path: "{{ _es_drift_plugin_dir }}"
+    state: absent
+  notify:
+    - Restart elasticsearch
+  tags:
+    - elasticsearch
+
+- name: Take the node through Elasticsearch 8.19
+  ansible.builtin.include_tasks: bridge.yml
+  when: _es_needs_bridge | bool
+  tags:
+    - elasticsearch
+    - repository
+
 - name: Add the Elasticsearch package source
   ansible.builtin.include_tasks: "repository-{{ ansible_facts['os_family'] }}.yml"
   tags:
