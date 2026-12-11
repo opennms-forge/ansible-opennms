@@ -23,6 +23,17 @@ When the host holds PostgreSQL clusters but none of `pg_version`, the role stops
 To keep the existing cluster, set `pg_version` to its major for both the database and Core hosts.
 To move to 19, follow the procedure below.
 
+## OpenNMS package source
+
+The role adds only the PostgreSQL package source.
+It used to add the OpenNMS source as well, for the C `iplike` package, and it no longer installs that package.
+A host where Core or another OpenNMS component runs still gets the OpenNMS source from that component's role.
+
+On a database host deployed with an earlier version of this role, the OpenNMS source and its key stay where they are.
+When no OpenNMS component runs on the host, remove them by hand.
+On Debian: `sudo rm /etc/apt/sources.list.d/opennms.list /usr/share/keyrings/opennms-stable-archive-keyring.gpg`, then `sudo apt-get update`.
+On EL 10: `sudo rm /etc/yum.repos.d/opennms.repo /etc/pki/rpm-gpg/RPM-GPG-KEY-opennms` and `sudo rpm -e gpg-pubkey-3260d071`.
+
 ## Upgrade from PostgreSQL 18 to 19
 
 Measured on Debian 13 with Core and PostgreSQL on one host.

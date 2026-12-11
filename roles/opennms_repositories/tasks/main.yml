@@ -227,10 +227,10 @@
 # Only a caller that brought its own `opennms_version` establishes the major. A
 # role that resolved the fallback has no opinion about the release — it wants a
 # source so it can install something that exists in every dist — and letting it
-# decide produced a false failure the first time this ran: `stub_pgsql` runs in
-# the first play of the stack playbook, so on a colocated host it recorded the
-# fallback and then failed the Core play for disagreeing with a major nobody
-# had chosen. It still writes the source it needs; it just does not get a vote.
+# decide produced a false failure: a role that runs before Core on a colocated
+# host recorded the fallback, and the Core play then failed for disagreeing with
+# a major nobody had chosen. It still writes the source it needs; it just does
+# not get a vote.
 - name: Record the OpenNMS repository this run established for the host
   ansible.builtin.set_fact:
     _opennms_repo_run_dist: "{{ _opennms_repo_effective_dist }}"

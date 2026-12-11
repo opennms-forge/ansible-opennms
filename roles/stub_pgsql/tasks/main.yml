@@ -41,11 +41,11 @@
   tags:
     - always
 
-- name: Include OpenNMS repository roles
-  ansible.builtin.include_role:
-    name: opennms_repositories
+# Minimal cloud images ship without gnupg, and the key check below needs it.
+- name: Install gnupg for repository key handling
+  ansible.builtin.include_tasks: "prerequisites-{{ ansible_facts['os_family'] }}.yml"
   tags:
-    - opennms
+    - postgresql
     - repository
 
 # Private scratch space for the key material; see the same note in
