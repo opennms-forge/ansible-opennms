@@ -13,3 +13,7 @@ _pgsql_service: "postgresql-{{ pg_version }}.service"
 _pgsql_restart_service: "postgresql-{{ pg_version }}.service"
 
 _pgsql_el_major: "{{ ansible_facts['distribution_major_version'] }}"
+
+# A cluster is <root>/<major>/<marker>, as PGDG's setup script lays it out.
+_pgsql_cluster_root: /var/lib/pgsql
+_pgsql_cluster_marker: data/PG_VERSION

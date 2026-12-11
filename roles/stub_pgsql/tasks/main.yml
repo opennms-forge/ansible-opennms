@@ -23,6 +23,24 @@
   tags:
     - always
 
+- name: Find the PostgreSQL clusters on the host
+  ansible.builtin.find:
+    paths: "{{ _pgsql_cluster_root }}"
+    recurse: true
+    depth: "{{ (_pgsql_cluster_marker | split('/') | length) + 1 }}"
+    patterns: "{{ _pgsql_cluster_marker | basename }}"
+    file_type: any
+  register: _pgsql_cluster_markers
+  tags:
+    - always
+
+- name: Refuse a host whose clusters are all of another major
+  ansible.builtin.include_tasks: assert-cluster-version.yml
+  vars:
+    _pgsql_cluster_paths: "{{ _pgsql_cluster_markers.files | map(attribute='path') | list }}"
+  tags:
+    - always
+
 - name: Include OpenNMS repository roles
   ansible.builtin.include_role:
     name: opennms_repositories
@@ -218,18 +236,6 @@
     - postgresql
     - ansible
 
-# OpenNMS publishes no iplike for PostgreSQL 18 on EL 10. There the OpenNMS
-# installer finds no usable C function and installs its PL/pgSQL iplike, which
-# is slower for IP-range filters but answers the same queries.
-- name: Install OpenNMS iplike store package
-  ansible.builtin.apt:
-    name: iplike-pgsql{{ pg_version }}
-    state: present
-  when: ansible_facts['os_family'] == 'Debian'
-  tags:
-    - opennms
-    - postgresql
-
 - name: Set SCRAM-SHA-256 password encryption
   become: true
   become_user: postgres
@@ -281,17 +287,3 @@
     - postgresql
     - initialize
     - database
-
-- name: Install iplike stored procedure in OpenNMS database
-  become: true
-  become_user: postgres
-  community.postgresql.postgresql_query:
-    login_db: "{{ opennms_datasource_db_name }}"
-    # yamllint disable-line rule:line-length
-    query: "CREATE OR REPLACE FUNCTION iplike(i_ipaddress text,i_rule text) RETURNS bool AS '/usr/lib/postgresql/{{ pg_version }}/lib/iplike.so' LANGUAGE 'c' RETURNS NULL ON NULL INPUT;"
-  when: ansible_facts['os_family'] == 'Debian'
-  tags:
-    - opennms
-    - postgresql
-    - iplike
-    - credentials
