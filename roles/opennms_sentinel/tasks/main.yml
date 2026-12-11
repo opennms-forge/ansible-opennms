@@ -150,10 +150,12 @@
     mode: "0644"
   notify:
     - Restart sentinel
+  # java: a JDK-only run can remove the JDK this line names.
   tags:
     - opennms
     - sentinel
     - configuration
+    - java
 
 - name: Enable Kafka as and flow persistence
   ansible.builtin.copy:

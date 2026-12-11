@@ -223,9 +223,27 @@
   become_user: opennms
   ansible.builtin.command: "{{ opennms_home }}/bin/runjava -s"
   changed_when: not java_conf.stat.exists
+  # java: a JDK-only run can remove the JDK java.conf names.
   tags:
     - core
     - initialize
+    - java
+
+# runjava -s rewrites java.conf on every run. When it names another JDK than
+# before, for example after the openjdk role removed the JDK Core runs on, the
+# running Core still uses the old one until it restarts. A fresh host has no
+# java.conf before and starts Core later in this play.
+- name: Detect a JDK change in java.conf
+  ansible.builtin.stat:
+    path: "{{ opennms_home }}/etc/java.conf"
+  register: java_conf_after
+  changed_when: java_conf.stat.exists and java_conf_after.stat.checksum != java_conf.stat.checksum
+  notify:
+    - Restart opennms
+  tags:
+    - core
+    - initialize
+    - java
 
 - name: Render OpenNMS environment configuration before database init
   ansible.builtin.include_tasks: 05-opennms-conf.yml
