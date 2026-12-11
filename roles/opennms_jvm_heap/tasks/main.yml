@@ -1,0 +1,46 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Sets _opennms_jvm_heap_mb, the heap in MB of each OpenNMS JVM on this host,
+# from the rule in vars/main.yml. 0 means the roles write no heap setting.
+# Stops the run first when the rule cannot size the host.
+#
+# Every task is tagged `always` itself. The tag on the include_role in the
+# component roles does not reach the tasks inside, and a tag-filtered run that
+# skipped them would leave the heap unset: the component roles would remove
+# their heap settings and restart.
+- name: Require the RAM fact for the JVM heap
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['memtotal_mb'] is defined
+    fail_msg: >-
+      The JVM heap is sized from host RAM and needs gathered facts. Run the play
+      with gather_facts: true, or set opennms_jvm_heap_percent: 0 to leave the
+      Horizon heap defaults.
+    quiet: true
+  when: opennms_jvm_heap_percent | int > 0
+  tags:
+    - always
+
+- name: Require a heap above the floor
+  ansible.builtin.assert:
+    that:
+      - _opennms_jvm_heap_each_mb | int >= _opennms_jvm_heap_floor_mb | int
+    fail_msg: >-
+      {{ inventory_hostname }} has {{ ansible_facts['memtotal_mb'] }} MB of RAM.
+      {{ opennms_jvm_heap_percent }}% of it, with {{ _opennms_jvm_heap_reserve_mb }} MB
+      kept outside the heap, split {{ _opennms_jvm_heap_jvms | length }} ways across
+      {{ _opennms_jvm_heap_jvms | join(', ') }}, leaves {{ _opennms_jvm_heap_each_mb }} MB
+      each, below the {{ _opennms_jvm_heap_floor_mb }} MB floor. Give the host more
+      RAM, run fewer OpenNMS components on it, or set opennms_jvm_heap_percent: 0
+      to leave the Horizon heap defaults.
+    quiet: true
+  when: opennms_jvm_heap_percent | int > 0
+  tags:
+    - always
+
+- name: Set the JVM heap of this host
+  ansible.builtin.set_fact:
+    _opennms_jvm_heap_mb: "{{ (_opennms_jvm_heap_each_mb | int) if opennms_jvm_heap_percent | int > 0 else 0 }}"
+  tags:
+    - always

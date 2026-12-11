@@ -1,7 +1,7 @@
 ---
 render_role: opennms_core
 
-# The heap from the common role, with no heap key from the operator: both heap
+# The heap from the opennms_jvm_heap role, with no heap key from the operator: both heap
 # keys appear, -Xms and -Xmx at the same size.
 render_files:
   - name: opennms.conf

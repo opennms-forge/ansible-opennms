@@ -19,7 +19,7 @@
   vars:
     _opennms_minion_sysconfig_file: "{{ _file }}"
     _opennms_sentinel_sysconfig_file: "{{ _file }}"
-    opennms_jvm_heap_mb: 1024
+    _opennms_jvm_heap_mb: 1024
 
 - name: The block holds the heap and the operator line stays for {{ _component }}
   ansible.builtin.assert:
@@ -36,7 +36,7 @@
   vars:
     _opennms_minion_sysconfig_file: "{{ _file }}"
     _opennms_sentinel_sysconfig_file: "{{ _file }}"
-    opennms_jvm_heap_mb: 0
+    _opennms_jvm_heap_mb: 0
 
 - name: The block is gone and the operator line stays for {{ _component }}
   ansible.builtin.assert:

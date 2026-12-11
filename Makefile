@@ -15,7 +15,7 @@ help:
 	@echo "  check-kafka-disk-budget  Run the Kafka disk budget guard on fake mount facts"
 	@echo "  check-platform       Run every role's platform check on fake facts"
 	@echo "  check-horizon-version-floor  Run the Horizon version check of Core, Minion and Sentinel on both sides of the floor"
-	@echo "  check-jvm-heap       Run the JVM heap rule of the common role on fake RAM facts"
+	@echo "  check-jvm-heap       Run the JVM heap rule on fake RAM facts"
 	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap"
 
 deps:
@@ -99,13 +99,17 @@ check-platform:
 check-horizon-version-floor:
 	ansible-playbook tests/check-horizon-version-floor.yml
 
-# Runs the JVM heap rule of the common role on fake RAM facts: the heap it sets
-# for each host shape and when it stops the run. The render harness cannot show
-# it, because it renders templates and runs no assert. The roles path lets the
-# check include the Minion and Sentinel roles by name. The second run is under
-# a tag filter: the rule must set the heap there too.
+# Runs the opennms_jvm_heap role on fake RAM facts: the heap it sets for each
+# host shape and when it stops the run. The render harness cannot show it,
+# because it renders templates and runs no assert. The roles path lets the
+# check include the roles by name. The second run is under a tag filter: the
+# rule must set the heap there too. The loop checks that every component
+# playbook sizes the heap, also those that run no common role.
 check-jvm-heap:
 	ANSIBLE_ROLES_PATH=roles ansible-playbook -i tests/jvm-heap/hosts.yml tests/check-jvm-heap.yml
 	ANSIBLE_ROLES_PATH=roles ansible-playbook -i tests/jvm-heap/hosts.yml tests/check-jvm-heap.yml --tags heap
+	for p in hzn-core-db-deployment.yml hzn-minion-deployment.yml hzn-sentinel-deployment.yml; do \
+	  ansible-playbook -i localhost, $$p --list-tasks | grep -q 'Size the JVM heap from host RAM' || { echo "$$p does not size the heap"; exit 1; }; \
+	done
 
 verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap

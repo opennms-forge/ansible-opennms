@@ -1,0 +1,32 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# The JVM heap rule. tasks/main.yml turns it into the fact
+# _opennms_jvm_heap_mb, which Core, Minion and Sentinel read. The rule lives
+# here only, so the three roles cannot disagree about it.
+
+# The OpenNMS JVMs this host runs: the components its groups name, and the one
+# that includes this role, which counts on a host in no OpenNMS group too. The
+# budget is split evenly across them.
+_opennms_jvm_heap_jvms: >-
+  {{ group_names | intersect(['core', 'minion', 'sentinel'])
+     | union([opennms_jvm_heap_component]) | sort }}
+
+# What the JVM needs outside the heap is mostly fixed, not a share of RAM:
+# metaspace for Karaf and its bundles, code cache, a stack per thread, direct
+# buffers and the OS itself come to 1.5 to 2.5 GB. So this much always stays
+# outside the heap, taken once per host. A share alone would starve a small
+# host and leave a large one idle.
+_opennms_jvm_heap_reserve_mb: 2048
+
+_opennms_jvm_heap_budget_mb: >-
+  {{ [(ansible_facts['memtotal_mb'] | int) * (opennms_jvm_heap_percent | int) // 100,
+      (ansible_facts['memtotal_mb'] | int) - _opennms_jvm_heap_reserve_mb] | min }}
+
+# 31744 MB, because above about 32 GB the JVM turns compressed object pointers
+# off, and a larger heap then holds fewer objects than this one.
+_opennms_jvm_heap_each_mb: "{{ [(_opennms_jvm_heap_budget_mb | int) // (_opennms_jvm_heap_jvms | length), 31744] | min }}"
+
+# The smallest heap the component starts and runs on. A host running Core
+# needs the Core floor.
+_opennms_jvm_heap_floor_mb: "{{ 2048 if 'core' in _opennms_jvm_heap_jvms else 1024 }}"
