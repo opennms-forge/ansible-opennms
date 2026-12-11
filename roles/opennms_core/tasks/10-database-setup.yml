@@ -144,13 +144,13 @@
     - opennms
     - database
 
-- name: Configure PostgreSQL version compatibility
-  ansible.builtin.template:
-    src: etc/opennms.properties.d/_ansible.postgres.properties.j2
-    dest: "{{ opennms_home }}/etc/opennms.properties.d/_ansible.postgres.properties"
-    owner: opennms
-    group: opennms
-    mode: "0640"
+# Earlier versions wrote the PostgreSQL version ceiling here. Only the installer
+# checks the version, and it reads the ceiling from opennms.conf, not from
+# opennms.properties.d, so the file is removed rather than left to mislead.
+- name: Remove the unused PostgreSQL version compatibility properties
+  ansible.builtin.file:
+    path: "{{ opennms_home }}/etc/opennms.properties.d/_ansible.postgres.properties"
+    state: absent
   tags:
     - opennms
     - initialize
@@ -167,9 +167,9 @@
 - name: Initialize database schema
   become: true
   become_user: opennms
+  # The PostgreSQL version ceiling reaches the installer through opennms.conf,
+  # which bin/install sources after its environment.
   ansible.builtin.command: "{{ opennms_home }}/bin/install -dis"
-  environment:
-    ADDITIONAL_MANAGER_OPTIONS: "-Dopennms.postgresql.maxVersion={{ (pg_version | int + 1) }}.0"
   register: database_init
   when: not initialized_schema.stat.exists
   # install -dis returns 0 on success and performs the schema migration, so a

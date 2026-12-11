@@ -39,7 +39,7 @@ A re-run on EL 10 was not measured.
 The steps that finished the upgrade in that measurement:
 
 1. Resolve every `.dpkg-dist` file under `/opt/opennms/etc`. Merge it into the live file, or replace the live file with it when you never changed that file. When no live file exists, move it into place and give it to `opennms:opennms`.
-2. Run the installer with the option the role passes, where `19.0` is `pg_version` plus one: `sudo -u opennms env ADDITIONAL_MANAGER_OPTIONS=-Dopennms.postgresql.maxVersion=19.0 /opt/opennms/bin/install -dis`.
+2. Run the installer: `sudo -u opennms /opt/opennms/bin/install -dis`. It reads the PostgreSQL version ceiling, `pg_version` plus one, from `opennms.conf`, where the role writes it.
 3. Start `opennms`, then run the playbook again. That run moved Minion and Sentinel on the same host.
 
 Plan a maintenance window and take a database backup first.
