@@ -9,6 +9,19 @@
 # component roles does not reach the tasks inside, and a tag-filtered run that
 # skipped them would leave the heap unset: the component roles would remove
 # their heap settings and restart.
+- name: Require a heap share from 0 to 100 percent
+  ansible.builtin.assert:
+    that:
+      - opennms_jvm_heap_percent | int >= 0
+      - opennms_jvm_heap_percent | int <= 100
+    fail_msg: >-
+      opennms_jvm_heap_percent is {{ opennms_jvm_heap_percent }}, outside 0 to
+      100. Set the share of host RAM the OpenNMS JVMs take as heap, or 0 to
+      leave the Horizon heap defaults.
+    quiet: true
+  tags:
+    - always
+
 - name: Require the RAM fact for the JVM heap
   ansible.builtin.assert:
     that:
