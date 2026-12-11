@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `make check-horizon-version-floor` runs the version check of the three roles on both sides of the floor (#291).
 
 ### Fixed
+- `opennms_core` writes the PostgreSQL version ceiling, `pg_version` plus one, into `ADDITIONAL_MANAGER_OPTIONS` in `opennms.conf`. The installer reads `opennms.conf` after its environment, so the ceiling the role passed as an environment variable never reached it, and a `pg_version` above Horizon's own ceiling failed at `install -dis`. The unused `opennms.properties.d/_ansible.postgres.properties` is removed. `opennms.conf` changes on every Core, so each restarts once on its next run (#311).
 - Debian 12 (bookworm) is no longer listed as a platform in the role metadata. It ships neither `openjdk-21-jdk-headless` nor `openjdk-25-jdk-headless`, so Kafka, Core, Minion and Sentinel cannot be installed there (#292).
 - `stub_pgsql` gives the PGDG repository dnf priority 10 on EL 10. Rocky Linux 10.3 ships `postgresql18-server` in AppStream, dnf preferred it over the PGDG package, and the cluster init failed because that build has no `/usr/pgsql-18` tree. A host that already has the AppStream packages needs `dnf -y remove postgresql18 postgresql18-server postgresql18-private-libs` before the next run. Run the role on an existing EL 10 database host before the next `dnf upgrade`. Without the priority dnf offers the AppStream build as an upgrade over the installed PGDG one (#293).
 

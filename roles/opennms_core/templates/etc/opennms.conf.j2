@@ -12,6 +12,11 @@
 {%- if _opennms_jvm_heap_mb | default(0) | int > 0 and (opennms_jvm_conf | default({}, true)).keys() | list | intersect(_heap_keys) | length == 0 %}
 {%- set _jvm_merged = _jvm_merged | combine({'JAVA_INITIAL_HEAP_SIZE': _opennms_jvm_heap_mb | int, 'JAVA_HEAP_SIZE': _opennms_jvm_heap_mb | int}) %}
 {%- endif %}
+{#- The PostgreSQL version ceiling goes in front of the operator's options, so
+    an operator's own -Dopennms.postgresql.maxVersion still wins. bin/install
+    reads it here: it sources this file after its environment, so an
+    ADDITIONAL_MANAGER_OPTIONS passed to it from outside is replaced. #}
+{%- set _jvm_merged = _jvm_merged | combine({'ADDITIONAL_MANAGER_OPTIONS': ('-Dopennms.postgresql.maxVersion=' ~ (pg_version | int + 1) ~ '.0 ' ~ (_jvm_merged.ADDITIONAL_MANAGER_OPTIONS | default('', true))) | trim}) %}
 {#- The Base64 option goes in front, so an operator's own -XX:+UseBASE64Intrinsics
     in ADDITIONAL_MANAGER_OPTIONS still wins: HotSpot keeps the last one. #}
 {%- if not (opennms_core_base64_intrinsics | bool) %}
