@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - `make check-jvm-heap` runs the heap rule on fake RAM facts and the Minion and Sentinel heap block on scratch files (#299).
+- `--tags heap` applies a changed heap to Core too. It re-renders `opennms.conf`, as it rewrites the heap block of Minion and Sentinel (#305).
 - `make check-horizon-version-floor` runs the version check of the three roles on both sides of the floor (#291).
 
 ### Fixed

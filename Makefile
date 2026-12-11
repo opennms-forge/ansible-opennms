@@ -103,9 +103,11 @@ check-horizon-version-floor:
 # for each host shape and when it stops the run. The render harness cannot show
 # it, because it renders templates and runs no assert. The roles path lets the
 # check include the Minion and Sentinel roles by name. The second run is under
-# a tag filter: the rule must set the heap there too.
+# a tag filter: the rule must set the heap there too. The third finds Core's
+# opennms.conf task under --tags heap.
 check-jvm-heap:
 	ANSIBLE_ROLES_PATH=roles ansible-playbook -i tests/jvm-heap/hosts.yml tests/check-jvm-heap.yml
 	ANSIBLE_ROLES_PATH=roles ansible-playbook -i tests/jvm-heap/hosts.yml tests/check-jvm-heap.yml --tags heap
+	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/jvm-heap-core-tag.yml --list-tasks --tags heap | grep -q 'Render OpenNMS environment configuration'
 
 verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap

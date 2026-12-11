@@ -5,7 +5,8 @@
 # Java runtime (scvcli, install -dis). The pristine opennms-datasources.xml and
 # service-configuration.xml resolve ${env:...} placeholders at JVM startup, so
 # the env vars exported by opennms.conf must already be on disk when those
-# tools run.
+# tools run. `heap`, because the file holds the heap: a heap change applied
+# with --tags heap reaches Core as it reaches Minion and Sentinel.
 - name: Render OpenNMS environment configuration ({{ opennms_distribution }})
   ansible.builtin.template:
     src: etc/opennms.conf.j2
@@ -18,4 +19,5 @@
   tags:
     - opennms
     - openjdk
+    - heap
     - configuration

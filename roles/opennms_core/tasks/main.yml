@@ -249,6 +249,7 @@
   ansible.builtin.include_tasks: 05-opennms-conf.yml
   tags:
     - configuration
+    - heap
     - openjdk
     - opennms
 

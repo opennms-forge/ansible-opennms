@@ -47,6 +47,7 @@ Core with RRD storage needs page cache for the RRD files: set `opennms_jvm_heap_
 
 Set `opennms_jvm_heap_percent: 0` to turn the sizing off. The Horizon defaults then apply: 4096 MB for Core, 25% of RAM for Minion and Sentinel.
 Each component role also takes a heap set by hand. Its README says how.
+Run with `--tags heap` to apply a changed heap to Core, Minion and Sentinel without the rest of the play. A component whose heap changed restarts once.
 
 ## Example
 
