@@ -103,11 +103,13 @@ check-horizon-version-floor:
 # host shape and when it stops the run. The render harness cannot show it,
 # because it renders templates and runs no assert. The roles path lets the
 # check include the roles by name. The second run is under a tag filter: the
-# rule must set the heap there too. The loop checks that every component
-# playbook sizes the heap, also those that run no common role.
+# rule must set the heap there too. The third finds Core's opennms.conf task
+# under --tags heap. The loop checks that every component playbook sizes the
+# heap, also those that run no common role.
 check-jvm-heap:
 	ANSIBLE_ROLES_PATH=roles ansible-playbook -i tests/jvm-heap/hosts.yml tests/check-jvm-heap.yml
 	ANSIBLE_ROLES_PATH=roles ansible-playbook -i tests/jvm-heap/hosts.yml tests/check-jvm-heap.yml --tags heap
+	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/jvm-heap-core-tag.yml --list-tasks --tags heap | grep -q 'Render OpenNMS environment configuration'
 	for p in hzn-core-db-deployment.yml hzn-minion-deployment.yml hzn-sentinel-deployment.yml; do \
 	  ansible-playbook -i localhost, $$p --list-tasks | grep -q 'Size the JVM heap from host RAM' || { echo "$$p does not size the heap"; exit 1; }; \
 	done

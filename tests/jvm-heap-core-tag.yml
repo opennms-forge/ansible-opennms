@@ -1,0 +1,16 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Lists, never runs, Core's opennms.conf task. make check-jvm-heap lists it
+# under --tags heap and expects the task: a heap change applied with that tag
+# must reach Core as it reaches Minion and Sentinel. import_role, so the inner
+# task is listed with its own tags; an untagged import adds none.
+- name: List Core's opennms.conf task
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Import Core's opennms.conf task
+      ansible.builtin.import_role:
+        name: opennms_core
+        tasks_from: 05-opennms-conf.yml
