@@ -219,7 +219,7 @@ On a host that also runs Core or another component, give each its own port.
 
 ## Heap
 
-The role writes the heap the [`common`](../common/README.md#jvm-heap) role sized from host RAM into the sysconfig file, in a block of its own:
+The role writes the heap the [`opennms_jvm_heap`](../opennms_jvm_heap/README.md) role sized from host RAM into the sysconfig file, in a block of its own:
 
 ```
 # BEGIN ANSIBLE MANAGED BLOCK: heap

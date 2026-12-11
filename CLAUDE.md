@@ -15,7 +15,7 @@ make check-tags           # a tag filter cannot select a task without its regist
 make check-flow-adapters  # the Core flow adapter switch and the Sentinel adapter cleanup, on scratch files
 make check-platform       # every role's platform check refuses and accepts the right platforms, on fake facts
 make check-horizon-version-floor  # Core, Minion and Sentinel refuse an opennms_version below 37.0.0
-make check-jvm-heap       # the common role's JVM heap rule sets the right heap and refuses too small a host, on fake RAM facts
+make check-jvm-heap       # the opennms_jvm_heap rule sets the right heap and refuses too small a host, on fake RAM facts
 make verify               # the checks above, plus check-kafka-disk-budget
 ansible-playbook -i tests/render/fixtures/<name>/hosts.yml tests/check-rendered-config.yml -e fixture=<name>   # one fixture
 ansible-playbook -i inventory/simple-stack.yml opennms-playbook.yml   # colocated test rig
@@ -29,7 +29,7 @@ Never push to `main`; branch, PR, squash-merge. Conventional Commits, `git commi
 
 ## Architecture in five sentences
 
-`opennms_repositories` writes the APT source (yum repo file on EL 10) and must run before any package install; the dist derives from `opennms_version`, so source and pin cannot name different majors. `opennms_core`, `opennms_minion` and `opennms_sentinel` each include `openjdk`, `opennms_repositories`, `timesync` and `pyroscope_agent` themselves; `timesync` fails the play on clock skew unless `timesync_required: false`. Core's tasks are split by concern (`01-packages`, `10-database-setup`, `20-config`, `21-kafka`, `22-timeseries-plugin`, `50-firewall`), and its OpenNMS properties templates live under `roles/opennms_core/templates/etc/opennms.properties.d/`. Grafana comes from `indigo423.grafana` (a fork of `grafana.grafana`) with `grafana_provisioning` enabling the OpenNMS plugin afterwards; `stub_mimir` is a wrapper over that fork's `mimir` role. Every external collection is pinned in `requirements.yml` and floored in `galaxy.yml`.
+`opennms_repositories` writes the APT source (yum repo file on EL 10) and must run before any package install; the dist derives from `opennms_version`, so source and pin cannot name different majors. `opennms_core`, `opennms_minion` and `opennms_sentinel` each include `openjdk`, `opennms_repositories`, `timesync`, `pyroscope_agent` and `opennms_jvm_heap` themselves; `timesync` fails the play on clock skew unless `timesync_required: false`. Core's tasks are split by concern (`01-packages`, `10-database-setup`, `20-config`, `21-kafka`, `22-timeseries-plugin`, `50-firewall`), and its OpenNMS properties templates live under `roles/opennms_core/templates/etc/opennms.properties.d/`. Grafana comes from `indigo423.grafana` (a fork of `grafana.grafana`) with `grafana_provisioning` enabling the OpenNMS plugin afterwards; `stub_mimir` is a wrapper over that fork's `mimir` role. Every external collection is pinned in `requirements.yml` and floored in `galaxy.yml`.
 
 ## Scope rule for new roles
 
