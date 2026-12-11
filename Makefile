@@ -1,6 +1,6 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
-.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path verify
+.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version verify
 
 help:
 	@echo "Targets:"
@@ -17,7 +17,8 @@ help:
 	@echo "  check-horizon-version-floor  Run the Horizon version check of Core, Minion and Sentinel on both sides of the floor"
 	@echo "  check-jvm-heap       Run the JVM heap rule on fake RAM facts"
 	@echo "  check-es-upgrade-path  Run the Elasticsearch upgrade-path check on fake installed versions"
-	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap + check-es-upgrade-path"
+	@echo "  check-pgsql-cluster-version  Run the PostgreSQL cluster-version check on fake cluster lists"
+	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap + check-es-upgrade-path + check-pgsql-cluster-version"
 
 deps:
 	ansible-galaxy collection install -r requirements.yml
@@ -122,4 +123,10 @@ check-jvm-heap:
 check-es-upgrade-path:
 	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-es-upgrade-path.yml
 
-verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path
+# Runs the cluster-version check of stub_pgsql on fake lists of the clusters
+# a host holds: a fresh host, the pg_version cluster, both sides of an upgrade,
+# and older or newer clusters only. The render harness cannot show a refusal.
+check-pgsql-cluster-version:
+	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-pgsql-cluster-version.yml
+
+verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version

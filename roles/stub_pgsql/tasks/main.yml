@@ -23,6 +23,28 @@
   tags:
     - always
 
+- name: Find the PostgreSQL clusters on the host
+  ansible.builtin.find:
+    paths: "{{ _pgsql_cluster_root }}"
+    recurse: true
+    depth: "{{ (_pgsql_cluster_marker | split('/') | length) + 1 }}"
+    patterns: "{{ _pgsql_cluster_marker | basename }}"
+    file_type: any
+  register: _pgsql_cluster_markers
+  tags:
+    - always
+
+- name: Refuse a host whose clusters are all of another major
+  ansible.builtin.include_tasks: assert-cluster-version.yml
+  vars:
+    _pgsql_cluster_regex: "^{{ _pgsql_cluster_root | regex_escape }}/([0-9]+)/{{ _pgsql_cluster_marker | regex_escape }}$"
+    _pgsql_cluster_majors: >-
+      {{ _pgsql_cluster_markers.files | map(attribute='path')
+         | map('regex_search', _pgsql_cluster_regex, '\\1') | select | map('first')
+         | map('int') | unique | list }}
+  tags:
+    - always
+
 - name: Include OpenNMS repository roles
   ansible.builtin.include_role:
     name: opennms_repositories

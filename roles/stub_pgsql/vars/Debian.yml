@@ -11,3 +11,7 @@ _pgsql_conf_dir: "/etc/postgresql/{{ pg_version }}/main"
 _pgsql_service: "postgresql@{{ pg_version }}-main.service"
 # The umbrella unit, which restarts every cluster on the host.
 _pgsql_restart_service: postgresql.service
+
+# A cluster is <root>/<major>/<marker>, as pg_createcluster lays it out.
+_pgsql_cluster_root: /etc/postgresql
+_pgsql_cluster_marker: main

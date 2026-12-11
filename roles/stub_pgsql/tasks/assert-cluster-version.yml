@@ -1,0 +1,34 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Stops the run when the host holds PostgreSQL clusters but none of pg_version.
+# The role installs one major and never upgrades or downgrades a cluster. On
+# such a host it would set up a second, empty server next to the data, and Core
+# reads its own pg_version, so it could be pointed at either one.
+#
+# Input: _pgsql_cluster_majors, the majors of the clusters on the host, as a
+# list of int. An empty list is a fresh host.
+- name: Refuse a host that holds only an older PostgreSQL cluster
+  vars:
+    _pgsql_older: "{{ _pgsql_cluster_majors | select('lt', pg_version | int) | max }}"
+  ansible.builtin.fail:
+    msg: >-
+      This host holds a PostgreSQL {{ _pgsql_older }} cluster and none of
+      PostgreSQL {{ pg_version }}. The role does not upgrade a cluster. To keep
+      {{ _pgsql_older }}, set `pg_version: {{ _pgsql_older }}` in the inventory
+      for both the database and Core hosts. To move to {{ pg_version }}, follow
+      the upgrade procedure in the stub_pgsql README first.
+  when:
+    - (pg_version | int) not in _pgsql_cluster_majors
+    - _pgsql_cluster_majors | select('lt', pg_version | int) | list | length > 0
+
+- name: Refuse a host that holds only a newer PostgreSQL cluster
+  ansible.builtin.fail:
+    msg: >-
+      This host holds a PostgreSQL {{ _pgsql_cluster_majors | max }} cluster and
+      none of PostgreSQL {{ pg_version }}. The role does not downgrade a cluster.
+      Set `pg_version: {{ _pgsql_cluster_majors | max }}` in the inventory for
+      both the database and Core hosts.
+  when:
+    - (pg_version | int) not in _pgsql_cluster_majors
+    - _pgsql_cluster_majors | length > 0

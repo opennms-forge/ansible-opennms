@@ -1,0 +1,59 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs the cluster-version check of stub_pgsql on fake lists of the clusters a
+# host holds, and checks when it stops the run.
+#
+# Why this exists: the role installs the PostgreSQL major in pg_version and
+# never upgrades a cluster. On a host that holds only an older cluster it would
+# install a second, empty server next to the data, and Core, which reads its
+# own pg_version, would be pointed at the wrong one. The render harness cannot
+# show a refusal.
+#
+#   ansible-playbook tests/check-pgsql-cluster-version.yml
+- name: Verify the cluster-version check of stub_pgsql
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    _cases:
+      # A fresh host: no cluster exists yet.
+      - { majors: [], refused: false }
+      - { majors: [19], refused: false }
+      # What pg_upgradecluster leaves behind until the old cluster is dropped.
+      - { majors: [18, 19], refused: false }
+      - { majors: [18], refused: true, msg: 'pg_version: 18\b.*database and Core hosts.*README' }
+      # The message names the highest older cluster.
+      - { majors: [16, 18], refused: true, msg: 'pg_version: 18\b.*database and Core hosts.*README' }
+      - { majors: [20], refused: true, msg: 'downgrade' }
+    _results: []
+    # The include as tasks/main.yml must carry it: tagged `always`, so no tag
+    # filter gets past the check. Its vars may sit in between: indented lines
+    # stay inside the one task.
+    _include: 'ansible\.builtin\.include_tasks: assert-cluster-version\.yml\n(  .*\n)*?  tags:\n    - always\n'
+    _wrong: >-
+      {{ _results | rejectattr('refused', 'equalto', true) | selectattr('expected', 'equalto', true) | list
+         + _results | selectattr('refused', 'equalto', true) | rejectattr('expected', 'equalto', true) | list
+         + _results | selectattr('expected', 'equalto', true) | rejectattr('matched') | list }}
+  tasks:
+    - name: The role includes the cluster-version check under every tag filter
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.file', playbook_dir ~ '/../roles/stub_pgsql/tasks/main.yml') is search(_include)
+        fail_msg: stub_pgsql does not include assert-cluster-version.yml with the tag always
+        quiet: true
+
+    - name: Run the cluster-version check for every case
+      ansible.builtin.include_tasks: pgsql-cluster-version-case.yml
+      loop: "{{ _cases }}"
+      loop_control:
+        loop_var: _case
+        label: "{{ _case.majors }}"
+
+    - name: The role refuses a host with only an older or only a newer cluster
+      ansible.builtin.assert:
+        that:
+          - _results | length == _cases | length
+          - _wrong | length == 0
+        fail_msg: "Wrong outcome for: {{ _wrong | to_json }}"
+        quiet: true
