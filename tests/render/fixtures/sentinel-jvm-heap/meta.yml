@@ -1,7 +1,7 @@
 ---
 render_role: opennms_sentinel
 
-# The heap from the common role as JAVA_MIN_MEM and JAVA_MAX_MEM, which
+# The heap from the opennms_jvm_heap role as JAVA_MIN_MEM and JAVA_MAX_MEM, which
 # container.init turns into -Xms and -Xmx.
 render_files:
   - name: heap-env

@@ -179,7 +179,7 @@ The built-in defaults are the three profiling keys: `PYROSCOPE_AGENT_ENABLED: 0`
 
 ### Heap
 
-The role writes `JAVA_INITIAL_HEAP_SIZE` and `JAVA_HEAP_SIZE` into `opennms.conf`, both set to the heap the [`common`](../common/README.md#jvm-heap) role sized from host RAM.
+The role writes `JAVA_INITIAL_HEAP_SIZE` and `JAVA_HEAP_SIZE` into `opennms.conf`, both set to the heap the [`opennms_jvm_heap`](../opennms_jvm_heap/README.md) role sized from host RAM.
 Set either key in `opennms_jvm_conf` and the role writes neither, so your value is the only heap setting.
 That avoids a computed `-Xms` above your `-Xmx`, which stops the JVM at startup.
 

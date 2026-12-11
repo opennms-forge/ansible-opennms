@@ -1,9 +1,9 @@
 {# Copyright 2026 Ronny Trommer <ronny@no42.org>
    SPDX-License-Identifier: GPL-3.0-or-later #}
-{# Body of the heap block in the sysconfig file: the heap the common role sized
+{# Body of the heap block in the sysconfig file: the heap the opennms_jvm_heap role sized
    from host RAM. container.init turns these two keys into -Xms and -Xmx in
    front of EXTRA_JAVA_OPTS on start, so an -Xmx in the operator's JAVA_OPTS
    comes later and still wins. Single-quoted for the reason pyroscope-env.j2
    gives: systemd parses this file and a shell sources it. #}
-JAVA_MIN_MEM='{{ opennms_jvm_heap_mb | int }}m'
-JAVA_MAX_MEM='{{ opennms_jvm_heap_mb | int }}m'
+JAVA_MIN_MEM='{{ _opennms_jvm_heap_mb | int }}m'
+JAVA_MAX_MEM='{{ _opennms_jvm_heap_mb | int }}m'

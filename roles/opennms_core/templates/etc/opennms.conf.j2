@@ -6,11 +6,11 @@
 ######
 {% set _env_merged = _opennms_env_defaults | combine(opennms_env | default({}, true)) %}
 {%- set _jvm_merged = _opennms_jvm_conf_defaults | combine(opennms_jvm_conf | default({}, true)) %}
-{#- The heap the common role sized from host RAM, as -Xms and -Xmx. Not when the
+{#- The heap the opennms_jvm_heap role sized from host RAM, as -Xms and -Xmx. Not when the
     operator sets either key: a computed -Xms above their -Xmx stops the JVM. #}
 {%- set _heap_keys = ['JAVA_INITIAL_HEAP_SIZE', 'JAVA_HEAP_SIZE'] %}
-{%- if opennms_jvm_heap_mb | default(0) | int > 0 and (opennms_jvm_conf | default({}, true)).keys() | list | intersect(_heap_keys) | length == 0 %}
-{%- set _jvm_merged = _jvm_merged | combine({'JAVA_INITIAL_HEAP_SIZE': opennms_jvm_heap_mb | int, 'JAVA_HEAP_SIZE': opennms_jvm_heap_mb | int}) %}
+{%- if _opennms_jvm_heap_mb | default(0) | int > 0 and (opennms_jvm_conf | default({}, true)).keys() | list | intersect(_heap_keys) | length == 0 %}
+{%- set _jvm_merged = _jvm_merged | combine({'JAVA_INITIAL_HEAP_SIZE': _opennms_jvm_heap_mb | int, 'JAVA_HEAP_SIZE': _opennms_jvm_heap_mb | int}) %}
 {%- endif %}
 {#- The Base64 option goes in front, so an operator's own -XX:+UseBASE64Intrinsics
     in ADDITIONAL_MANAGER_OPTIONS still wins: HotSpot keeps the last one. #}
