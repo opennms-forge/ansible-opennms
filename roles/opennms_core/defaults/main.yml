@@ -147,6 +147,9 @@ _opennms_jvm_conf_defaults:
 #     JAVA_HEAP_SIZE: 4096
 #     PYROSCOPE_AGENT_ENABLED: 1      # profiling on; the other two keys survive
 #
+# Either heap key turns off the heap the opennms_jvm_heap role sizes from host RAM, so
+# the keys you set are the only heap settings.
+#
 # Do not load the JMX Prometheus exporter here; set
 # `opennms_core_jmx_exporter_port` instead. A `-javaagent` option for it in
 # ADDITIONAL_MANAGER_OPTIONS fails the run. Other ADDITIONAL_MANAGER_OPTIONS

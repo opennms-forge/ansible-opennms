@@ -1,0 +1,11 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Share of host RAM, in percent, that the OpenNMS JVMs on this host take as
+# heap. Core, Minion and Sentinel start with -Xms and -Xmx set to it. 0 turns
+# the sizing off and leaves the Horizon defaults.
+#
+# 70 assumes the JVM is the only process on the host and Core writes its time
+# series to VictoriaMetrics, Mimir or Cortex. Core with local RRD files needs
+# page cache for them: set 40 to 50 there. vars/main.yml holds the rule.
+opennms_jvm_heap_percent: 70

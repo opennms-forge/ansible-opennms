@@ -163,6 +163,23 @@ Setting the port back to `0` removes the option and restarts the Sentinel once.
 The jar stays on disk, unloaded.
 On a host that also runs Core or another component, give each its own port.
 
+## Heap
+
+The role writes the heap the [`opennms_jvm_heap`](../opennms_jvm_heap/README.md) role sized from host RAM into the sysconfig file, in a block of its own:
+
+```
+# BEGIN ANSIBLE MANAGED BLOCK: heap
+JAVA_MIN_MEM='5734m'
+JAVA_MAX_MEM='5734m'
+# END ANSIBLE MANAGED BLOCK: heap
+```
+
+`container.init` turns the two keys into `-Xms` and `-Xmx` when it starts Sentinel.
+The block comes after any line of yours, so a `JAVA_MIN_MEM` or `JAVA_MAX_MEM` you wrote in the file yourself is overridden.
+An `-Xmx` in `JAVA_OPTS` still wins, because `container.init` places it after the block's options.
+It must not be smaller than the block's `-Xms`, or the JVM does not start.
+To size the heap fully by hand, set `opennms_jvm_heap_percent: 0`. The block is then removed.
+
 ## Flow persistence
 
 Sentinel persists flows to Elasticsearch when `opennms_elastic_flows` is set.

@@ -1,0 +1,42 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# One case of check-jvm-heap.yml: fakes the RAM fact of `_case`, runs the
+# opennms_jvm_heap role for its component and appends the outcome to
+# `_results`. A block cannot loop, so the case lives in its own file.
+- name: Fake the RAM fact
+  ansible.builtin.set_fact:
+    ansible_facts: "{{ {'memtotal_mb': _case.ram} if _case.ram is defined else {} }}"
+    _opennms_jvm_heap_mb: unset
+  tags:
+    - always
+
+# Every task tagged on its own, none on the block: a block tag reaches the
+# role's tasks and would hide whether they carry `always` themselves.
+- name: Run the rule
+  block:
+    - name: Run the rule at {{ _case.percent }}%
+      ansible.builtin.include_role:
+        name: opennms_jvm_heap
+      vars:
+        opennms_jvm_heap_component: "{{ _case.component }}"
+        opennms_jvm_heap_percent: "{{ _case.percent }}"
+      tags:
+        - always
+
+    - name: Record the heap the rule set
+      ansible.builtin.set_fact:
+        _results: >-
+          {{ _results + [{'case': _case, 'got': _opennms_jvm_heap_mb,
+                          'ok': _case.heap is defined and _opennms_jvm_heap_mb | string == _case.heap | string}] }}
+      tags:
+        - always
+  rescue:
+    - name: Record that the rule stopped the run
+      ansible.builtin.set_fact:
+        _results: >-
+          {{ _results + [{'case': _case, 'got': ansible_failed_result.msg | default('the include itself failed'),
+                          'ok': _case.refused is defined
+                                and (ansible_failed_result.msg | default('')) is search(_case.refused)}] }}
+      tags:
+        - always

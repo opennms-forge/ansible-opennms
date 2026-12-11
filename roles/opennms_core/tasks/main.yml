@@ -56,6 +56,17 @@
   tags:
     - always
 
+# The heap of this JVM, sized from host RAM. Here, so the heap does not depend
+# on which playbook runs the role, and a host too small for it fails before
+# anything is installed.
+- name: Size the JVM heap from host RAM
+  ansible.builtin.include_role:
+    name: opennms_jvm_heap
+  vars:
+    opennms_jvm_heap_component: core
+  tags:
+    - always
+
 # Before anything is installed: UFW takes port and protocol apart, and
 # firewalld refuses a port without a protocol.
 - name: Fail when opennms_core_firewall_ports is not a list of port/proto entries

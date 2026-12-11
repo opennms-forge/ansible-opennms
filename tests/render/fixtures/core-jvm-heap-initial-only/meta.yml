@@ -1,0 +1,8 @@
+---
+render_role: opennms_core
+
+# The operator sets only the initial heap. The role sets neither key, so the
+# operator's value is the only heap setting.
+render_files:
+  - name: opennms.conf
+    src: etc/opennms.conf.j2

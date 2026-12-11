@@ -1,0 +1,4 @@
+---
+render_canary: fixture
+
+_opennms_jvm_heap_mb: 5734

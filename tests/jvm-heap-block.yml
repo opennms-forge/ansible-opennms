@@ -1,0 +1,47 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# One component of check-jvm-heap.yml: runs the heap block of
+# opennms_<_component> on a scratch sysconfig file in `_work`, once with a heap
+# and once with the sizing off. Both sysconfig variables point at the file; the
+# role reads only its own.
+- name: Write a sysconfig file with an operator line for {{ _component }}
+  ansible.builtin.copy:
+    content: "JAVA_OPTS=''\n"
+    dest: "{{ _file }}"
+    mode: "0644"
+  changed_when: false
+
+- name: Write the heap block of a 1024 MB {{ _component }}
+  ansible.builtin.include_role:
+    name: opennms_{{ _component }}
+    tasks_from: 35-heap.yml
+  vars:
+    _opennms_minion_sysconfig_file: "{{ _file }}"
+    _opennms_sentinel_sysconfig_file: "{{ _file }}"
+    _opennms_jvm_heap_mb: 1024
+
+- name: The block holds the heap and the operator line stays for {{ _component }}
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.file', _file) is search("JAVA_MIN_MEM='1024m'\nJAVA_MAX_MEM='1024m'")
+      - lookup('ansible.builtin.file', _file) is search("^JAVA_OPTS=''$", multiline=true)
+    fail_msg: "{{ lookup('ansible.builtin.file', _file) }}"
+    quiet: true
+
+- name: Turn the sizing off on the same {{ _component }}
+  ansible.builtin.include_role:
+    name: opennms_{{ _component }}
+    tasks_from: 35-heap.yml
+  vars:
+    _opennms_minion_sysconfig_file: "{{ _file }}"
+    _opennms_sentinel_sysconfig_file: "{{ _file }}"
+    _opennms_jvm_heap_mb: 0
+
+- name: The block is gone and the operator line stays for {{ _component }}
+  ansible.builtin.assert:
+    that:
+      - "lookup('ansible.builtin.file', _file) is not search('ANSIBLE MANAGED BLOCK: heap')"
+      - lookup('ansible.builtin.file', _file) is search("^JAVA_OPTS=''$", multiline=true)
+    fail_msg: "{{ lookup('ansible.builtin.file', _file) }}"
+    quiet: true

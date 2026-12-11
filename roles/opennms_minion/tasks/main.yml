@@ -15,6 +15,17 @@
   tags:
     - always
 
+# The heap of this JVM, sized from host RAM. Here, so the heap does not depend
+# on which playbook runs the role, and a host too small for it fails before
+# anything is installed.
+- name: Size the JVM heap from host RAM
+  ansible.builtin.include_role:
+    name: opennms_jvm_heap
+  vars:
+    opennms_jvm_heap_component: minion
+  tags:
+    - always
+
 # Transition guards for #170's variable scoping. Remove them a release or two
 # after this ships, as the `opennms_repo_major` guard from #181 is.
 #
@@ -221,6 +232,14 @@
     - minion
     - jmx-prometheus-exporter
     - pyroscope
+    - configuration
+
+- name: Write the heap sized from host RAM
+  ansible.builtin.include_tasks: 35-heap.yml
+  tags:
+    - opennms
+    - minion
+    - heap
     - configuration
 
 # Wired like opennms_core's firewall: UFW when it is installed on Debian and

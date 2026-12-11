@@ -177,6 +177,12 @@ The built-in defaults are the three profiling keys: `PYROSCOPE_AGENT_ENABLED: 0`
 
 **Only those three profiling keys belong here.** Entries in this dict are rendered *without* `export`, so they stay shell-local to `bin/opennms`, which then exports the application name and server address by name on its own. Any further agent setting — `PYROSCOPE_UPLOAD_INTERVAL`, `PYROSCOPE_AUTH_TOKEN`, `PYROSCOPE_HTTP_HEADERS` — has to go in `opennms_env` instead, or the agent never sees it. Do not restate the three above there: the template refuses to render a key defined in two of the three dicts.
 
+### Heap
+
+The role writes `JAVA_INITIAL_HEAP_SIZE` and `JAVA_HEAP_SIZE` into `opennms.conf`, both set to the heap the [`opennms_jvm_heap`](../opennms_jvm_heap/README.md) role sized from host RAM.
+Set either key in `opennms_jvm_conf` and the role writes neither, so your value is the only heap setting.
+That avoids a computed `-Xms` above your `-Xmx`, which stops the JVM at startup.
+
 ### Base64 intrinsics
 
 Off by default.

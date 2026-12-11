@@ -1,0 +1,124 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs the opennms_jvm_heap role on fake RAM facts and checks the heap it sets
+# and when it stops the run.
+#
+# Why this exists: the rule decides the heap of every Core, Minion and Sentinel.
+# A wrong reserve, cap, split or floor would ship a JVM that the OOM killer
+# ends, or a run that refuses a host it should accept. check-render cannot
+# show it, because the harness renders templates and runs no assert.
+#
+#   make check-jvm-heap
+- name: Verify the JVM heap rule
+  hosts: all
+  connection: local
+  gather_facts: false
+  vars:
+    # component: the role that sizes its heap. ram: memtotal_mb, or omit for a
+    # play without gathered facts. heap: the fact the rule sets. refused: a
+    # text the failure must carry.
+    _cases:
+      - { host: core-01, component: core, ram: 4096, percent: 70, heap: 2048 }
+      - { host: core-01, component: core, ram: 8192, percent: 70, heap: 5734 }
+      - { host: core-01, component: core, ram: 16384, percent: 70, heap: 11468 }
+      - { host: core-01, component: core, ram: 32768, percent: 70, heap: 22937 }
+      - { host: core-01, component: core, ram: 65536, percent: 70, heap: 31744 }
+      - { host: core-01, component: core, ram: 3072, percent: 70, refused: "3072 MB" }
+      - { host: core-01, component: core, ram: 3072, percent: 70, refused: "opennms_jvm_heap_percent" }
+      - { host: core-01, component: core, ram: 3072, percent: 70, refused: "2048 MB kept outside" }
+      - { host: core-01, component: core, percent: 70, refused: "gather_facts" }
+      - { host: core-01, component: core, percent: 0, heap: 0 }
+      - { host: minion-01, component: minion, ram: 3072, percent: 70, heap: 1024 }
+      # In the minion group and running Sentinel: two JVMs share the budget.
+      - { host: minion-01, component: sentinel, ram: 8192, percent: 70, heap: 2867 }
+      - { host: trio-01, component: core, ram: 16384, percent: 70, heap: 3822 }
+      - { host: trio-01, component: sentinel, ram: 16384, percent: 70, heap: 3822 }
+      - { host: trio-01, component: core, ram: 8192, percent: 70, refused: "2048 MB floor" }
+      # In no OpenNMS group, as with the hzn-* playbooks: the component counts itself.
+      - { host: db-01, component: core, ram: 16384, percent: 70, heap: 11468 }
+      - { host: db-01, component: minion, ram: 2048, percent: 70, refused: "1024 MB floor" }
+      # A value the rule cannot use stops the run, never turns the sizing off.
+      - { host: core-01, component: core, ram: 16384, percent: seventy, refused: "opennms_jvm_heap_percent" }
+      - { host: core-01, component: core, ram: 16384, percent: "70%", refused: "opennms_jvm_heap_percent" }
+      - { host: core-01, component: core, ram: 16384, percent: -10, refused: "is -10, outside 0 to 100" }
+      - { host: core-01, component: core, ram: 16384, percent: 101, refused: "is 101, outside 0 to 100" }
+      - { host: core-01, component: core, ram: 16384, percent: 100, heap: 14336 }
+      - { host: core-01, component: kafka, ram: 16384, percent: 70, refused: "opennms_jvm_heap_component" }
+    _results: []
+  tasks:
+    - name: Run the rule for every case of this host
+      ansible.builtin.include_tasks: jvm-heap-case.yml
+      loop: "{{ _cases | selectattr('host', 'equalto', inventory_hostname) | list }}"
+      loop_control:
+        loop_var: _case
+        label: "{{ _case }}"
+      # make check-jvm-heap runs this file a second time under --tags heap.
+      # Tagged on the task, not the play, like the include in
+      # roles/common/tasks/main.yml: a play tag would reach the rule's tasks
+      # and hide whether they carry `always` themselves.
+      tags:
+        - always
+
+    - name: Every case sets the expected heap or stops with the expected message
+      ansible.builtin.assert:
+        that:
+          - _results | rejectattr('ok') | list | length == 0
+        fail_msg: "{{ _results | rejectattr('ok') | list | to_json }}"
+        quiet: true
+      tags:
+        - always
+
+# The heap block of Minion and Sentinel, on scratch sysconfig files: written
+# next to the operator's lines and removed when the sizing is turned off, for
+# each role, and no Sentinel file created where the package left none.
+# include_role, so the block's template is found as it is in a real run.
+- name: Verify the heap block of Minion and Sentinel
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tags:
+    - always
+  vars:
+    # The roles' restart handlers run at the end of the play: no service here.
+    skip_minion_startup: true
+    skip_sentinel_startup: true
+  tasks:
+    - name: Create a scratch directory
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: jvm-heap-
+      register: _work
+      changed_when: false
+
+    - name: Run the checks, then clean up
+      block:
+        - name: Write the heap block, then remove it
+          ansible.builtin.include_tasks: jvm-heap-block.yml
+          loop:
+            - minion
+            - sentinel
+          loop_control:
+            loop_var: _component
+          vars:
+            _file: "{{ _work.path }}/{{ _component }}-written"
+
+        - name: Run the heap block of a Sentinel with no sysconfig file and sizing off
+          ansible.builtin.include_role:
+            name: opennms_sentinel
+            tasks_from: 35-heap.yml
+          vars:
+            _opennms_sentinel_sysconfig_file: "{{ _work.path }}/sentinel"
+            _opennms_jvm_heap_mb: 0
+
+        - name: No Sentinel sysconfig file was created
+          ansible.builtin.assert:
+            that:
+              - (_work.path ~ '/sentinel') is not exists
+            quiet: true
+      always:
+        - name: Remove the scratch directory
+          ansible.builtin.file:
+            path: "{{ _work.path }}"
+            state: absent
+          changed_when: false
