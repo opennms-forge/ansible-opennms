@@ -1,8 +1,8 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
-# Runs the JVM heap rule of the common role on fake RAM facts and checks the
-# heap it sets and when it stops the run.
+# Runs the opennms_jvm_heap role on fake RAM facts and checks the heap it sets
+# and when it stops the run.
 #
 # Why this exists: the rule decides the heap of every Core, Minion and Sentinel.
 # A wrong reserve, cap, split or floor would ship a JVM that the OOM killer
@@ -14,26 +14,37 @@
   hosts: all
   connection: local
   gather_facts: false
-  vars_files:
-    - ../roles/common/defaults/main.yml
-    - ../roles/common/vars/main.yml
   vars:
-    # ram: memtotal_mb, or omit for a play without gathered facts.
-    # heap: the fact the rule sets. refused: a text the failure must carry.
+    # component: the role that sizes its heap. ram: memtotal_mb, or omit for a
+    # play without gathered facts. heap: the fact the rule sets. refused: a
+    # text the failure must carry.
     _cases:
-      - { host: core-01, ram: 4096, percent: 70, heap: 2048 }
-      - { host: core-01, ram: 8192, percent: 70, heap: 5734 }
-      - { host: core-01, ram: 16384, percent: 70, heap: 11468 }
-      - { host: core-01, ram: 32768, percent: 70, heap: 22937 }
-      - { host: core-01, ram: 65536, percent: 70, heap: 31744 }
-      - { host: core-01, ram: 3072, percent: 70, refused: "3072 MB" }
-      - { host: core-01, ram: 3072, percent: 70, refused: "opennms_jvm_heap_percent" }
-      - { host: core-01, percent: 70, refused: "gather_facts" }
-      - { host: core-01, percent: 0, heap: 0 }
-      - { host: minion-01, ram: 3072, percent: 70, heap: 1024 }
-      - { host: trio-01, ram: 16384, percent: 70, heap: 3822 }
-      - { host: trio-01, ram: 8192, percent: 70, refused: "2048 MB" }
-      - { host: db-01, percent: 70, heap: 0 }
+      - { host: core-01, component: core, ram: 4096, percent: 70, heap: 2048 }
+      - { host: core-01, component: core, ram: 8192, percent: 70, heap: 5734 }
+      - { host: core-01, component: core, ram: 16384, percent: 70, heap: 11468 }
+      - { host: core-01, component: core, ram: 32768, percent: 70, heap: 22937 }
+      - { host: core-01, component: core, ram: 65536, percent: 70, heap: 31744 }
+      - { host: core-01, component: core, ram: 3072, percent: 70, refused: "3072 MB" }
+      - { host: core-01, component: core, ram: 3072, percent: 70, refused: "opennms_jvm_heap_percent" }
+      - { host: core-01, component: core, ram: 3072, percent: 70, refused: "2048 MB kept outside" }
+      - { host: core-01, component: core, percent: 70, refused: "gather_facts" }
+      - { host: core-01, component: core, percent: 0, heap: 0 }
+      - { host: minion-01, component: minion, ram: 3072, percent: 70, heap: 1024 }
+      # In the minion group and running Sentinel: two JVMs share the budget.
+      - { host: minion-01, component: sentinel, ram: 8192, percent: 70, heap: 2867 }
+      - { host: trio-01, component: core, ram: 16384, percent: 70, heap: 3822 }
+      - { host: trio-01, component: sentinel, ram: 16384, percent: 70, heap: 3822 }
+      - { host: trio-01, component: core, ram: 8192, percent: 70, refused: "2048 MB floor" }
+      # In no OpenNMS group, as with the hzn-* playbooks: the component counts itself.
+      - { host: db-01, component: core, ram: 16384, percent: 70, heap: 11468 }
+      - { host: db-01, component: minion, ram: 2048, percent: 70, refused: "1024 MB floor" }
+      # A value the rule cannot use stops the run, never turns the sizing off.
+      - { host: core-01, component: core, ram: 16384, percent: seventy, refused: "opennms_jvm_heap_percent" }
+      - { host: core-01, component: core, ram: 16384, percent: "70%", refused: "opennms_jvm_heap_percent" }
+      - { host: core-01, component: core, ram: 16384, percent: -10, refused: "is -10, outside 0 to 100" }
+      - { host: core-01, component: core, ram: 16384, percent: 101, refused: "is 101, outside 0 to 100" }
+      - { host: core-01, component: core, ram: 16384, percent: 100, heap: 14336 }
+      - { host: core-01, component: kafka, ram: 16384, percent: 70, refused: "opennms_jvm_heap_component" }
     _results: []
   tasks:
     - name: Run the rule for every case of this host
@@ -98,7 +109,7 @@
             tasks_from: 35-heap.yml
           vars:
             _opennms_sentinel_sysconfig_file: "{{ _work.path }}/sentinel"
-            opennms_jvm_heap_mb: 0
+            _opennms_jvm_heap_mb: 0
 
         - name: No Sentinel sysconfig file was created
           ansible.builtin.assert:

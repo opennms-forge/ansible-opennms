@@ -6,12 +6,6 @@
   tags:
     - always
 
-# `always`: Core, Minion and Sentinel read the fact under any tag filter.
-- name: Size the JVM heap of the OpenNMS components on this host
-  ansible.builtin.include_tasks: jvm-heap.yml
-  tags:
-    - always
-
 - name: "Set Time Zone to {{ timezone }}"
   community.general.timezone:
     name: "{{ timezone }}"

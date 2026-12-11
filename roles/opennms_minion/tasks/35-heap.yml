@@ -13,7 +13,7 @@
     - heap
     - configuration
 
-# The heap from the common role, absent when it is 0, so turning the sizing off
+# The heap from the opennms_jvm_heap role, absent when it is 0, so turning the sizing off
 # removes it. blockinfile appends a new block at the end of the file, after
 # the package's and the operator's lines, so its two keys are the last
 # assignment and win. The file belongs to the package, so its owner and mode
@@ -23,8 +23,8 @@
     path: "{{ _opennms_minion_sysconfig_file }}"
     marker: "# {mark} ANSIBLE MANAGED BLOCK: heap"
     block: "{{ lookup('template', 'heap-env.j2') }}"
-    state: "{{ 'present' if opennms_jvm_heap_mb | default(0) | int > 0 else 'absent' }}"
-  when: opennms_jvm_heap_mb | default(0) | int > 0 or opennms_minion_heap_sysconfig.stat.exists
+    state: "{{ 'present' if _opennms_jvm_heap_mb | default(0) | int > 0 else 'absent' }}"
+  when: _opennms_jvm_heap_mb | default(0) | int > 0 or opennms_minion_heap_sysconfig.stat.exists
   notify:
     - Restart minion
   tags:
