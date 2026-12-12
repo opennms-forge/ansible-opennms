@@ -90,6 +90,8 @@ jobs:
         run: make check-pgsql-cluster-version
       - name: Check the Core package-config guard
         run: make check-core-package-config
+      - name: Check the repository key verification
+        run: make check-repository-key
 
   workflows:
     # Lints the workflows themselves: unpinned actions, script injection, bad

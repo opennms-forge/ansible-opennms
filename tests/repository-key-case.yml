@@ -1,0 +1,42 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# One case of check-repository-key.yml: runs repository_key for `_case` and
+# appends the outcome to `_results`. A block cannot loop, so the case lives in
+# its own file.
+- name: Fake the OS family of the case
+  ansible.builtin.set_fact:
+    ansible_facts:
+      os_family: Debian
+    _ring: "{{ _scratch.path }}/{{ _case.name | replace(' ', '-') }}.gpg"
+
+- name: Run repository_key
+  block:
+    - name: Run repository_key for {{ _case.name }}
+      ansible.builtin.include_role:
+        name: repository_key
+      vars:
+        repository_key_label: Test
+        repository_key_url: "file://{{ _scratch.path }}/key.asc"
+        repository_key_fingerprints: "{{ _case.fingerprints }}"
+        repository_key_fingerprints_var: test_key_fingerprints
+        repository_key_sha256: "{{ _case.sha256 | default(none) }}"
+        repository_key_ring_file: "{{ _ring }}"
+        repository_key_rpm_file: "{{ _scratch.path }}/unused.key"
+        # The check runs on the controller, which has gpg and no apt.
+        repository_key_install_gnupg: false
+
+    - name: Record that the case was accepted
+      ansible.builtin.set_fact:
+        _results: >-
+          {{ _results + [{'case': _case.name, 'refused': false,
+                          'as_expected': not _case.refused and _ring is file
+                                         and _repository_key_workdir.path is not exists}] }}
+  rescue:
+    - name: Record that the case was refused
+      ansible.builtin.set_fact:
+        _results: >-
+          {{ _results + [{'case': _case.name, 'refused': true, 'msg': ansible_failed_result.msg | default(''),
+                          'as_expected': _case.refused and _ring is not exists
+                                         and (ansible_failed_result.msg | default('')) is search(_case.msg | default(''))
+                                         and (_repository_key_workdir.path | default('/nonexistent')) is not exists}] }}

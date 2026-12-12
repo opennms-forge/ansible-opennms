@@ -1,6 +1,6 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
-.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-ci-gates verify
+.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-repository-key check-ci-gates verify
 
 help:
 	@echo "Targets:"
@@ -19,8 +19,9 @@ help:
 	@echo "  check-es-upgrade-path  Run the Elasticsearch upgrade-path check on fake installed versions"
 	@echo "  check-pgsql-cluster-version  Run the PostgreSQL cluster-version check on fake cluster lists"
 	@echo "  check-core-package-config  Run Core's check for configuration files a package upgrade left unmerged"
+	@echo "  check-repository-key  Run the shared repository-key check on a throwaway key with a subkey"
 	@echo "  check-ci-gates       Fail when a check verify runs has no step in CI"
-	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap + check-es-upgrade-path + check-pgsql-cluster-version + check-core-package-config + check-ci-gates"
+	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap + check-es-upgrade-path + check-pgsql-cluster-version + check-core-package-config + check-repository-key + check-ci-gates"
 
 deps:
 	ansible-galaxy collection install -r requirements.yml
@@ -139,8 +140,14 @@ check-pgsql-cluster-version:
 check-core-package-config:
 	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-core-package-config.yml
 
+# Runs the repository_key role on a throwaway key with a subkey, served from a
+# local file: which fingerprints it accepts, which it refuses, and that nothing
+# reaches the keyring path before the check passed. Needs gpg on the controller.
+check-repository-key:
+	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-repository-key.yml
+
 # Every check verify runs. CI runs each one as its own step.
-VERIFY_TARGETS := lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-ci-gates
+VERIFY_TARGETS := lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-repository-key check-ci-gates
 
 # Fails when a check in VERIFY_TARGETS has no step in the CI workflow. The
 # other lines run the check on fixture workflows and expect it to refuse a
