@@ -83,12 +83,13 @@ On a cluster, the members of `es_cluster_group`, the upgrade is a full-cluster r
 
 1. Every member below 8.19 installs the latest 8.19 and restarts.
 2. Every member waits until `_cluster/health` is yellow or green and `_nodes` lists every member on 8.19.
-3. Every member installs `es_version` and restarts at the end of the play, and the role waits until health is yellow or green again.
+3. Every member installs `es_version` and restarts at the end of the play, and the role waits until health is yellow or green and `_nodes` lists every member on `es_version`.
 
 The cluster serves no requests while it restarts, so the OpenNMS flow store is down twice for the length of a restart.
 Plan the run for a maintenance window.
 A run interrupted after step 1 continues: members already on 8.19 skip the install and wait for the others.
 A member without Elasticsearch installs `es_version` once the others run 8.19.
+The role reads each member's installed version from the facts of this play, so it runs without `serial`, and a new member joins under `--limit` only once the cluster runs 9.
 
 The role refuses the upgrade, before it changes anything, in these cases:
 

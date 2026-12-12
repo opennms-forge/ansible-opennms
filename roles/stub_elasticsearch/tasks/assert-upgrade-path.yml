@@ -43,14 +43,9 @@
 # in vain or form a cluster without it. Its version is unknown, since it
 # gathered no facts, so any member on 8.x in the play is enough to refuse.
 - name: Refuse a cluster upgrade that does not reach every member
-  vars:
-    _es_members_on_8: >-
-      {{ _es_member_versions | reject('equalto', '') | select('version', '9.0', '<') | list }}
   ansible.builtin.assert:
     that:
-      - >-
-        (_es_target_major | int) < 9 or _es_members_on_8 | length == 0
-        or _es_members_in_play | length == _es_members | length
+      - not (_es_cluster_leaves_8 | bool) or _es_members_in_play | length == _es_members | length
     fail_msg: >-
       Elasticsearch {{ es_version }} replaces 8.x on this cluster, and this run
       does not reach {{ _es_members | difference(_es_members_in_play) | sort | join(', ') }}.

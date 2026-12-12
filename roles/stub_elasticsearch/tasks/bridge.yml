@@ -49,26 +49,10 @@
   tags:
     - elasticsearch
 
-- name: Wait until the cluster is up again
+- name: Wait until the cluster runs 8.19
   ansible.builtin.include_tasks: wait-cluster.yml
-  when: (_es_members | length) >= 2
-  tags:
-    - elasticsearch
-
-# Health turns yellow once a majority of master-eligible nodes formed the
-# cluster, so a member can still be on its way back. The target install below
-# needs every member on 8.19.
-- name: Wait until every Elasticsearch member runs 8.19
-  ansible.builtin.uri:
-    url: "{{ _es_bridge_wait_url }}_nodes?filter_path=nodes.*.version"
-    status_code: [200, 503]
-  register: _es_bridge_nodes
-  until: >-
-    _es_bridge_nodes.status == 200
-    and (_es_bridge_nodes.json.nodes | default({}) | dict2items | map(attribute='value.version')
-         | select('version', '8.19', '>=') | list | length) >= (_es_members | length)
-  retries: 60
-  delay: 5
+  vars:
+    _es_wait_version: "8.19"
   when: (_es_members | length) >= 2
   tags:
     - elasticsearch

@@ -53,10 +53,11 @@
       ansible.builtin.set_fact:
         _results: >-
           {{ _results + [{'case': _case.name, 'refused': false, 'bridge': _es_cluster_needs_bridge | bool,
-                          'step': _es_needs_bridge | bool, 'msg': '',
+                          'step': _es_needs_bridge | bool, 'leaves_8': _es_cluster_leaves_8 | bool, 'msg': '',
                           'repo_url': _es_repo_url, 'bridge_url': _es_bridge_repo_url,
                           'as_expected': (not _case.refused) and (_es_cluster_needs_bridge | bool) == _case.bridge
                                          and (_es_needs_bridge | bool) == _case.step | default(_case.bridge)
+                                         and (_es_cluster_leaves_8 | bool) == _case.leaves_8 | default(_case.bridge)
                                          and _es_repo_url == _case.repo_url | default(_es_repo_url)
                                          and _es_bridge_repo_url == _case.bridge_url | default(_es_bridge_repo_url)}] }}
   rescue:
