@@ -178,6 +178,13 @@
         # as a rollover adds a second entry.
         fingerprint: "{{ _repository_key_fpr_found }}"
         state: present
+      # rpm gives up at once while another rpm transaction holds the lock,
+      # where dnf waits. On a fresh host the first-boot package upgrade can
+      # still hold it. Retried for up to 5 minutes, and only for that error.
+      register: _repository_key_rpm_import
+      until: not _repository_key_rpm_locked
+      retries: 60
+      delay: 5
       when: ansible_facts['os_family'] == 'RedHat'
   always:
     # Guarded so a missing path cannot raise inside `always` and mask the real
