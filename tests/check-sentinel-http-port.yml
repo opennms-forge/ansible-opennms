@@ -1,0 +1,180 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs the Sentinel role's HTTP port task against a scratch etc directory and
+# checks what it leaves in org.ops4j.pax.web.cfg.
+#
+# Why this exists: Minion and Sentinel packages both serve Karaf's HTTP on
+# 8181. On a host that runs both, the one that starts first takes the port, and
+# the Minion readiness probe on 8181 can reach Sentinel. The role moves
+# Sentinel to its own port. The package file holds other Pax Web settings, so
+# the task may only touch the one line.
+#
+#   ansible-playbook tests/check-sentinel-http-port.yml
+- name: Verify the Sentinel HTTP port task
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../roles/opennms_sentinel/defaults/main.yml
+  vars:
+    _file: "{{ _work.path }}/etc/org.ops4j.pax.web.cfg"
+    _stock: |
+      org.osgi.service.http.port = 8181
+      org.osgi.service.http.port.secure = 8443
+      org.ops4j.pax.web.session.timeout = 30
+    _commented: |
+      #org.osgi.service.http.port = 8181
+      org.ops4j.pax.web.session.timeout = 30
+    _both: |2
+        org.osgi.service.http.port=8181
+      #org.osgi.service.http.port = 9999
+      org.ops4j.pax.web.session.timeout = 30
+    _lines: "{{ lookup('ansible.builtin.file', _file).splitlines() }}"
+    _ports: "{{ _lines | select('match', '^\\s*org\\.osgi\\.service\\.http\\.port\\s*=') | list }}"
+    _expected: "org.osgi.service.http.port = {{ opennms_sentinel_http_port }}"
+    _restarts: 0
+  handlers:
+    # Counts the restarts the task asks for, in place of restarting a service.
+    - name: Restart sentinel
+      ansible.builtin.set_fact:
+        _restarts: "{{ _restarts | int + 1 }}"
+  tasks:
+    - name: Sentinel and Minion do not share the Karaf HTTP port by default
+      ansible.builtin.assert:
+        that:
+          - opennms_sentinel_http_port | int != 8181
+        fail_msg: opennms_sentinel_http_port defaults to the Minion port 8181
+        quiet: true
+
+    - name: The role runs the task, under the tags it carries
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.file', playbook_dir ~ '/../roles/opennms_sentinel/tasks/main.yml') is search(_include)
+        fail_msg: opennms_sentinel does not include 34-http-port.yml with the tags sentinel and configuration
+        quiet: true
+      vars:
+        _include: 'include_tasks: 34-http-port\.yml\n\s+tags:\n\s+- opennms\n\s+- sentinel\n\s+- configuration\n'
+
+    - name: Create a scratch Sentinel home
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: sentinel-http-port-
+      register: _work
+      changed_when: false
+
+    - name: Run the checks, then clean up
+      block:
+        - name: Create the etc directory
+          ansible.builtin.file:
+            path: "{{ _work.path }}/etc"
+            state: directory
+            mode: "0755"
+          changed_when: false
+
+        - name: Write the file the package ships
+          ansible.builtin.copy:
+            content: "{{ _stock }}"
+            dest: "{{ _file }}"
+            mode: "0640"
+          changed_when: false
+
+        - name: Run the task on the stock file
+          ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/34-http-port.yml
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+
+        - name: Run the restart the change asked for
+          ansible.builtin.meta: flush_handlers
+
+        - name: The port line is replaced, not duplicated, the other settings stay, and Sentinel restarts once
+          ansible.builtin.assert:
+            that:
+              - _ports == [_expected]
+              - "'org.osgi.service.http.port.secure = 8443' in _lines"
+              - "'org.ops4j.pax.web.session.timeout = 30' in _lines"
+              - _restarts | int == 1
+            quiet: true
+
+        - name: Note the file after the first run
+          ansible.builtin.stat:
+            path: "{{ _file }}"
+          register: _first
+
+        - name: Run the task a second time
+          ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/34-http-port.yml
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+
+        - name: Run any restart the second run asked for
+          ansible.builtin.meta: flush_handlers
+
+        - name: Note the file after the second run
+          ansible.builtin.stat:
+            path: "{{ _file }}"
+          register: _second
+
+        - name: A second run changes nothing, keeps the mode and asks for no restart
+          ansible.builtin.assert:
+            that:
+              - _second.stat.checksum == _first.stat.checksum
+              - _second.stat.mtime == _first.stat.mtime
+              - _second.stat.mode == "0640"
+              - _restarts | int == 1
+            quiet: true
+
+        - name: Write a file whose port line is commented out
+          ansible.builtin.copy:
+            content: "{{ _commented }}"
+            dest: "{{ _file }}"
+            mode: "0640"
+          changed_when: false
+
+        - name: Run the task on the commented file
+          ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/34-http-port.yml
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+
+        - name: A commented port line gains one active line
+          ansible.builtin.assert:
+            that:
+              - _ports == [_expected]
+              - "'org.ops4j.pax.web.session.timeout = 30' in _lines"
+            quiet: true
+
+        - name: Write a file with an indented active port line and a commented one after it
+          ansible.builtin.copy:
+            content: "{{ _both }}"
+            dest: "{{ _file }}"
+            mode: "0640"
+          changed_when: false
+
+        - name: Run the task on the file with both
+          ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/34-http-port.yml
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+
+        - name: The active line is replaced and the comment stays a comment
+          ansible.builtin.assert:
+            that:
+              - _ports == [_expected]
+              - "'#org.osgi.service.http.port = 9999' in _lines"
+            quiet: true
+
+        - name: Run the task with the port set back to 8181
+          ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/34-http-port.yml
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+            opennms_sentinel_http_port: 8181
+
+        - name: An operator can keep the package port
+          ansible.builtin.assert:
+            that:
+              - _ports == ['org.osgi.service.http.port = 8181']
+            quiet: true
+      always:
+        - name: Remove the scratch Sentinel home
+          ansible.builtin.file:
+            path: "{{ _work.path }}"
+            state: absent
+          changed_when: false

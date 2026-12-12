@@ -1,0 +1,28 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# The task carries the tags itself: the include applies its tags to the
+# include only, so an untagged task here is skipped under `--tags sentinel`.
+#
+# Minion and Sentinel packages both serve Karaf's HTTP on 8181. On a host
+# that runs both, whichever starts first takes the port, and the Minion
+# readiness probe can reach Sentinel. Sentinel moves to its own port, in the
+# 83xx range of its Karaf SSH port 8301, as Minion owns 82xx with SSH 8201.
+#
+# One line only: the package file holds other Pax Web settings. Only an active
+# line is replaced. A commented one stays a comment, and the active line is
+# appended, so no earlier active line can win over it.
+- name: Set the Sentinel Karaf HTTP port  # noqa: risky-file-permissions
+  ansible.builtin.lineinfile:
+    path: "{{ opennms_sentinel_home }}/etc/org.ops4j.pax.web.cfg"
+    regexp: '^\s*org\.osgi\.service\.http\.port\s*='
+    line: "org.osgi.service.http.port = {{ opennms_sentinel_http_port }}"
+    # The package ships the file. In check mode before the install it may be
+    # absent. No mode on purpose: create leaves an existing file's alone.
+    create: true
+  notify:
+    - Restart sentinel
+  tags:
+    - opennms
+    - sentinel
+    - configuration

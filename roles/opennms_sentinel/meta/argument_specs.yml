@@ -77,6 +77,14 @@ argument_specs:
           - C(false) puts C(-XX:-UseBASE64Intrinsics) into C(EXTRA_JAVA_OPTS)
             in the C(java-agents) block of the Sentinel sysconfig file, the
             workaround for CVE-2026-114938. Set it to C(true) on a fixed JDK.
+      opennms_sentinel_http_port:
+        type: int
+        default: 8381
+        description:
+          - Port Karaf serves HTTP on, written to C(org.osgi.service.http.port)
+            in C(org.ops4j.pax.web.cfg). A change restarts Sentinel.
+          - The package default C(8181) is also the Minion port, so the role
+            moves Sentinel to C(8381), next to its Karaf SSH port C(8301).
       opennms_sentinel_jmx_exporter_port:
         type: int
         default: 0

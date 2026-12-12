@@ -163,6 +163,24 @@ Setting the port back to `0` removes the option and restarts the Sentinel once.
 The jar stays on disk, unloaded.
 On a host that also runs Core or another component, give each its own port.
 
+## Karaf HTTP port
+
+Sentinel serves Karaf's HTTP, its REST API and health checks included, on `opennms_sentinel_http_port`, default `8381`.
+The package default `8181` is also the Minion port, so on a host that runs both, whichever starts first would take it.
+Each component has its own range, as with the Karaf SSH ports:
+
+| Component | Karaf SSH | Karaf HTTP |
+|---|---|---|
+| Minion | 8201 | 8181 |
+| Sentinel | 8301 | 8381 |
+
+The role writes the port to `org.osgi.service.http.port` in `{{ opennms_sentinel_home }}/etc/org.ops4j.pax.web.cfg` and restarts the Sentinel when it changes.
+To keep the package port, set `opennms_sentinel_http_port: 8181` and run Sentinel on a host without Minion.
+
+On a host where Sentinel already holds `8181`, run `systemctl stop sentinel && systemctl restart minion` before the first run with this role version.
+A running Minion does not take `8181` when Sentinel frees it, and the playbook configures Minion before Sentinel, so the Minion readiness probe would fail the run.
+The Sentinel play then starts Sentinel again on `8381`.
+
 ## Heap
 
 The role writes the heap the [`opennms_jvm_heap`](../opennms_jvm_heap/README.md) role sized from host RAM into the sysconfig file, in a block of its own:
