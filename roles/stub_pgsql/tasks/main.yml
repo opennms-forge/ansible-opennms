@@ -127,12 +127,15 @@
     - initialize
     - credentials
 
+# postgresql_user compares the password with the stored SCRAM verifier and
+# changes it only when it differs, so a rerun reports no change.
 - name: Set postgres admin password
   become: true
   become_user: postgres
-  community.postgresql.postgresql_query:
+  community.postgresql.postgresql_user:
     login_db: postgres
-    query: "ALTER USER {{ postgres_user }} WITH PASSWORD '{{ postgres_password }}';"
+    name: "{{ postgres_user }}"
+    password: "{{ postgres_password }}"
   no_log: true
   tags:
     - opennms
