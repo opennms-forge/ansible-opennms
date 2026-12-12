@@ -107,6 +107,18 @@
           be established. Refusing to install it.
         quiet: true
 
+    # Only the first key's fingerprint is checked below, and the install copies
+    # the whole file. A second primary key would reach the keyring unchecked.
+    - name: Fail when the file holds more than one key for {{ repository_key_label }}
+      ansible.builtin.assert:
+        that:
+          - _repository_key_show.stdout_lines | select('match', '^pub:') | list | length == 1
+        fail_msg: >-
+          {{ repository_key_url }} holds
+          {{ _repository_key_show.stdout_lines | select('match', '^pub:') | list | length }} keys,
+          and the role installs one verified key only. Refusing to install it.
+        quiet: true
+
     - name: Fail when the accepted fingerprints are not a list for {{ repository_key_label }}
       ansible.builtin.assert:
         that:

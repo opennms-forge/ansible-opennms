@@ -21,6 +21,14 @@
     # The refusal names the variable the caller says it passed. Each caller must
     # name the one it reads the fingerprints from.
     _named_pair: '(?m)fingerprints: "\{\{ (\w+) \}\}"\n\s*\S*fingerprints_var: \1$'
+    # RPM imports the armored download and checks the one fingerprint matched.
+    _rpm_import: 'src: "\{\{ _repository_key_workdir.path \}\}/repo\.key"[\s\S]*fingerprint: "\{\{ _repository_key_fpr_found \}\}"'
+    _sha256_pin: 'repository_key_sha256: "\{\{ \w+_sha256 \}\}"'
+    _callers:
+      - roles/opennms_repositories/tasks/main.yml
+      - roles/stub_elasticsearch/tasks/main.yml
+      - roles/openjdk/tasks/main.yml
+      - roles/stub_pgsql/tasks/main.yml
     _pair_files:
       - roles/opennms_repositories/tasks/main.yml
       - roles/stub_elasticsearch/tasks/main.yml
@@ -50,6 +58,10 @@
             fpr=$(gpg --with-colons --list-keys repo-key-test | awk -F: '/^fpr:/{print $10; exit}')
             gpg --batch --passphrase '' --quick-add-key "$fpr" cv25519 encr never
             gpg --armor --export repo-key-test > "{{ _scratch.path }}/key.asc"
+            # A file that carries a second primary key next to the accepted one.
+            gpg --batch --passphrase '' --quick-gen-key repo-key-other ed25519 sign never
+            gpg --armor --export repo-key-test repo-key-other > "{{ _scratch.path }}/two-keys.asc"
+            echo 'not a key' > "{{ _scratch.path }}/not-a-key.asc"
             gpg --with-colons --list-keys repo-key-test | awk -F: '/^fpr:/{print $10}'
           args:
             executable: /bin/bash
@@ -71,6 +83,10 @@
             - { name: subkey only, fingerprints: ["{{ _subkey }}"], refused: true, msg: 'test_key_fingerprints' }
             - { name: not a list, fingerprints: "{{ _primary }}", refused: true, msg: 'test_key_fingerprints. must be a list' }
             - { name: sha256 mismatch, fingerprints: ["{{ _primary }}"], sha256: "{{ '0' * 64 }}", refused: true }
+            # Only the first key's fingerprint is checked, and the keyring would
+            # carry both.
+            - { name: a second primary key in the file, key: two-keys.asc, fingerprints: ["{{ _primary }}"], refused: true, msg: 'holds 2 keys' }
+            - { name: not a key, key: not-a-key.asc, fingerprints: ["{{ _primary }}"], refused: true }
           loop_control:
             loop_var: _case
             label: "{{ _case.name }}"
@@ -78,7 +94,7 @@
         - name: Every case was accepted or refused as expected
           ansible.builtin.assert:
             that:
-              - _results | length == 5
+              - _results | length == 7
               - _results | rejectattr('as_expected') | list | length == 0
             fail_msg: "Wrong outcome for: {{ _results | rejectattr('as_expected') | list | to_json }}"
             quiet: true
@@ -110,6 +126,22 @@
             fail_msg: "{{ item }} passes fingerprints from one variable and names another in the refusal"
             quiet: true
           loop: "{{ _pair_files }}"
+
+        - name: Every caller passes its sha256 pin
+          ansible.builtin.assert:
+            that:
+              - lookup('ansible.builtin.file', playbook_dir ~ '/../' ~ item) is search(_sha256_pin)
+            fail_msg: "{{ item }} does not pass a sha256 pin variable to repository_key"
+            quiet: true
+          loop: "{{ _callers }}"
+
+        # The controller has no rpm, so the EL path is pinned as text.
+        - name: RPM imports the armored key with the one fingerprint matched
+          ansible.builtin.assert:
+            that:
+              - lookup('ansible.builtin.file', playbook_dir ~ '/../roles/repository_key/tasks/main.yml') is search(_rpm_import)
+            fail_msg: the RPM import does not take repo.key and the matched fingerprint
+            quiet: true
 
         - name: The key check lives in one role
           ansible.builtin.assert:

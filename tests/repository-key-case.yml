@@ -17,7 +17,7 @@
         name: repository_key
       vars:
         repository_key_label: Test
-        repository_key_url: "file://{{ _scratch.path }}/key.asc"
+        repository_key_url: "file://{{ _scratch.path }}/{{ _case.key | default('key.asc') }}"
         repository_key_fingerprints: "{{ _case.fingerprints }}"
         repository_key_fingerprints_var: test_key_fingerprints
         repository_key_sha256: "{{ _case.sha256 | default(none) }}"

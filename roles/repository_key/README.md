@@ -11,7 +11,7 @@ It is not meant for direct use, and its interface may change without notice.
 2. Creates a private 0700 working directory, and removes it again whatever the outcome.
 3. Downloads the key with `force: true`, so every run checks what the URL serves today. With `repository_key_sha256` set, the download must match it.
 4. Dearmors the key and reads the primary key's fingerprint. A subkey's fingerprint is never accepted.
-5. Refuses the key when its fingerprint is not in `repository_key_fingerprints`, or when that value is not a list. The message names the caller's variable.
+5. Refuses the key when its fingerprint is not in `repository_key_fingerprints`, or when that value is not a list. The message names the caller's variable. Also refuses a file that holds more than one primary key, since only the first is checked and the install copies the whole file.
 6. Installs the keyring on Debian and Ubuntu, or copies the armored key and imports it with `rpm_key` on EL.
 
 Steps 3 to 5 also run under `--check`, because a check run that skipped them would report success having verified nothing.
