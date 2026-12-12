@@ -1,14 +1,35 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
-# One case of check-core-package-config.yml: runs the leftover-file check of
-# opennms_core on the paths `_case.paths` and appends the outcome to
-# `_results`. A block cannot loop, so the case lives in its own file.
+# One case of check-core-package-config.yml: builds a scratch OPENNMS_HOME with
+# the files in `_case.paths` and the decoys, runs the leftover-file check of
+# opennms_core on it, and appends the outcome to `_results`. A block cannot
+# loop, so the case lives in its own file.
+- name: Create a scratch OPENNMS_HOME
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: core-package-config
+  register: _home
+
 - name: Run the leftover-file check
   vars:
-    opennms_home: /opt/opennms
-    _opennms_unmerged_config_paths: "{{ _case.paths }}"
+    opennms_home: "{{ _home.path }}"
+    _expected: "{{ _case.paths | map('regex_replace', '^', _home.path ~ '/') | list }}"
   block:
+    - name: Create the directories of the case
+      ansible.builtin.file:
+        path: "{{ _home.path }}/{{ item | dirname }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ _case.paths + _decoys }}"
+
+    - name: Create the files of the case
+      ansible.builtin.copy:
+        content: ""
+        dest: "{{ _home.path }}/{{ item }}"
+        mode: "0644"
+      loop: "{{ _case.paths + _decoys }}"
+
     - name: Run the leftover-file check on {{ _case.paths }}
       ansible.builtin.include_tasks: ../roles/opennms_core/tasks/assert-package-config.yml
 
@@ -18,10 +39,17 @@
   rescue:
     - name: Record that the host was refused
       vars:
-        # Each path must stand on a line of its own, so the list reads as one.
+        # Each path must stand on a line of its own, so the list reads as one,
+        # and no decoy may be named.
         _lines: "{{ (ansible_failed_result.msg | default('the include itself failed')).split('\n') }}"
       ansible.builtin.set_fact:
         _results: >-
           {{ _results + [{'paths': _case.paths, 'expected': _case.refused, 'refused': true, 'msg': _lines,
-                          'matched': (_lines | select('in', _case.paths) | list | length == _case.paths | length)
+                          'matched': (_lines | select('in', _expected) | list | sort == _expected | sort)
+                                     and _lines | select('search', '\.(dpkg-old|dpkg-bak)$|opennms\.properties$') | list | length == 0
                                      and _lines | select('search', 'install -dis') | list | length > 0}] }}
+  always:
+    - name: Remove the scratch OPENNMS_HOME
+      ansible.builtin.file:
+        path: "{{ _home.path }}"
+        state: absent

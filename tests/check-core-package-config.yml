@@ -1,9 +1,8 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
-# Runs the leftover-file check of opennms_core on fake lists of the files a
-# package upgrade left next to Core's configuration, and checks where the role
-# runs it.
+# Runs the leftover-file check of opennms_core on a scratch OPENNMS_HOME that
+# holds the files a package upgrade leaves, and checks where the role runs it.
 #
 # Why this exists: when an upgrade brings a configuration file the host has
 # changed, dpkg writes the package's version beside it as .dpkg-dist (rpm as
@@ -17,13 +16,22 @@
   connection: local
   gather_facts: false
   vars:
+    # Paths below OPENNMS_HOME. Every case also holds files the check must
+    # ignore: a plain file and suffixes bin/opennms does not refuse.
     _cases:
       - { paths: [], refused: false }
-      - { paths: [/opt/opennms/etc/service-configuration.xml.dpkg-dist], refused: true }
+      - { paths: [etc/service-configuration.xml.dpkg-dist], refused: true }
       # Leftovers in subdirectories of etc count too.
-      - paths: [/opt/opennms/etc/datacollection/dell.xml.dpkg-dist, /opt/opennms/etc/service-configuration.xml.dpkg-dist]
+      - paths: [etc/datacollection/dell.xml.dpkg-dist, etc/service-configuration.xml.dpkg-dist]
         refused: true
-      - { paths: [/opt/opennms/etc/opennms.properties.rpmnew], refused: true }
+      - { paths: [etc/opennms.properties.rpmnew], refused: true }
+      - { paths: [etc/users.xml.rpmsave], refused: true }
+      # bin/opennms checks the WEB-INF of every webapp as well.
+      - { paths: [jetty-webapps/opennms/WEB-INF/web.xml.rpmnew], refused: true }
+    _decoys: [etc/opennms.properties, etc/users.xml.dpkg-old, etc/users.xml.dpkg-bak]
+    # A dynamic include does not pass its tag on, so every task in the file
+    # needs `always` of its own.
+    _guard: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../roles/opennms_core/tasks/assert-package-config.yml') }}"
     _results: []
     # The check sits right before the database setup, which runs install -dis,
     # and after the role has written java.conf and opennms.conf for the new
@@ -36,11 +44,22 @@
          + _results | selectattr('refused', 'equalto', true) | rejectattr('expected', 'equalto', true) | list
          + _results | rejectattr('matched') | list }}
   tasks:
+    - name: Load the role's computed values
+      ansible.builtin.include_vars: ../roles/opennms_core/vars/main.yml
+
     - name: The role checks for leftovers right before the database setup
       ansible.builtin.assert:
         that:
           - lookup('ansible.builtin.file', playbook_dir ~ '/../roles/opennms_core/tasks/main.yml') is search(_order)
         fail_msg: opennms_core does not include assert-package-config.yml with the tag always right before the database setup and after java.conf and opennms.conf
+        quiet: true
+
+    - name: Every task of the check runs under every tag filter
+      ansible.builtin.assert:
+        that:
+          - _guard | regex_findall('(?m)^- name:') | length == 2
+          - _guard | regex_findall('(?m)^  tags:\n    - always$') | length == 2
+        fail_msg: a task in assert-package-config.yml lacks the tag always
         quiet: true
 
     - name: Run the leftover-file check for every case

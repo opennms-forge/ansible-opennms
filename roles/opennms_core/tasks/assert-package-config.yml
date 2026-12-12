@@ -2,15 +2,36 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
 # Stops the run when a package upgrade left a configuration file it did not
-# merge, given as `_opennms_unmerged_config_paths`. OpenNMS refuses to start
-# while such a file exists, and only the operator can decide how to merge it,
-# so the role names the files and leaves them alone.
+# merge. OpenNMS refuses to start while such a file exists, and only the
+# operator can decide how to merge it, so the role names the files and leaves
+# them alone.
+#
+# Each task carries `always`: the include's own tag does not reach the tasks of
+# a dynamic include, and a tag filter must not skip the refusal.
+
+# The places and suffixes bin/opennms checks before it starts: etc and the
+# WEB-INF of every webapp, following symlinks.
+- name: Find configuration files a package upgrade left unmerged
+  ansible.builtin.find:
+    paths:
+      - "{{ opennms_home }}/etc"
+      - "{{ opennms_home }}/jetty-webapps"
+    recurse: true
+    follow: true
+    patterns: "{{ _opennms_unmerged_config_patterns }}"
+  register: _opennms_unmerged_config
+  tags:
+    - always
+
 - name: Refuse to start Core beside configuration files the upgrade left unmerged
   ansible.builtin.fail:
     msg: |-
       Core's package upgrade left configuration files it did not merge:
-      {% for path in _opennms_unmerged_config_paths | sort %}
+      {% for path in _opennms_unmerged_config.files | map(attribute='path') | sort %}
       {{ path }}
       {% endfor %}
-      OpenNMS refuses to start while they exist. For each file, merge the package's version into your file or replace your file with it, then delete the leftover. Run `sudo -u opennms {{ opennms_home }}/bin/install -dis`, start opennms, and run the playbook again.
-  when: _opennms_unmerged_config_paths | length > 0
+      OpenNMS refuses to start while they exist. A .dpkg-dist or .rpmnew file is the package's new version of the file beside it: merge it into your file or replace your file with it, then delete it. A .rpmsave file is your old version, and the package's version is already in place: carry your changes over, then delete it.
+      Then run `sudo -u opennms {{ opennms_home }}/bin/install -dis` before you start opennms. This role does not run it on a host that was configured before, so skipping it starts Core on the old database schema. Start opennms and run the playbook again.
+  when: _opennms_unmerged_config.files | length > 0
+  tags:
+    - always

@@ -280,19 +280,8 @@
 # Checked right before install -dis and the service start, so the role stops
 # with the list of files rather than failing at the start. It comes after
 # java.conf and opennms.conf, because the steps it names run the installer.
-- name: Find configuration files a package upgrade left unmerged
-  ansible.builtin.find:
-    paths: "{{ opennms_home }}/etc"
-    recurse: true
-    patterns: "{{ _opennms_unmerged_config_patterns }}"
-  register: _opennms_unmerged_config
-  tags:
-    - always
-
 - name: Refuse to start Core beside unmerged configuration files
   ansible.builtin.include_tasks: assert-package-config.yml
-  vars:
-    _opennms_unmerged_config_paths: "{{ _opennms_unmerged_config.files | map(attribute='path') | list }}"
   tags:
     - always
 
