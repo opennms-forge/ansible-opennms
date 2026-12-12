@@ -166,7 +166,7 @@ ansible-playbook -i <inventory> indigo423.opennms.init_secrets -e force_reinit=t
 
 This destroys the existing `vault.yml`. After it completes, you must also reset the PostgreSQL admin password before re-running the deployment, because the database still holds the now-lost password:
 
-- For `stub_pgsql` on a host you control: `sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD '<new postgres_password from vault>';"`. Read the new value via `ansible-vault view --vault-password-file ~/.config/ansible-opennms/vault-pass <vault.yml path>`.
+- For `stub_pgsql` on a host you control: `sudo -u postgres psql -c '\password postgres'` and enter the new value at the prompt. The prompt takes any character, a quote included. Read the new value via `ansible-vault view --vault-password-file ~/.config/ansible-opennms/vault-pass <vault.yml path>`.
 - For external PostgreSQL: ask your DBA to reset the admin password to match the new vault value, or accept a database wipe.
 
 ## 🎯 Scope
