@@ -1,0 +1,11 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Fixture for check-ci-gates: `make present` runs, and no step runs
+# `make commented` or `make extra`.
+jobs:
+  gates:
+    steps:
+      - run: make present
+      # - run: make commented
+      - run: make extra-check
