@@ -88,6 +88,8 @@ jobs:
         run: make check-es-upgrade-path
       - name: Check the PostgreSQL cluster version
         run: make check-pgsql-cluster-version
+      - name: Check the Core package-config guard
+        run: make check-core-package-config
 
   workflows:
     # Lints the workflows themselves: unpinned actions, script injection, bad
