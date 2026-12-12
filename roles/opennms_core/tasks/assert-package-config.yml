@@ -9,6 +9,8 @@
   ansible.builtin.fail:
     msg: |-
       Core's package upgrade left configuration files it did not merge:
-      {{ _opennms_unmerged_config_paths | sort | join('\n') }}
+      {% for path in _opennms_unmerged_config_paths | sort %}
+      {{ path }}
+      {% endfor %}
       OpenNMS refuses to start while they exist. For each file, merge the package's version into your file or replace your file with it, then delete the leftover. Run `sudo -u opennms {{ opennms_home }}/bin/install -dis`, start opennms, and run the playbook again.
   when: _opennms_unmerged_config_paths | length > 0

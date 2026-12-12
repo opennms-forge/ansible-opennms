@@ -102,9 +102,9 @@ _opennms_core_jmx_exporter_config_file: "{{ opennms_home }}/agent/jmx-prometheus
 _opennms_core_jmx_exporter_option: "-javaagent:{{ _opennms_core_jmx_exporter_jar }}={{ opennms_core_jmx_exporter_port }}:{{ _opennms_core_jmx_exporter_config_file }}"
 
 # What a package upgrade leaves beside a configuration file the host changed:
-# dpkg writes the package's version as .dpkg-dist, rpm as .rpmnew.
+# dpkg writes the package's version as .dpkg-dist, rpm as .rpmnew or keeps the
+# host's as .rpmsave. The same three suffixes bin/opennms refuses to start on.
 _opennms_unmerged_config_patterns:
   - "*.dpkg-dist"
-  - "*.dpkg-new"
   - "*.rpmnew"
   - "*.rpmsave"

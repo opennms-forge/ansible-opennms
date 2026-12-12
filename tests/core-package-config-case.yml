@@ -18,9 +18,10 @@
   rescue:
     - name: Record that the host was refused
       vars:
-        _msg: "{{ (ansible_failed_result.msg | default('the include itself failed')) | replace('\n', ' ') }}"
+        # Each path must stand on a line of its own, so the list reads as one.
+        _lines: "{{ (ansible_failed_result.msg | default('the include itself failed')).split('\n') }}"
       ansible.builtin.set_fact:
         _results: >-
-          {{ _results + [{'paths': _case.paths, 'expected': _case.refused, 'refused': true, 'msg': _msg,
-                          'matched': (_case.paths | select('in', _msg) | list | length == _case.paths | length)
-                                     and _msg is search('install -dis')}] }}
+          {{ _results + [{'paths': _case.paths, 'expected': _case.refused, 'refused': true, 'msg': _lines,
+                          'matched': (_lines | select('in', _case.paths) | list | length == _case.paths | length)
+                                     and _lines | select('search', 'install -dis') | list | length > 0}] }}

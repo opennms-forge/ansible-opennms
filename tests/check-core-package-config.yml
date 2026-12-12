@@ -25,20 +25,22 @@
         refused: true
       - { paths: [/opt/opennms/etc/opennms.properties.rpmnew], refused: true }
     _results: []
-    # The check sits after the package install and before the database setup,
-    # which runs install -dis, and it runs under every tag filter.
+    # The check sits right before the database setup, which runs install -dis,
+    # and after the role has written java.conf and opennms.conf for the new
+    # packages: the steps the message names need both. It runs under every tag
+    # filter.
     _order: >-
-      Include tasks to install packages(.|\n)*ansible\.builtin\.include_tasks: assert-package-config\.yml\n(  .*\n)*?  tags:\n    - always\n(.|\n)*Include tasks to setup the database
+      Configure Java runtime environment(.|\n)*Render OpenNMS environment configuration(.|\n)*ansible\.builtin\.include_tasks: assert-package-config\.yml\n(  .*\n)*?  tags:\n    - always\n\n- name: Include tasks to setup the database
     _wrong: >-
       {{ _results | rejectattr('refused', 'equalto', true) | selectattr('expected', 'equalto', true) | list
          + _results | selectattr('refused', 'equalto', true) | rejectattr('expected', 'equalto', true) | list
          + _results | rejectattr('matched') | list }}
   tasks:
-    - name: The role checks for leftovers between the package install and the database setup
+    - name: The role checks for leftovers right before the database setup
       ansible.builtin.assert:
         that:
           - lookup('ansible.builtin.file', playbook_dir ~ '/../roles/opennms_core/tasks/main.yml') is search(_order)
-        fail_msg: opennms_core does not include assert-package-config.yml with the tag always between the package install and the database setup
+        fail_msg: opennms_core does not include assert-package-config.yml with the tag always right before the database setup and after java.conf and opennms.conf
         quiet: true
 
     - name: Run the leftover-file check for every case
