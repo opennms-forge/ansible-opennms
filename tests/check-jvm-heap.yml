@@ -60,11 +60,28 @@
       tags:
         - always
 
+    # A case runs only on the host it names, so a host missing from
+    # tests/jvm-heap/hosts.yml would drop its cases without a failure.
+    - name: Every case names a host of the test inventory
+      ansible.builtin.assert:
+        that:
+          - _unknown | length == 0
+        fail_msg: "Cases name hosts that are not in tests/jvm-heap/hosts.yml: {{ _unknown | join(', ') }}"
+        quiet: true
+      vars:
+        _unknown: "{{ _cases | map(attribute='host') | unique | difference(groups['all']) | sort }}"
+      run_once: true
+      tags:
+        - always
+
     - name: Every case sets the expected heap or stops with the expected message
       ansible.builtin.assert:
         that:
+          - _results | length == _cases | selectattr('host', 'equalto', inventory_hostname) | list | length
           - _results | rejectattr('ok') | list | length == 0
-        fail_msg: "{{ _results | rejectattr('ok') | list | to_json }}"
+        fail_msg: >-
+          {{ _results | length }} of {{ _cases | selectattr('host', 'equalto', inventory_hostname) | list | length }} cases ran.
+          Wrong: {{ _results | rejectattr('ok') | list | to_json }}
         quiet: true
       tags:
         - always
