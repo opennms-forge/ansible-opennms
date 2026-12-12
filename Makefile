@@ -1,6 +1,6 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
-.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version verify
+.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-ci-gates verify
 
 help:
 	@echo "Targets:"
@@ -18,7 +18,8 @@ help:
 	@echo "  check-jvm-heap       Run the JVM heap rule on fake RAM facts"
 	@echo "  check-es-upgrade-path  Run the Elasticsearch upgrade-path check on fake installed versions"
 	@echo "  check-pgsql-cluster-version  Run the PostgreSQL cluster-version check on fake cluster lists"
-	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap + check-es-upgrade-path + check-pgsql-cluster-version"
+	@echo "  check-ci-gates       Fail when a check verify runs has no step in CI"
+	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap + check-es-upgrade-path + check-pgsql-cluster-version + check-ci-gates"
 
 deps:
 	ansible-galaxy collection install -r requirements.yml
@@ -129,4 +130,11 @@ check-es-upgrade-path:
 check-pgsql-cluster-version:
 	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-pgsql-cluster-version.yml
 
-verify: lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version
+# Every check verify runs. CI runs each one as its own step.
+VERIFY_TARGETS := lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-ci-gates
+
+# Fails when a check in VERIFY_TARGETS has no step in the CI workflow.
+check-ci-gates:
+	sh tests/check-ci-gates.sh $(VERIFY_TARGETS)
+
+verify: $(VERIFY_TARGETS)
