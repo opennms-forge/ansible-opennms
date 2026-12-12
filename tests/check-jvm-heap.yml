@@ -45,11 +45,13 @@
       - { host: core-01, component: core, ram: 16384, percent: 101, refused: "is 101, outside 0 to 100" }
       - { host: core-01, component: core, ram: 16384, percent: 100, heap: 14336 }
       - { host: core-01, component: kafka, ram: 16384, percent: 70, refused: "opennms_jvm_heap_component" }
+    # The cases of the host the play runs on.
+    _host_cases: "{{ _cases | selectattr('host', 'equalto', inventory_hostname) | list }}"
     _results: []
   tasks:
     - name: Run the rule for every case of this host
       ansible.builtin.include_tasks: jvm-heap-case.yml
-      loop: "{{ _cases | selectattr('host', 'equalto', inventory_hostname) | list }}"
+      loop: "{{ _host_cases }}"
       loop_control:
         loop_var: _case
         label: "{{ _case }}"
@@ -66,7 +68,7 @@
       ansible.builtin.assert:
         that:
           - _unknown | length == 0
-        fail_msg: "Cases name hosts that are not in tests/jvm-heap/hosts.yml: {{ _unknown | join(', ') }}"
+        fail_msg: "Cases name hosts that are not in the inventory: {{ _unknown | join(', ') }}"
         quiet: true
       vars:
         _unknown: "{{ _cases | map(attribute='host') | unique | difference(groups['all']) | sort }}"
@@ -74,13 +76,13 @@
       tags:
         - always
 
-    - name: Every case sets the expected heap or stops with the expected message
+    - name: Every case of the host ran and set the expected heap or stopped with the expected message
       ansible.builtin.assert:
         that:
-          - _results | length == _cases | selectattr('host', 'equalto', inventory_hostname) | list | length
+          - _results | length == _host_cases | length
           - _results | rejectattr('ok') | list | length == 0
         fail_msg: >-
-          {{ _results | length }} of {{ _cases | selectattr('host', 'equalto', inventory_hostname) | list | length }} cases ran.
+          {{ _results | length }} of {{ _host_cases | length }} cases ran.
           Wrong: {{ _results | rejectattr('ok') | list | to_json }}
         quiet: true
       tags:
