@@ -63,3 +63,34 @@
           - _wrong | length == 0
         fail_msg: "Wrong outcome for: {{ _wrong | to_json }}"
         quiet: true
+
+# Checks that stub_pgsql brings no OpenNMS package source to a database host.
+# It needs only the PostgreSQL source. Core, Minion and Sentinel add the
+# OpenNMS one on a host they run on.
+- name: Verify stub_pgsql adds no OpenNMS package source
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    _role: "{{ playbook_dir }}/../roles/stub_pgsql"
+    _files: "{{ query('ansible.builtin.fileglob', _role ~ '/tasks/*.yml', _role ~ '/meta/*.yml') }}"
+    # A role reference: `name:` or `role:` of an include or import, or an item
+    # of a dependencies list. A comment that names the role is no reference.
+    _reference: '^\s*(-\s+)?((name|role):\s*)?[''"]?[\w.]*opennms_repositories[''"]?\s*$'
+    _main: "{{ lookup('ansible.builtin.file', _role ~ '/tasks/main.yml') }}"
+  tasks:
+    - name: No task or dependency of stub_pgsql reaches opennms_repositories
+      ansible.builtin.assert:
+        that:
+          - _files | length > 0
+          - query('ansible.builtin.file', *_files) | select('search', _reference, multiline=true) | list | length == 0
+        fail_msg: stub_pgsql reaches opennms_repositories again
+        quiet: true
+
+    # The key conversion runs gpg, which minimal images do not ship.
+    - name: The role installs gnupg before it first runs gpg
+      ansible.builtin.assert:
+        that:
+          - _main is search('include_tasks:\s*"prerequisites-[\s\S]*gpg --batch')
+        fail_msg: stub_pgsql runs gpg before it includes prerequisites-<os_family>.yml
+        quiet: true
