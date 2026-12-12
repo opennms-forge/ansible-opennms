@@ -41,8 +41,8 @@ opennms_yum_repo_url: https://yum.opennms.org
 opennms_repo_filename: opennms
 
 # Fallback OpenNMS release, used only when no caller defines `opennms_version`:
-# `stub_pgsql` on a database host that runs no component role, `opennms_icmp`
-# installed standalone from Galaxy, and direct consumers of this role.
+# `opennms_icmp` installed standalone from Galaxy, and direct consumers of this
+# role.
 #
 # A full version rather than a bare major, and under a name of its own rather
 # than `opennms_version`. Both are load-bearing.

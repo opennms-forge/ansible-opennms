@@ -127,6 +127,8 @@ check-es-upgrade-path:
 # Runs the cluster-version check of stub_pgsql on fake lists of the clusters
 # a host holds: a fresh host, the pg_version cluster, both sides of an upgrade,
 # and older or newer clusters only. The render harness cannot show a refusal.
+# It also checks that the role reaches no OpenNMS package source and installs
+# gnupg before it first runs gpg.
 check-pgsql-cluster-version:
 	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-pgsql-cluster-version.yml
 
