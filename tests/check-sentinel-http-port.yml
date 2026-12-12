@@ -21,6 +21,7 @@
     _file: "{{ _work.path }}/etc/org.ops4j.pax.web.cfg"
     _stock: |
       org.osgi.service.http.port = 8181
+      org.osgi.service.http.port.secure = 8443
       org.ops4j.pax.web.session.timeout = 30
     _commented: |
       #org.osgi.service.http.port = 8181
@@ -32,10 +33,12 @@
     _lines: "{{ lookup('ansible.builtin.file', _file).splitlines() }}"
     _ports: "{{ _lines | select('match', '^\\s*org\\.osgi\\.service\\.http\\.port\\s*=') | list }}"
     _expected: "org.osgi.service.http.port = {{ opennms_sentinel_http_port }}"
+    _restarts: 0
   handlers:
+    # Counts the restarts the task asks for, in place of restarting a service.
     - name: Restart sentinel
-      ansible.builtin.debug:
-        msg: restart skipped in the check
+      ansible.builtin.set_fact:
+        _restarts: "{{ _restarts | int + 1 }}"
   tasks:
     - name: Sentinel and Minion do not share the Karaf HTTP port by default
       ansible.builtin.assert:
@@ -81,11 +84,16 @@
           vars:
             opennms_sentinel_home: "{{ _work.path }}"
 
-        - name: The port line is replaced, not duplicated, and the other setting stays
+        - name: Run the restart the change asked for
+          ansible.builtin.meta: flush_handlers
+
+        - name: The port line is replaced, not duplicated, the other settings stay, and Sentinel restarts once
           ansible.builtin.assert:
             that:
               - _ports == [_expected]
+              - "'org.osgi.service.http.port.secure = 8443' in _lines"
               - "'org.ops4j.pax.web.session.timeout = 30' in _lines"
+              - _restarts | int == 1
             quiet: true
 
         - name: Note the file after the first run
@@ -98,17 +106,21 @@
           vars:
             opennms_sentinel_home: "{{ _work.path }}"
 
+        - name: Run any restart the second run asked for
+          ansible.builtin.meta: flush_handlers
+
         - name: Note the file after the second run
           ansible.builtin.stat:
             path: "{{ _file }}"
           register: _second
 
-        - name: A second run changes nothing and keeps the mode
+        - name: A second run changes nothing, keeps the mode and asks for no restart
           ansible.builtin.assert:
             that:
               - _second.stat.checksum == _first.stat.checksum
               - _second.stat.mtime == _first.stat.mtime
               - _second.stat.mode == "0640"
+              - _restarts | int == 1
             quiet: true
 
         - name: Write a file whose port line is commented out

@@ -177,9 +177,9 @@ Each component has its own range, as with the Karaf SSH ports:
 The role writes the port to `org.osgi.service.http.port` in `{{ opennms_sentinel_home }}/etc/org.ops4j.pax.web.cfg` and restarts the Sentinel when it changes.
 To keep the package port, set `opennms_sentinel_http_port: 8181` and run Sentinel on a host without Minion.
 
-On a host where Sentinel already holds `8181`, stop Sentinel before the first run with this role version.
-The playbook configures Minion before Sentinel, so the Minion readiness probe would still reach Sentinel and fail the run.
-The Sentinel play then starts it again on `8381`.
+On a host where Sentinel already holds `8181`, run `systemctl stop sentinel && systemctl restart minion` before the first run with this role version.
+A running Minion does not take `8181` when Sentinel frees it, and the playbook configures Minion before Sentinel, so the Minion readiness probe would fail the run.
+The Sentinel play then starts Sentinel again on `8381`.
 
 ## Heap
 
