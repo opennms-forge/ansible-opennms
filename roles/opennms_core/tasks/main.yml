@@ -275,6 +275,16 @@
     - tls
     - webapp
 
+# An upgrade that brings a configuration file the host has changed writes the
+# package's version beside it, and OpenNMS refuses to start while one exists.
+# Checked right before install -dis and the service start, so the role stops
+# with the list of files rather than failing at the start. It comes after
+# java.conf and opennms.conf, because the steps it names run the installer.
+- name: Refuse to start Core beside unmerged configuration files
+  ansible.builtin.include_tasks: assert-package-config.yml
+  tags:
+    - always
+
 - name: Include tasks to setup the database
   ansible.builtin.include_tasks: 10-database-setup.yml
   tags:

@@ -30,9 +30,13 @@ The `-1` tier is not a lock. An explicit `apt-get install <package>=<version>` i
 To upgrade deliberately, change `opennms_version` and re-run the role. The pin is rewritten before the packages are installed, so the new version is permitted in the same run; there is no separate unpin step.
 
 **A re-run does not complete an upgrade to a new Horizon major on its own.**
-Measured on Debian 13, from 36.0.6 to 37.0.0: the run upgrades the Core packages and installs JDK 25, then fails at the service start, and Minion and Sentinel on the same host are not reached.
-The package upgrade leaves `.dpkg-dist` files in `/opt/opennms/etc`, here `service-configuration.xml.dpkg-dist` and `datacollection/dell.xml.dpkg-dist`, and the start script refuses to run while one exists.
-The role also skips `install -dis` once `/opt/opennms/etc/configured` exists, so the schema is not migrated.
+Measured on Debian 13, from 36.0.6 to 37.0.0: the run upgrades the Core packages and installs JDK 25, and the package upgrade leaves `.dpkg-dist` files in `/opt/opennms/etc`, here `service-configuration.xml.dpkg-dist` and `datacollection/dell.xml.dpkg-dist`.
+OpenNMS refuses to start while such a file exists, and only you can decide how to merge it.
+The role therefore stops before `install -dis` and the service start, once it has written `java.conf` and `opennms.conf` for the new release, and lists every `.dpkg-dist`, `.rpmnew` and `.rpmsave` file under `/opt/opennms/etc` and `/opt/opennms/jetty-webapps`.
+Those are the places and suffixes `bin/opennms` checks before it starts.
+A host that keeps such a file on purpose stops at this check too, on every run, until the file is gone.
+Core stays down, and Minion and Sentinel on the same host are not reached.
+The role also skips `install -dis` once `/opt/opennms/etc/configured` exists, so the schema is not migrated until you run it.
 Minion and Sentinel on other hosts are not held back by the Core failure. The same playbook run upgrades them, which was not measured. Use `--limit` to upgrade Core first.
 A re-run on EL 10 was not measured.
 
