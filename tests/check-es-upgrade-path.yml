@@ -24,7 +24,26 @@
       - { name: not installed, installed: "", refused: false, bridge: false }
       - { name: 7.x, installed: 7.17.29, refused: true, msg: '7\.x indices.*upgrade guide' }
       - { name: 8.18 single node, installed: 8.18.2, refused: false, bridge: true }
-      - { name: 8.18 in a cluster, installed: 8.18.2, members: [es-01, es-02], refused: true, msg: 'cluster.*README' }
+      # `step`: this host installs 8.19 itself. `bridge`: the cluster takes the
+      # 8.19 step, so this host joins the wait even when it is on 8.19 already.
+      # `leaves_8`: a member moves from 8 to 9 in this run, so the role waits for
+      # the cluster after the restart; it defaults to `bridge`.
+      - { name: three members on 8.18 all in play, installed: 8.18.2, members: "{{ _three }}", member_versions: [8.18.2, 8.18.2, 8.18.2], refused: false, bridge: true, step: true }
+      - { name: three members one on 8.19, installed: 8.19.26, members: "{{ _three }}", member_versions: [8.19.26, 8.18.2, 8.18.2], refused: false, bridge: true, step: false, leaves_8: true }
+      - { name: three members all on 8.19, installed: 8.19.26, members: "{{ _three }}", member_versions: [8.19.26, 8.19.26, 8.19.26], refused: false, bridge: false, leaves_8: true }
+      - { name: three members on 8.18 limited to one for an 8.19 target, installed: 8.18.2, version: 8.19.26, members: "{{ _three }}", member_versions: [8.18.2, '', ''], in_play: [es-01], refused: false, bridge: false, repo_url: 'https://artifacts.elastic.co/packages/8.x/apt' }
+      - { name: two members with security on, installed: 8.18.2, members: [es-01, es-02], member_versions: [8.18.2, 8.18.2], security: 'true', refused: true, msg: 'security.*README' }
+      - { name: three members with security on and a 7.x member headed for 8.19, installed: 8.18.2, version: 8.19.26, members: "{{ _three }}", member_versions: [8.18.2, 7.17.29, 8.18.2], security: 'true', refused: false, bridge: false, repo_url: 'https://artifacts.elastic.co/packages/8.x/apt' }
+      # Five, so the missing members are unlikely to come out sorted by chance.
+      - { name: five members limited to one, installed: 8.18.2, members: [es-01, es-02, es-03, es-04, es-05], member_versions: [8.18.2, 8.18.2, 8.18.2, 8.18.2, 8.18.2], in_play: [es-01], refused: true, msg: 'reach es-02, es-03, es-04, es-05\.' }
+      # Members outside the play have no package facts, so their versions read empty.
+      - { name: three members limited to one on 8.19, installed: 8.19.26, members: "{{ _three }}", member_versions: [8.19.26, '', ''], in_play: [es-01], refused: true, msg: 'reach es-02, es-03\.' }
+      - { name: three members on 9.6.0 limited to one, installed: 9.6.0, members: "{{ _three }}", member_versions: [9.6.0, '', ''], in_play: [es-01], refused: false, bridge: false }
+      - { name: three members on 9.6.0, installed: 9.6.0, members: "{{ _three }}", member_versions: [9.6.0, 9.6.0, 9.6.0], refused: false, bridge: false }
+      - { name: three members one on 7.x, installed: 8.18.2, members: "{{ _three }}", member_versions: [8.18.2, 7.17.29, 8.18.2], refused: true, msg: 'es-02.*7\.x indices' }
+      - { name: three members with security on, installed: 8.18.2, members: "{{ _three }}", member_versions: [8.18.2, 8.18.2, 8.18.2], security: 'true', refused: true, msg: 'security.*README' }
+      - { name: three members with security unset, installed: 8.18.2, members: "{{ _three }}", member_versions: [8.18.2, 8.18.2, 8.18.2], security: null, refused: true, msg: 'security.*README' }
+      - { name: single node with security on, installed: 8.18.2, security: 'true', refused: false, bridge: true, step: true }
       - name: 8.18 from a mirror
         installed: 8.18.2
         base: https://mirror.example/elastic
@@ -55,9 +74,10 @@
       - { name: removed es_repo_url set, installed: "", old_repo: https://mirror.example/es/9.x/apt, refused: true, msg: 'es_repo_url and es_yum_repo_url.*es_repo_base_url' }
       - { name: removed es_yum_repo_url set, installed: "", old_yum_repo: https://mirror.example/es/9.x/yum, refused: true, msg: 'es_repo_url and es_yum_repo_url.*es_repo_base_url' }
       - { name: 8.18 on EL, installed: 8.18.2, family: RedHat, refused: false, bridge: true }
-      - { name: 8.19 already, installed: 8.19.26, refused: false, bridge: false }
+      - { name: 8.19 already, installed: 8.19.26, refused: false, bridge: false, leaves_8: true }
       - { name: 9.x already, installed: 9.6.0, refused: false, bridge: false }
       - { name: target 8.19, installed: 8.18.2, version: 8.19.26, refused: false, bridge: false, repo_url: 'https://artifacts.elastic.co/packages/8.x/apt' }
+    _three: [es-01, es-02, es-03]
     _results: []
     # The include as tasks/main.yml must carry it: tagged `always`, so no tag
     # filter gets past the check.
@@ -150,3 +170,108 @@
       loop: "{{ _url_cases }}"
       loop_control:
         label: "{{ item.url }}"
+
+# The cluster decision reads every member's package facts from hostvars. The
+# cases above fake the result; this play checks the reading itself, the
+# condition the cluster waits on, and that the role takes the step on every
+# member, installs 8.19 only where it is missing, and waits for the cluster
+# after the restart on the target.
+- name: Verify how the cluster step reads the members, waits and is wired
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    _members: [es-01, es-02, es-03]
+    _role: "{{ playbook_dir }}/../roles/stub_elasticsearch"
+    _main: "{{ lookup('ansible.builtin.file', _role ~ '/tasks/main.yml') | from_yaml }}"
+    _bridge: "{{ lookup('ansible.builtin.file', _role ~ '/tasks/bridge.yml') | from_yaml }}"
+    _handlers: "{{ lookup('ansible.builtin.file', _role ~ '/handlers/main.yml') | from_yaml }}"
+    _wait_on_target: '_es_wait_version: "\{\{ es_version \}\}"\n  listen: Restart elasticsearch'
+    # es-02 has no Elasticsearch, so the wait counts two members.
+    _ready_cases:
+      - { name: both on 8.19, wait: '8.19', answer: { status: 200, json: { nodes: { a: { version: 8.19.26 }, b: { version: 8.19.26 } } } }, ready: true }
+      - { name: one still on 8.18, wait: '8.19', answer: { status: 200, json: { nodes: { a: { version: 8.19.26 }, b: { version: 8.18.2 } } } }, ready: false }
+      - { name: one not back yet, wait: '8.19', answer: { status: 200, json: { nodes: { a: { version: 8.19.26 } } } }, ready: false }
+      - { name: no master yet, wait: '8.19', answer: { status: 503 }, ready: false }
+      - { name: both on the target, wait: 9.6.0, answer: { status: 200, json: { nodes: { a: { version: 9.6.0 }, b: { version: 9.6.0 } } } }, ready: true }
+      - { name: one still on 8.19 for the target, wait: 9.6.0, answer: { status: 200, json: { nodes: { a: { version: 9.6.0 }, b: { version: 8.19.26 } } } }, ready: false }
+  tasks:
+    - name: Add the members
+      ansible.builtin.add_host:
+        name: "{{ item }}"
+      loop: "{{ _members }}"
+
+    - name: Give the members their package facts
+      ansible.builtin.set_fact:
+        ansible_facts:
+          packages: "{{ item.packages }}"
+      delegate_to: "{{ item.name }}"
+      delegate_facts: true
+      loop:
+        - { name: es-01, packages: { elasticsearch: [{ version: 8.18.2 }] } }
+        - { name: es-02, packages: {} }
+        - { name: es-03, packages: { elasticsearch: [{ version: 9.6.0 }] } }
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Load the role's computed values
+      ansible.builtin.include_vars: ../roles/stub_elasticsearch/vars/main.yml
+
+    # include_vars outranks task vars, so the members are set as a fact.
+    - name: Name the cluster members
+      ansible.builtin.set_fact:
+        _es_members: "{{ _members }}"
+
+    - name: Every member's version is read, empty without the package
+      vars:
+        es_version: 9.6.0
+      ansible.builtin.assert:
+        that:
+          - _es_member_versions == ['8.18.2', '', '9.6.0']
+          - _es_cluster_needs_bridge | bool
+        fail_msg: "read {{ _es_member_versions }}"
+        quiet: true
+
+    - name: The cluster is ready once every member with Elasticsearch reports the version
+      vars:
+        _es_wait_version: "{{ item.wait }}"
+        _es_cluster_nodes: "{{ item.answer }}"
+      ansible.builtin.assert:
+        that:
+          - (_es_cluster_ready | bool) == item.ready
+        fail_msg: "{{ item.name }}: ready is {{ _es_cluster_ready }}"
+        quiet: true
+      loop: "{{ _ready_cases }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Add a member this play does not reach
+      ansible.builtin.set_fact:
+        _es_members: "{{ _members + ['es-04'] }}"
+
+    # add_host put the first three into this play.
+    - name: Only the members in the play count as reached
+      ansible.builtin.assert:
+        that:
+          - _es_members_in_play | sort == _members
+        fail_msg: "in play {{ _es_members_in_play }}"
+        quiet: true
+
+    - name: The step runs on every member, installs only where needed, and the role waits after the target
+      vars:
+        _bridge_task: "{{ dict(_bridge | map(attribute='name') | zip(_bridge)) }}"
+        _include: "{{ _main | selectattr('name', 'equalto', 'Take the node through Elasticsearch 8.19') | first }}"
+        _wait: "{{ _handlers | selectattr('listen', 'defined') | selectattr('listen', 'equalto', 'Restart elasticsearch') | list }}"
+      ansible.builtin.assert:
+        that:
+          - "'_es_cluster_needs_bridge | bool' in _include.when"
+          - _bridge_task['Install the latest Elasticsearch 8.19'].when == '_es_needs_bridge | bool'
+          - _bridge_task['Start Elasticsearch 8.19 so it rewrites the node metadata'].when == '_es_needs_bridge | bool'
+          - _bridge_task['Wait until the cluster runs 8.19'].vars._es_wait_version == '8.19'
+          - _wait | length == 1
+          - _wait[0]['ansible.builtin.include_tasks'] == 'wait-cluster.yml'
+          # Read as text: a parsed value would be templated on read.
+          - lookup('ansible.builtin.file', _role ~ '/handlers/main.yml') is search(_wait_on_target)
+          - "'_es_cluster_leaves_8 | bool' in _wait[0].when"
+        fail_msg: the cluster step is not wired as the role expects
+        quiet: true

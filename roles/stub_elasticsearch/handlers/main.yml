@@ -11,3 +11,18 @@
   tags:
     - elasticsearch
     - systemd
+
+# Listens on the restart above and runs after it, in the order the handlers
+# are written, at the same flush. When a member moves from 8 to 9 in this run,
+# every member restarts on the target at the end of the play, and the role
+# returns only once the cluster is back with every member on the target.
+- name: Wait for the Elasticsearch cluster after the restart
+  ansible.builtin.include_tasks: wait-cluster.yml
+  vars:
+    _es_wait_version: "{{ es_version }}"
+  listen: Restart elasticsearch
+  when:
+    - _es_cluster_leaves_8 | bool
+    - (_es_members | length) >= 2
+  tags:
+    - elasticsearch

@@ -79,10 +79,23 @@ A mirror must serve that `8.x` tree as well as the target major.
 Without it the run stops at the 8.19 step, after the role has rewritten the package source, and the node stays on its old 8.x.
 Measured on Debian 13 from 8.18.2 to 9.6.0 on a single node: the data stayed intact, and the existing `elasticsearch.yml` and `jvm.options.d` file worked unchanged.
 
-The role refuses the upgrade, before it changes anything, in two cases:
+On a cluster, the members of `es_cluster_group`, the upgrade is a full-cluster restart in the same run:
 
-- **Elasticsearch 7.x.** Version 9 cannot read 7.x indices. Follow Elastic's upgrade guide to 8.19 and reindex.
-- **A cluster.** The host's `es_cluster_group` has two or more members. Take every node to 8.19 first, one at a time:
+1. Every member below 8.19 installs the latest 8.19 and restarts.
+2. Every member waits until `_cluster/health` is yellow or green and `_nodes` lists every member on 8.19.
+3. Every member installs `es_version` and restarts at the end of the play, and the role waits until health is yellow or green and `_nodes` lists every member on `es_version`.
+
+The cluster serves no requests while it restarts, so the OpenNMS flow store is down twice for the length of a restart.
+Plan the run for a maintenance window.
+A run interrupted after step 1 continues: members already on 8.19 skip the install and wait for the others.
+A member without Elasticsearch installs `es_version` once the others run 8.19.
+The role reads each member's installed version from the facts of this play, so it runs without `serial`, and a new member joins under `--limit` only once the cluster runs 9.
+
+The role refuses the upgrade, before it changes anything, in these cases:
+
+- **Elasticsearch 7.x** on any member. Version 9 cannot read 7.x indices. Follow Elastic's upgrade guide to 8.19 and reindex.
+- **A run that does not reach every member** of a cluster with a member on 8.x, for example under `--limit`. Run the role on the whole group.
+- **A cluster with security on.** The waits read the cluster without credentials, so the role refuses the step when `xpack.security.enabled` is on or unset in `es_configuration`. Take every node to 8.19 first, one at a time:
   1. Stop Elasticsearch, then remove `/usr/share/elasticsearch/plugins/drift`.
   2. Install the latest 8.19 from the 8.x repository, for example `apt-get install elasticsearch=8.19.*`.
   3. Start Elasticsearch and wait until `_cluster/health` is green, then go to the next node.
