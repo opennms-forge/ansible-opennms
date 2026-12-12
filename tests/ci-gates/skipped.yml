@@ -1,0 +1,9 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Fixture for check-ci-gates: a step CI may skip does not run its check.
+jobs:
+  gates:
+    steps:
+      - run: make guarded
+        if: false

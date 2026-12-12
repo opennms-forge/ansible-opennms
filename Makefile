@@ -134,9 +134,11 @@ check-pgsql-cluster-version:
 VERIFY_TARGETS := lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-ci-gates
 
 # Fails when a check in VERIFY_TARGETS has no step in the CI workflow. The
-# second line proves the check fails for a target that has no step.
+# other lines run the check on fixture workflows and expect it to refuse a
+# missing, commented or longer-named step, and a step CI may skip.
 check-ci-gates:
 	sh tests/check-ci-gates.sh $(VERIFY_TARGETS)
-	! sh tests/check-ci-gates.sh no-such-check > /dev/null
+	out=$$(WORKFLOW=tests/ci-gates/anchors.yml sh tests/check-ci-gates.sh present no-such-check commented extra) && exit 1; test "$$out" = 'verify runs these, CI does not: no-such-check commented extra'
+	out=$$(WORKFLOW=tests/ci-gates/skipped.yml sh tests/check-ci-gates.sh guarded) && exit 1; case "$$out" in "CI may skip a step or let it fail"*) ;; *) exit 1 ;; esac
 
 verify: $(VERIFY_TARGETS)
