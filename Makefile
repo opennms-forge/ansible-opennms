@@ -133,8 +133,10 @@ check-pgsql-cluster-version:
 # Every check verify runs. CI runs each one as its own step.
 VERIFY_TARGETS := lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-ci-gates
 
-# Fails when a check in VERIFY_TARGETS has no step in the CI workflow.
+# Fails when a check in VERIFY_TARGETS has no step in the CI workflow. The
+# second line proves the check fails for a target that has no step.
 check-ci-gates:
 	sh tests/check-ci-gates.sh $(VERIFY_TARGETS)
+	! sh tests/check-ci-gates.sh no-such-check > /dev/null
 
 verify: $(VERIFY_TARGETS)

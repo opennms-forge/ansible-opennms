@@ -13,7 +13,7 @@
 workflow="$(dirname "$0")/../.github/workflows/quality-gates.yml"
 missing=""
 for target in "$@"; do
-  grep -Eq "run: make ${target}\$" "$workflow" || missing="$missing $target"
+  grep -Eq "^[[:space:]]*run: make ${target}\$" "$workflow" || missing="$missing $target"
 done
 if [ -n "$missing" ]; then
   echo "verify runs these, CI does not:$missing"
