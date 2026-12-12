@@ -1,0 +1,18 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Waits until the cluster this node belongs to has elected a master and every
+# primary shard is assigned (health yellow or green). Reads the cluster without
+# credentials: assert-upgrade-path.yml refuses the cluster step with security
+# on. A 503 means no master yet, a 408 that health did not reach yellow within
+# the request's own timeout; both are retried.
+- name: Wait until the Elasticsearch cluster health is yellow or green
+  ansible.builtin.uri:
+    url: "{{ _es_bridge_wait_url }}_cluster/health?wait_for_status=yellow&timeout=10s"
+    status_code: [200, 408, 503]
+  register: _es_cluster_health
+  until: _es_cluster_health.status == 200
+  retries: 60
+  delay: 5
+  tags:
+    - elasticsearch

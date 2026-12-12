@@ -3,13 +3,15 @@
 ---
 # Elasticsearch 9 starts only on node metadata written by 8.19 or later. A node
 # on older 8.x runs the latest 8.19 once, from Elastic's 8.x repository, before
-# main.yml installs the target. assert-upgrade-path.yml has already refused the
-# case where this is unsafe: a cluster. A run interrupted after the 8.19 install resumes past this file, because
-# the installed version is then 8.19.
+# main.yml installs the target. In a cluster, every member below 8.19 takes the
+# step at once, a full-cluster restart, and every member then waits until the
+# whole cluster runs 8.19. A run interrupted after the 8.19 install resumes:
+# members on 8.19 skip the install and wait for the others.
 - name: Point the package source at Elasticsearch 8.x for the 8.19 step
   ansible.builtin.include_tasks: "repository-{{ ansible_facts['os_family'] }}.yml"
   vars:
     _es_repo_url_in_use: "{{ _es_bridge_repo_url }}"
+  when: _es_needs_bridge | bool
   tags:
     - elasticsearch
     - repository
@@ -18,6 +20,7 @@
   ansible.builtin.include_tasks: "install-{{ ansible_facts['os_family'] }}.yml"
   vars:
     _es_pkg_version_in_use: "{{ _es_bridge_pkg_version }}"
+  when: _es_needs_bridge | bool
   tags:
     - elasticsearch
 
@@ -26,6 +29,7 @@
     name: elasticsearch.service
     state: restarted
     daemon_reload: true
+  when: _es_needs_bridge | bool
   tags:
     - elasticsearch
 
@@ -41,5 +45,30 @@
   until: _es_bridge_answer.status in [200, 401]
   retries: 60
   delay: 5
+  when: (_es_members | length) < 2
+  tags:
+    - elasticsearch
+
+- name: Wait until the cluster is up again
+  ansible.builtin.include_tasks: wait-cluster.yml
+  when: (_es_members | length) >= 2
+  tags:
+    - elasticsearch
+
+# Health turns yellow once a majority of master-eligible nodes formed the
+# cluster, so a member can still be on its way back. The target install below
+# needs every member on 8.19.
+- name: Wait until every Elasticsearch member runs 8.19
+  ansible.builtin.uri:
+    url: "{{ _es_bridge_wait_url }}_nodes?filter_path=nodes.*.version"
+    status_code: [200, 503]
+  register: _es_bridge_nodes
+  until: >-
+    _es_bridge_nodes.status == 200
+    and (_es_bridge_nodes.json.nodes | default({}) | dict2items | map(attribute='value.version')
+         | select('version', '8.19', '>=') | list | length) >= (_es_members | length)
+  retries: 60
+  delay: 5
+  when: (_es_members | length) >= 2
   tags:
     - elasticsearch

@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
 # Refuses an installed Elasticsearch the role cannot take to es_version in one
-# run, before anything on the host changes. A node below 8.19 headed for 9 or
-# later takes a step through 8.19 (see bridge.yml), and that step is only safe
-# on a single node.
+# run, before anything on the host changes. A cluster with a member below 8.19
+# headed for 9 or later takes a step through 8.19 (see bridge.yml), and that
+# step needs every member in the play.
 - name: Refuse the removed repository variables
   ansible.builtin.assert:
     that:
@@ -22,31 +22,58 @@
     - always
 
 - name: Refuse an Elasticsearch older than 8 headed for {{ es_version }}
+  vars:
+    _es_members_before_8: >-
+      {{ _es_members | zip(_es_member_versions) | rejectattr('1', 'equalto', '')
+         | rejectattr('1', 'version', '8.0', '>=') | map('join', ' on ') | list }}
   ansible.builtin.assert:
     that:
-      - >-
-        _es_installed_version | length == 0
-        or _es_installed_version is version('8.0', '>=')
-        or (_es_target_major | int) < 9
+      - (_es_target_major | int) < 9 or _es_members_before_8 | length == 0
     fail_msg: >-
-      Elasticsearch {{ _es_installed_version }} is installed. Elasticsearch
-      {{ es_version }} cannot read 7.x indices, and the role does not upgrade
-      across two majors. Follow Elastic's upgrade guide to reach 8.19 and
-      reindex, then run the role again.
+      {{ _es_members_before_8 | join(', ') }} runs Elasticsearch before 8.
+      Elasticsearch {{ es_version }} cannot read 7.x indices, and the role does
+      not upgrade across two majors. Follow Elastic's upgrade guide to reach
+      8.19 and reindex, then run the role again.
     quiet: true
   tags:
     - always
 
-- name: Refuse the 8.19 step on a cluster
+# Members move from 8 to 9 together, through 8.19, in a full-cluster restart.
+# A member outside the play would stay behind, and the others would wait for it
+# in vain or form a cluster without it. Its version is unknown, since it
+# gathered no facts, so any member on 8.x in the play is enough to refuse.
+- name: Refuse a cluster upgrade that does not reach every member
+  vars:
+    _es_members_on_8: >-
+      {{ _es_member_versions | reject('equalto', '') | select('version', '9.0', '<') | list }}
   ansible.builtin.assert:
     that:
-      - not (_es_needs_bridge | bool) or (_es_members | length) < 2
+      - >-
+        (_es_target_major | int) < 9 or _es_members_on_8 | length == 0
+        or _es_members_in_play | length == _es_members | length
     fail_msg: >-
-      Elasticsearch {{ _es_installed_version }} must run 8.19 before
-      {{ es_version }}, and this host is one of {{ _es_members | length }}
-      cluster members. The role takes that step on a single node only. Upgrade
-      the cluster to 8.19 as the stub_elasticsearch README describes, then run
-      the role again.
+      Elasticsearch {{ es_version }} replaces 8.x on this cluster, and this run
+      does not reach {{ _es_members | difference(_es_members_in_play) | sort | join(', ') }}.
+      The role takes every member from 8 to 9 together. Run it on the whole
+      {{ es_cluster_group }} group, without --limit.
+    quiet: true
+  tags:
+    - always
+
+# The waits during the cluster step read _cluster/health and _nodes without
+# credentials. Elasticsearch 8 turns security on when the setting is absent.
+- name: Refuse the cluster step with security on
+  ansible.builtin.assert:
+    that:
+      - >-
+        not (_es_cluster_needs_bridge | bool) or (_es_members | length) < 2
+        or not (es_configuration['xpack.security.enabled'] | default(true) | bool)
+    fail_msg: >-
+      The cluster must run 8.19 before {{ es_version }}, and
+      xpack.security.enabled is on or unset. The role cannot read the cluster's
+      state with security on, so it does not take that step. Upgrade the cluster
+      to 8.19 as the stub_elasticsearch README describes, then run the role
+      again.
     quiet: true
   tags:
     - always

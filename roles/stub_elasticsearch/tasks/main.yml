@@ -62,9 +62,13 @@
   tags:
     - elasticsearch
 
+# A member without Elasticsearch has no node to wait for: it installs the
+# target once the others run 8.19.
 - name: Take the node through Elasticsearch 8.19
   ansible.builtin.include_tasks: bridge.yml
-  when: _es_needs_bridge | bool
+  when:
+    - _es_cluster_needs_bridge | bool
+    - _es_installed_version | length > 0
   tags:
     - elasticsearch
     - repository

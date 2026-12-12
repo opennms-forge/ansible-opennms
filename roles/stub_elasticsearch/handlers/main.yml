@@ -11,3 +11,15 @@
   tags:
     - elasticsearch
     - systemd
+
+# Runs right after the restart above, on every restart notice. After the cluster
+# step, every member restarts on the target at the end of the play, and the
+# role returns only once the cluster is back.
+- name: Wait for the Elasticsearch cluster after the restart
+  ansible.builtin.include_tasks: wait-cluster.yml
+  listen: Restart elasticsearch
+  when:
+    - _es_cluster_needs_bridge | bool
+    - (_es_members | length) >= 2
+  tags:
+    - elasticsearch

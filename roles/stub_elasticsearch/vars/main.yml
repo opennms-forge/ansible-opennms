@@ -74,6 +74,21 @@ _es_needs_bridge: >-
      and _es_installed_version is version('8.19', '<')
      and (_es_target_major | int) >= 9 }}
 _es_bridge_pkg_version: "8.19.*"
+
+# The installed version of every cluster member, in _es_members order, empty
+# for a member without the package or without facts in this play. Every host
+# gathers its package facts before the check reads this.
+_es_member_versions: >-
+  {{ _es_members | map('extract', hostvars) | map(attribute='ansible_facts', default={})
+     | map(attribute='packages', default={}) | map(attribute='elasticsearch', default=[{}])
+     | map('first') | map(attribute='version', default='') | list }}
+# The cluster takes the 8.19 step when any member needs it: members below 8.19
+# install it, and every member waits until all of them run it. A member on 7.x
+# counts too, but assert-upgrade-path.yml refuses it first.
+_es_cluster_needs_bridge: >-
+  {{ (_es_member_versions | reject('equalto', '') | select('version', '8.19', '<') | list | length > 0)
+     and (_es_target_major | int) >= 9 }}
+_es_members_in_play: "{{ _es_members | intersect(ansible_play_hosts_all) }}"
 # Where the 8.19 step waits for the node: over HTTPS when HTTP TLS is on, and
 # at the one address network.host names, since the node then does not answer
 # on localhost. A wildcard, a special value such as _site_ or a list of

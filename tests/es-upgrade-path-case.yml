@@ -16,6 +16,9 @@
   vars:
     _es_installed_version: "{{ _case.installed }}"
     _es_members: "{{ _case.members | default(['localhost']) }}"
+    _es_member_versions: "{{ _case.member_versions | default([_case.installed]) }}"
+    _es_members_in_play: "{{ _case.in_play | default(_es_members) }}"
+    es_configuration: "{{ {} if (_case.security | default('false')) is none else {'xpack.security.enabled': _case.security | default('false')} }}"
     es_version: "{{ _case.version | default('9.6.0') }}"
     es_repo_base_url: "{{ _case.base | default(_public) }}"
   block:
@@ -49,9 +52,11 @@
     - name: Record that the case was accepted
       ansible.builtin.set_fact:
         _results: >-
-          {{ _results + [{'case': _case.name, 'refused': false, 'bridge': _es_needs_bridge | bool, 'msg': '',
+          {{ _results + [{'case': _case.name, 'refused': false, 'bridge': _es_cluster_needs_bridge | bool,
+                          'step': _es_needs_bridge | bool, 'msg': '',
                           'repo_url': _es_repo_url, 'bridge_url': _es_bridge_repo_url,
-                          'as_expected': (not _case.refused) and (_es_needs_bridge | bool) == _case.bridge
+                          'as_expected': (not _case.refused) and (_es_cluster_needs_bridge | bool) == _case.bridge
+                                         and (_es_needs_bridge | bool) == _case.step | default(_case.bridge)
                                          and _es_repo_url == _case.repo_url | default(_es_repo_url)
                                          and _es_bridge_repo_url == _case.bridge_url | default(_es_bridge_repo_url)}] }}
   rescue:
