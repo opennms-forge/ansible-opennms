@@ -128,7 +128,8 @@
     - credentials
 
 # postgresql_user compares the password with the stored SCRAM verifier and
-# changes it only when it differs, so a rerun reports no change.
+# changes it only when it differs, so a rerun reports no change. A password
+# stored with another method, such as MD5, is rewritten once as SCRAM.
 - name: Set postgres admin password
   become: true
   become_user: postgres
