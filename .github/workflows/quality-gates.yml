@@ -32,6 +32,9 @@ jobs:
         run: make lint
       - name: Check tag reachability
         run: make check-tags
+      # Needs community.postgresql, which only this job installs.
+      - name: Check the PostgreSQL cluster version
+        run: make check-pgsql-cluster-version
       - name: Check that CI runs every check verify runs
         run: make check-ci-gates
 
@@ -84,8 +87,6 @@ jobs:
         run: make check-jvm-heap
       - name: Check the Elasticsearch upgrade path
         run: make check-es-upgrade-path
-      - name: Check the PostgreSQL cluster version
-        run: make check-pgsql-cluster-version
 
   workflows:
     # Lints the workflows themselves: unpinned actions, script injection, bad
