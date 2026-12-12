@@ -52,8 +52,14 @@ _es_effective_configuration: >-
 _es_jvm_options: "{{ es_jvm_options | default([], true) }}"
 _es_jvm_options_file: "{{ es_etc_dir }}/jvm.options.d/_ansible.jvm.options"
 
-_es_public_repo_base: https://artifacts.elastic.co/packages
 _es_target_major: "{{ es_version.split('.') | first | int }}"
+
+# The package source of the target major and of the 8.19 step, for the host's
+# OS family. A trailing slash on the base would otherwise double up.
+_es_repo_base: "{{ es_repo_base_url | regex_replace('/+$', '') }}"
+_es_repo_kind: "{{ 'yum' if ansible_facts['os_family'] == 'RedHat' else 'apt' }}"
+_es_repo_url: "{{ _es_repo_base }}/{{ _es_target_major }}.x/{{ _es_repo_kind }}"
+_es_bridge_repo_url: "{{ _es_repo_base }}/8.x/{{ _es_repo_kind }}"
 
 # The version of the installed elasticsearch package, empty when there is none.
 # Read from package facts, which tasks/main.yml gathers before the check.
@@ -68,8 +74,6 @@ _es_needs_bridge: >-
      and _es_installed_version is version('8.19', '<')
      and (_es_target_major | int) >= 9 }}
 _es_bridge_pkg_version: "8.19.*"
-_es_bridge_repo_url: "{{ _es_public_repo_base }}/8.x/apt"
-_es_bridge_yum_repo_url: "{{ _es_public_repo_base }}/8.x/yum"
 # Where the 8.19 step waits for the node: over HTTPS when HTTP TLS is on, and
 # at the one address network.host names, since the node then does not answer
 # on localhost. A wildcard, a special value such as _site_ or a list of

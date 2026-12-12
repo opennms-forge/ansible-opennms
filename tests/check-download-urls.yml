@@ -24,8 +24,7 @@
       - opennms_yum_repo_url
       - pgsql_repo_url
       - pgsql_yum_repo_url
-      - es_repo_url
-      - es_yum_repo_url
+      - es_repo_base_url
       # A Jetty property template (https://%x%c/), not a download.
       - opennms_web_base_url
   tasks:

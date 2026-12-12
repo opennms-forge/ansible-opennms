@@ -3,7 +3,7 @@
 ---
 # One file with one line, so a switch between majors replaces the source rather
 # than adding a second one. bridge.yml passes `_es_repo_url_in_use` for the
-# 8.19 step; otherwise the source is es_repo_url.
+# 8.19 step; otherwise the source is the target major's.
 #
 # Earlier versions of the role let apt_repository name the file after the URL.
 # Any such file, found by the keyring it trusts, is removed first.
@@ -31,7 +31,7 @@
 
 - name: Write the Elasticsearch package source
   ansible.builtin.copy:
-    content: "deb [arch={{ arch }} signed-by={{ es_key_ring_file }}] {{ _es_repo_url_in_use | default(es_repo_url) }} stable main\n"
+    content: "deb [arch={{ arch }} signed-by={{ es_key_ring_file }}] {{ _es_repo_url_in_use | default(_es_repo_url) }} stable main\n"
     dest: /etc/apt/sources.list.d/elasticsearch.list
     owner: root
     group: root

@@ -3,12 +3,13 @@
 ---
 # Runs the upgrade-path check of stub_elasticsearch on installed versions,
 # cluster sizes and repository settings on both sides of what the role can
-# upgrade, and checks when it takes the 8.19 step.
+# upgrade, and checks when it takes the 8.19 step and which package source
+# each step uses.
 #
 # Why this exists: Elasticsearch 9 refuses to start on data written by 8.x
 # older than 8.19, and on 7.x indices at all. The role installs 8.19 first on a
-# single node from Elastic's own repository, and refuses the cases it cannot
-# do in one run. check-render cannot show any of that, because the harness
+# single node, from the same repository base as the target, and refuses the
+# cases it cannot do in one run. check-render cannot show any of that, because the harness
 # renders templates and runs no assert.
 #
 #   ansible-playbook tests/check-es-upgrade-path.yml
@@ -26,28 +27,49 @@
       - { name: 8.18 in a cluster, installed: 8.18.2, members: [es-01, es-02], refused: true, msg: 'cluster.*README' }
       - name: 8.18 from a mirror
         installed: 8.18.2
-        repo: https://mirror.example/es/9.x/apt
-        refused: true
-        msg: 'mirror.*8\.19'
-      - name: 8.18 with the public URL written out
-        installed: 8.18.2
-        repo: https://artifacts.elastic.co/packages/9.x/apt
+        base: https://mirror.example/elastic
         refused: false
         bridge: true
+        repo_url: https://mirror.example/elastic/9.x/apt
+        bridge_url: https://mirror.example/elastic/8.x/apt
       - name: 8.18 on EL from a mirror
         installed: 8.18.2
         family: RedHat
-        yum_repo: https://mirror.example/es/9.x/yum
-        refused: true
-        msg: 'mirror.*8\.19'
+        base: https://mirror.example/elastic
+        refused: false
+        bridge: true
+        repo_url: https://mirror.example/elastic/9.x/yum
+        bridge_url: https://mirror.example/elastic/8.x/yum
+      - name: mirror base with trailing slashes
+        installed: ""
+        base: https://mirror.example/elastic//
+        refused: false
+        bridge: false
+        repo_url: https://mirror.example/elastic/9.x/apt
+      - name: public default
+        installed: ""
+        refused: false
+        bridge: false
+        repo_url: https://artifacts.elastic.co/packages/9.x/apt
+        bridge_url: https://artifacts.elastic.co/packages/8.x/apt
+      - { name: removed es_repo_url set, installed: "", old_repo: https://mirror.example/es/9.x/apt, refused: true, msg: 'es_repo_url and es_yum_repo_url.*es_repo_base_url' }
+      - { name: removed es_yum_repo_url set, installed: "", old_yum_repo: https://mirror.example/es/9.x/yum, refused: true, msg: 'es_repo_url and es_yum_repo_url.*es_repo_base_url' }
       - { name: 8.18 on EL, installed: 8.18.2, family: RedHat, refused: false, bridge: true }
       - { name: 8.19 already, installed: 8.19.26, refused: false, bridge: false }
       - { name: 9.x already, installed: 9.6.0, refused: false, bridge: false }
-      - { name: target 8.19, installed: 8.18.2, version: 8.19.26, refused: false, bridge: false }
+      - { name: target 8.19, installed: 8.18.2, version: 8.19.26, refused: false, bridge: false, repo_url: 'https://artifacts.elastic.co/packages/8.x/apt' }
     _results: []
     # The include as tasks/main.yml must carry it: tagged `always`, so no tag
     # filter gets past the check.
     _include: 'ansible\.builtin\.include_tasks: assert-upgrade-path\.yml\n  tags:\n    - always\n'
+    _role: "{{ playbook_dir }}/../roles/stub_elasticsearch"
+    # A dynamic include does not pass its tags on, so every task in the file
+    # needs `always` of its own.
+    _asserts: "{{ lookup('ansible.builtin.file', _role ~ '/tasks/assert-upgrade-path.yml') }}"
+    # Where the package source is written. The 8.19 step sets
+    # _es_repo_url_in_use; every other run falls back to _es_repo_url.
+    _source_in_use: '_es_repo_url_in_use \| default\(_es_repo_url\)'
+    _bridge_source: '_es_repo_url_in_use: "\{\{ _es_bridge_repo_url \}\}"'
     _wrong: >-
       {{ _results | rejectattr('as_expected') | list }}
   tasks:
@@ -56,6 +78,30 @@
         that:
           - lookup('ansible.builtin.file', playbook_dir ~ '/../roles/stub_elasticsearch/tasks/main.yml') is search(_include)
         fail_msg: stub_elasticsearch does not include assert-upgrade-path.yml with the tag always
+        quiet: true
+
+    - name: Every check in assert-upgrade-path.yml runs under every tag filter
+      ansible.builtin.assert:
+        that:
+          - _asserts | regex_findall('(?m)^- name:') | length > 0
+          - _asserts | regex_findall('(?m)^- name:') | length == _asserts | regex_findall('(?m)^  tags:\n    - always$') | length
+        fail_msg: a task in assert-upgrade-path.yml lacks the tag always
+        quiet: true
+
+    - name: The package source reads the computed URLs
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.file', _role ~ '/tasks/repository-Debian.yml') is search('\] \{\{ ' ~ _source_in_use ~ ' \}\} stable main')
+          - lookup('ansible.builtin.file', _role ~ '/templates/elasticsearch.repo.j2') is search('(?m)^baseurl=\{\{ ' ~ _source_in_use ~ ' \}\}$')
+          - lookup('ansible.builtin.file', _role ~ '/tasks/bridge.yml') is search(_bridge_source)
+        fail_msg: the apt source, the yum file or the 8.19 step does not read _es_repo_url or _es_bridge_repo_url
+        quiet: true
+
+    - name: The default base is Elastic's public one
+      ansible.builtin.assert:
+        that:
+          - (lookup('ansible.builtin.file', _role ~ '/defaults/main.yml') | from_yaml).es_repo_base_url == _public
+        fail_msg: es_repo_base_url does not default to {{ _public }}
         quiet: true
 
     - name: Run the upgrade-path check for every case

@@ -4,14 +4,12 @@
 # Elasticsearch 9 starts only on node metadata written by 8.19 or later. A node
 # on older 8.x runs the latest 8.19 once, from Elastic's 8.x repository, before
 # main.yml installs the target. assert-upgrade-path.yml has already refused the
-# cases where this is unsafe: a cluster, or a repository the role cannot map to
-# 8.x. A run interrupted after the 8.19 install resumes past this file, because
+# case where this is unsafe: a cluster. A run interrupted after the 8.19 install resumes past this file, because
 # the installed version is then 8.19.
 - name: Point the package source at Elasticsearch 8.x for the 8.19 step
   ansible.builtin.include_tasks: "repository-{{ ansible_facts['os_family'] }}.yml"
   vars:
     _es_repo_url_in_use: "{{ _es_bridge_repo_url }}"
-    _es_yum_repo_url_in_use: "{{ _es_bridge_yum_repo_url }}"
   tags:
     - elasticsearch
     - repository
