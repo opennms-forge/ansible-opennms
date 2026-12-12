@@ -1,0 +1,8 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# True while the RPM key import failed only because another rpm transaction
+# holds the lock. The import retries on it. tests/check-repository-key.yml
+# runs it on recorded results, because the controller has no rpm.
+_repository_key_rpm_locked: >-
+  {{ (_repository_key_rpm_import.msg | default('')) is search("can't create transaction lock") }}

@@ -11,6 +11,50 @@
 # the check passed. check-render cannot show any of that.
 #
 #   ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-repository-key.yml
+
+# The RPM import retries while another rpm transaction holds the lock, as on a
+# host whose first boot still runs a package upgrade. dnf waits for the lock,
+# rpm gives up at once. Any other failure must stop the run on the first try.
+# The controller has no rpm, so the condition runs on recorded results.
+# This play runs first: the role play below registers _repository_key_rpm_import
+# on localhost, and a registered variable outranks the task vars set here.
+- name: Verify when the RPM key import retries
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../roles/repository_key/vars/main.yml
+  vars:
+    _retry: 'register: _repository_key_rpm_import\n\s+until: not _repository_key_rpm_locked\n\s+retries: 60\n\s+delay: 5\n'
+    _lock_msg: >-
+      error: can't create transaction lock on /usr/lib/sysimage/rpm/.rpm.lock (Resource temporarily unavailable)
+      error: /etc/pki/rpm-gpg/PGDG-RPM-GPG-KEY-RHEL: key 1 import failed.
+  tasks:
+    - name: Retry only while the rpm lock is held
+      ansible.builtin.assert:
+        that:
+          - _repository_key_rpm_locked | bool == item.locked
+        fail_msg: "{{ item.name }}: locked should be {{ item.locked }}"
+        quiet: true
+      vars:
+        _repository_key_rpm_import: "{{ item.result }}"
+      loop:
+        - { name: lock held, locked: true, result: { failed: true, changed: false, msg: "{{ _lock_msg }}" } }
+        - { name: other import failure, locked: false, result: { failed: true, changed: false, msg: "error: /etc/pki/rpm-gpg/x: key 1 import failed." } }
+        - { name: fingerprint mismatch, locked: false, result: { failed: true, changed: false, msg: "The specified fingerprint, 00, does not match the key fingerprint 11" } }
+        - { name: failure without a message, locked: false, result: { failed: true, changed: false } }
+        - { name: imported, locked: false, result: { failed: false, changed: true } }
+        - { name: already present, locked: false, result: { failed: false, changed: false } }
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: The RPM import retries on that condition
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.file', playbook_dir ~ '/../roles/repository_key/tasks/main.yml') is search(_retry)
+        fail_msg: the rpm_key task does not register _repository_key_rpm_import and retry until not _repository_key_rpm_locked, 60 times every 5 s
+        quiet: true
+
 - name: Verify the repository_key role
   hosts: localhost
   connection: local
