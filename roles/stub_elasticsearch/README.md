@@ -75,6 +75,8 @@ Every OpenNMS role in this collection refuses Horizon older than 37, so no suppo
 Elasticsearch 9 starts only on data written by 8.19 or later.
 On a node with an older 8.x, the role installs the latest 8.19 from the `8.x` repository below `es_repo_base_url`, starts it, waits until it answers, and then installs `es_version`.
 That takes one run.
+A mirror must serve that `8.x` tree as well as the target major.
+Without it the run stops at the 8.19 step, after the role has rewritten the package source, and the node stays on its old 8.x.
 Measured on Debian 13 from 8.18.2 to 9.6.0 on a single node: the data stayed intact, and the existing `elasticsearch.yml` and `jvm.options.d` file worked unchanged.
 
 The role refuses the upgrade, before it changes anything, in two cases:

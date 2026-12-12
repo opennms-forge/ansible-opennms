@@ -11,12 +11,15 @@
       - es_repo_url is not defined
       - es_yum_repo_url is not defined
     fail_msg: >-
-      {{ 'es_repo_url' if es_repo_url is defined else 'es_yum_repo_url' }} is
-      set, and the role no longer reads it. Set es_repo_base_url to the base
-      that holds Elastic's layout instead, such as
+      The role no longer reads es_repo_url and es_yum_repo_url, and one of them
+      is set. Set es_repo_base_url to the base that holds Elastic's layout
+      instead, such as
       https://artifacts.elastic.co/packages: the role appends <major>.x/apt or
       <major>.x/yum for the major it installs, including 8.x for the 8.19 step.
     quiet: true
+  # The include's tag does not reach the tasks of a dynamic include.
+  tags:
+    - always
 
 - name: Refuse an Elasticsearch older than 8 headed for {{ es_version }}
   ansible.builtin.assert:
@@ -31,6 +34,8 @@
       across two majors. Follow Elastic's upgrade guide to reach 8.19 and
       reindex, then run the role again.
     quiet: true
+  tags:
+    - always
 
 - name: Refuse the 8.19 step on a cluster
   ansible.builtin.assert:
@@ -43,3 +48,5 @@
       the cluster to 8.19 as the stub_elasticsearch README describes, then run
       the role again.
     quiet: true
+  tags:
+    - always
