@@ -92,6 +92,8 @@ jobs:
         run: make check-core-package-config
       - name: Check the repository key verification
         run: make check-repository-key
+      - name: Check the Sentinel Karaf HTTP port
+        run: make check-sentinel-http-port
 
   workflows:
     # Lints the workflows themselves: unpinned actions, script injection, bad
