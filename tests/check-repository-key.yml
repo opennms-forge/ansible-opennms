@@ -18,6 +18,15 @@
   vars:
     _results: []
     _gnupg_first: 'pkg:\n\s+- gnupg\n[\s\S]*name: gnupg2\n[\s\S]*gpg --batch'
+    # The refusal names the variable the caller says it passed. Each caller must
+    # name the one it reads the fingerprints from.
+    _named_pair: '(?m)fingerprints: "\{\{ (\w+) \}\}"\n\s*\S*fingerprints_var: \1$'
+    _pair_files:
+      - roles/opennms_repositories/tasks/main.yml
+      - roles/stub_elasticsearch/tasks/main.yml
+      - roles/openjdk/tasks/main.yml
+      - roles/stub_pgsql/vars/Debian.yml
+      - roles/stub_pgsql/vars/RedHat.yml
   tasks:
     - name: Create a scratch directory for the test key
       ansible.builtin.tempfile:
@@ -93,6 +102,14 @@
               - _tasks | regex_findall('(?m)^  tags:\n    - always$') | length == 4
             fail_msg: a top-level task of repository_key lacks the tag always
             quiet: true
+
+        - name: Every caller names the fingerprint variable it passes
+          ansible.builtin.assert:
+            that:
+              - lookup('ansible.builtin.file', playbook_dir ~ '/../' ~ item) is search(_named_pair)
+            fail_msg: "{{ item }} passes fingerprints from one variable and names another in the refusal"
+            quiet: true
+          loop: "{{ _pair_files }}"
 
         - name: The key check lives in one role
           ansible.builtin.assert:
