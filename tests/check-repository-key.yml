@@ -1,0 +1,156 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs the repository_key role on a throwaway key with a subkey, served from a
+# local file, and checks what it accepts and what it refuses.
+#
+# Why this exists: the role decides which signing keys a host trusts for its
+# package sources. Only the primary key's fingerprint may be accepted, a
+# fingerprint list given as a string must be refused with a readable message,
+# a pinned checksum must hold, and nothing may reach the keyring path before
+# the check passed. check-render cannot show any of that.
+#
+#   ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-repository-key.yml
+- name: Verify the repository_key role
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    _results: []
+    _gnupg_first: 'pkg:\n\s+- gnupg\n[\s\S]*name: gnupg2\n[\s\S]*gpg --batch'
+    # The refusal names the variable the caller says it passed. Each caller must
+    # name the one it reads the fingerprints from.
+    _named_pair: '(?m)fingerprints: "\{\{ (\w+) \}\}"\n\s*\S*fingerprints_var: \1$'
+    # RPM imports the armored download and checks the one fingerprint matched.
+    _rpm_import: 'src: "\{\{ _repository_key_workdir.path \}\}/repo\.key"[\s\S]*fingerprint: "\{\{ _repository_key_fpr_found \}\}"'
+    _sha256_pin: 'repository_key_sha256: "\{\{ \w+_sha256 \}\}"'
+    _callers:
+      - roles/opennms_repositories/tasks/main.yml
+      - roles/stub_elasticsearch/tasks/main.yml
+      - roles/openjdk/tasks/main.yml
+      - roles/stub_pgsql/tasks/main.yml
+    _pair_files:
+      - roles/opennms_repositories/tasks/main.yml
+      - roles/stub_elasticsearch/tasks/main.yml
+      - roles/openjdk/tasks/main.yml
+      - roles/stub_pgsql/vars/Debian.yml
+      - roles/stub_pgsql/vars/RedHat.yml
+  tasks:
+    - name: Create a scratch directory for the test key
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: check-repository-key
+      register: _scratch
+
+    - name: Run the cases and remove the scratch directory
+      block:
+        # A key with a subkey: gpg lists the primary fingerprint first, then
+        # the subkey's. The role must accept only the first.
+        - name: Generate a throwaway key with an encryption subkey
+          ansible.builtin.shell: |
+            set -eo pipefail
+            # A short path: the agent socket lives here, and a long temp path
+            # exceeds the socket name limit on macOS.
+            GNUPGHOME=$(mktemp -d /tmp/rkXXXXXX)
+            export GNUPGHOME
+            trap 'gpgconf --kill gpg-agent; rm -r "$GNUPGHOME"' EXIT
+            gpg --batch --passphrase '' --quick-gen-key repo-key-test ed25519 sign never
+            fpr=$(gpg --with-colons --list-keys repo-key-test | awk -F: '/^fpr:/{print $10; exit}')
+            gpg --batch --passphrase '' --quick-add-key "$fpr" cv25519 encr never
+            gpg --armor --export repo-key-test > "{{ _scratch.path }}/key.asc"
+            # A file that carries a second primary key next to the accepted one.
+            gpg --batch --passphrase '' --quick-gen-key repo-key-other ed25519 sign never
+            gpg --armor --export repo-key-test repo-key-other > "{{ _scratch.path }}/two-keys.asc"
+            echo 'not a key' > "{{ _scratch.path }}/not-a-key.asc"
+            gpg --with-colons --list-keys repo-key-test | awk -F: '/^fpr:/{print $10}'
+          args:
+            executable: /bin/bash
+          changed_when: false
+          register: _fprs
+
+        - name: Name the primary and subkey fingerprints
+          ansible.builtin.set_fact:
+            _primary: "{{ _fprs.stdout_lines[0] }}"
+            _subkey: "{{ _fprs.stdout_lines[1] }}"
+
+        - name: Run the role for every case
+          ansible.builtin.include_tasks: repository-key-case.yml
+          loop:
+            - { name: accepted primary, fingerprints: ["{{ _primary }}"], refused: false }
+            - name: lower case with spaces
+              fingerprints: ["{{ _primary | lower | regex_replace('(....)', '\\1 ') | trim }}"]
+              refused: false
+            - { name: subkey only, fingerprints: ["{{ _subkey }}"], refused: true, msg: 'test_key_fingerprints' }
+            - { name: not a list, fingerprints: "{{ _primary }}", refused: true, msg: 'test_key_fingerprints. must be a list' }
+            - { name: sha256 mismatch, fingerprints: ["{{ _primary }}"], sha256: "{{ '0' * 64 }}", refused: true }
+            # Only the first key's fingerprint is checked, and the keyring would
+            # carry both.
+            - { name: a second primary key in the file, key: two-keys.asc, fingerprints: ["{{ _primary }}"], refused: true, msg: 'holds 2 keys' }
+            - { name: not a key, key: not-a-key.asc, fingerprints: ["{{ _primary }}"], refused: true }
+          loop_control:
+            loop_var: _case
+            label: "{{ _case.name }}"
+
+        - name: Every case was accepted or refused as expected
+          ansible.builtin.assert:
+            that:
+              - _results | length == 7
+              - _results | rejectattr('as_expected') | list | length == 0
+            fail_msg: "Wrong outcome for: {{ _results | rejectattr('as_expected') | list | to_json }}"
+            quiet: true
+
+        # Minimal images ship without gnupg, and the check runs gpg.
+        - name: The role installs gnupg before it first runs gpg
+          ansible.builtin.assert:
+            that:
+              - lookup('ansible.builtin.file', playbook_dir ~ '/../roles/repository_key/tasks/main.yml') is search(_gnupg_first)
+            fail_msg: repository_key runs gpg before it installs gnupg
+            quiet: true
+
+        # The caller's include decides when the role runs; a dynamic include
+        # does not pass its tags on, so each task needs `always` of its own.
+        - name: Every task of the role runs once the caller includes it
+          vars:
+            _tasks: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../roles/repository_key/tasks/main.yml') }}"
+          ansible.builtin.assert:
+            that:
+              - _tasks | regex_findall('(?m)^- name:') | length == 4
+              - _tasks | regex_findall('(?m)^  tags:\n    - always$') | length == 4
+            fail_msg: a top-level task of repository_key lacks the tag always
+            quiet: true
+
+        - name: Every caller names the fingerprint variable it passes
+          ansible.builtin.assert:
+            that:
+              - lookup('ansible.builtin.file', playbook_dir ~ '/../' ~ item) is search(_named_pair)
+            fail_msg: "{{ item }} passes fingerprints from one variable and names another in the refusal"
+            quiet: true
+          loop: "{{ _pair_files }}"
+
+        - name: Every caller passes its sha256 pin
+          ansible.builtin.assert:
+            that:
+              - lookup('ansible.builtin.file', playbook_dir ~ '/../' ~ item) is search(_sha256_pin)
+            fail_msg: "{{ item }} does not pass a sha256 pin variable to repository_key"
+            quiet: true
+          loop: "{{ _callers }}"
+
+        # The controller has no rpm, so the EL path is pinned as text.
+        - name: RPM imports the armored key with the one fingerprint matched
+          ansible.builtin.assert:
+            that:
+              - lookup('ansible.builtin.file', playbook_dir ~ '/../roles/repository_key/tasks/main.yml') is search(_rpm_import)
+            fail_msg: the RPM import does not take repo.key and the matched fingerprint
+            quiet: true
+
+        - name: The key check lives in one role
+          ansible.builtin.assert:
+            that:
+              - lookup('ansible.builtin.pipe', 'grep -rl "gpg --show-keys --with-colons" ' ~ playbook_dir ~ '/../roles') | split('\n') | map('relpath', playbook_dir ~ '/..') | list == ['roles/repository_key/tasks/main.yml']
+            fail_msg: another role reads key fingerprints itself; call repository_key instead
+            quiet: true
+      always:
+        - name: Remove the scratch directory
+          ansible.builtin.file:
+            path: "{{ _scratch.path }}"
+            state: absent

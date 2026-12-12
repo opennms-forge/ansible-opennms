@@ -20,13 +20,11 @@
   tags:
     - always
 
-# The key check below reads gpg output, and deb822_repository needs
-# python3-debian. Minimal cloud images ship without them, and this role runs
-# before any other role that installs them.
-- name: Install gnupg and python3-debian for repository handling
+# deb822_repository needs python3-debian. Minimal cloud images ship without
+# it, and this role runs before any other role that installs it.
+- name: Install python3-debian for repository handling
   ansible.builtin.apt:
     pkg:
-      - gnupg
       - python3-debian
     state: present
     update_cache: true
@@ -35,123 +33,19 @@
   tags:
     - java
 
-- name: Install gnupg2 for repository key handling
-  ansible.builtin.dnf:
-    name: gnupg2
-    state: present
-  when: ansible_facts['os_family'] == 'RedHat'
-  tags:
-    - java
-
-# Private scratch space for the key material; see the same note in
-# opennms_repositories for why a fixed /tmp path is not good enough.
-- name: Create a private working directory for Adoptium key material
-  ansible.builtin.tempfile:
-    state: directory
-    suffix: adoptium-repo-key
-  register: openjdk_key_workdir
-  changed_when: false
-  check_mode: false
-  tags:
-    - java
-
-# The same checks as the other repository roles. `always` removes the working
-# directory also when verification fails.
 - name: Verify and install the Adoptium repository key
+  ansible.builtin.include_role:
+    name: repository_key
+  vars:
+    repository_key_label: Adoptium
+    repository_key_url: "{{ openjdk_key_url }}"
+    repository_key_fingerprints: "{{ openjdk_key_fingerprints }}"
+    repository_key_fingerprints_var: openjdk_key_fingerprints
+    repository_key_sha256: "{{ openjdk_key_sha256 }}"
+    repository_key_ring_file: "{{ openjdk_key_ring_file }}"
+    repository_key_rpm_file: "{{ openjdk_rpm_key_file }}"
   tags:
     - java
-  block:
-    - name: Download Adoptium repository key
-      ansible.builtin.get_url:
-        url: "{{ openjdk_key_url }}"
-        dest: "{{ openjdk_key_workdir.path }}/adoptium.key"
-        mode: "0600"
-        force: true
-        checksum: "{{ ('sha256:' ~ openjdk_key_sha256) if openjdk_key_sha256 else omit }}"
-      changed_when: false
-      check_mode: false
-
-    - name: Convert the Adoptium repository key to GPG format
-      ansible.builtin.command: >-
-        gpg --batch --yes --dearmor
-        -o {{ openjdk_key_workdir.path }}/adoptium.gpg
-        {{ openjdk_key_workdir.path }}/adoptium.key
-      changed_when: false
-      check_mode: false
-
-    - name: Read the fingerprints of the Adoptium repository key
-      ansible.builtin.command: "gpg --show-keys --with-colons {{ openjdk_key_workdir.path }}/adoptium.gpg"
-      register: openjdk_key_show
-      changed_when: false
-      check_mode: false
-
-    - name: Fail when no fingerprint can be read from the Adoptium repository key
-      ansible.builtin.assert:
-        that:
-          - openjdk_key_show.stdout_lines | select('match', '^fpr:') | list | length > 0
-        fail_msg: >-
-          No OpenPGP fingerprint could be read from {{ openjdk_key_url }}.
-          The downloaded file is not a usable public key. Refusing to install it.
-        quiet: true
-
-    - name: Fail when the accepted Adoptium fingerprints are not a list
-      ansible.builtin.assert:
-        that:
-          - openjdk_key_fingerprints is not string
-          - openjdk_key_fingerprints is sequence
-        fail_msg: >-
-          `openjdk_key_fingerprints` must be a list, but it is
-          {{ openjdk_key_fingerprints | type_debug }}. Wrap the value in a list.
-        quiet: true
-
-    - name: Verify the Adoptium repository key matches an accepted fingerprint
-      vars:
-        # First `fpr:` record is the primary key; later ones are subkeys.
-        openjdk_key_fpr_found: "{{ (openjdk_key_show.stdout_lines | select('match', '^fpr:') | first).split(':')[9] | upper }}"
-        openjdk_key_fpr_accepted: "{{ openjdk_key_fingerprints | map('replace', ' ', '') | map('upper') | list }}"
-      ansible.builtin.assert:
-        that:
-          - openjdk_key_fpr_found in openjdk_key_fpr_accepted
-        fail_msg: >-
-          The key served by {{ openjdk_key_url }} has fingerprint
-          {{ openjdk_key_fpr_found }}, which is not accepted.
-          Expected one of: {{ openjdk_key_fpr_accepted | join(', ') }}.
-          Refusing to install it. If Adoptium has rotated its signing key,
-          verify the new fingerprint out-of-band and add it to
-          `openjdk_key_fingerprints`.
-        quiet: true
-
-    - name: Install Adoptium repository keyring
-      ansible.builtin.copy:
-        src: "{{ openjdk_key_workdir.path }}/adoptium.gpg"
-        dest: "{{ openjdk_key_ring_file }}"
-        mode: "0644"
-        remote_src: true
-      when: ansible_facts['os_family'] == 'Debian'
-
-    - name: Install Adoptium repository key for RPM
-      ansible.builtin.copy:
-        src: "{{ openjdk_key_workdir.path }}/adoptium.key"
-        dest: "{{ openjdk_rpm_key_file }}"
-        mode: "0644"
-        remote_src: true
-      when: ansible_facts['os_family'] == 'RedHat'
-
-    - name: Import Adoptium repository key into the RPM database
-      ansible.builtin.rpm_key:
-        key: "{{ openjdk_rpm_key_file }}"
-        # The one fingerprint the check above matched.
-        fingerprint: "{{ (openjdk_key_show.stdout_lines | select('match', '^fpr:') | first).split(':')[9] }}"
-        state: present
-      when: ansible_facts['os_family'] == 'RedHat'
-  always:
-    - name: Remove the private working directory for Adoptium key material
-      ansible.builtin.file:
-        path: "{{ openjdk_key_workdir.path }}"
-        state: absent
-      when: openjdk_key_workdir.path is defined
-      changed_when: false
-      check_mode: false
 
 - name: Install Temurin for {{ ansible_facts['os_family'] }}
   ansible.builtin.include_tasks: "{{ ansible_facts['os_family'] }}.yml"

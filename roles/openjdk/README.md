@@ -15,7 +15,8 @@ The default is JDK 21, which `stub_kafka` uses. `opennms_core`, `opennms_minion`
 The role adds the Adoptium repository and installs `temurin-<version>-jdk`.
 A JDK, not a runtime, because the OpenNMS installer needs the `jdk.attach` module.
 It checks the repository signing key against `openjdk_key_fingerprints` before it trusts it, like the other repository roles of the collection.
-On Debian and Ubuntu it writes the source as `/etc/apt/sources.list.d/adoptium.sources` in deb822 format, and installs `gnupg` and `python3-debian` for that.
+On Debian and Ubuntu it writes the source as `/etc/apt/sources.list.d/adoptium.sources` in deb822 format, and installs `python3-debian` for that.
+The Adoptium signing key is checked by the internal `repository_key` role, as every package source in this collection is.
 On EL the repository checks the signatures of the packages and of the repository metadata.
 On a host without internet access, set `openjdk_repo_url` to a mirror of `https://packages.adoptium.net/artifactory`.
 The key comes from the Artifactory API path `api/gpg/key/public`, which a plain mirror does not serve, so also set `openjdk_key_url` to where the mirror keeps the Adoptium key.

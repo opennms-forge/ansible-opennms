@@ -1,0 +1,49 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+argument_specs:
+  main:
+    short_description: Verifies and installs a package source's signing key. Internal.
+    description:
+      - Downloads the key into a private directory, reads the primary key's
+        fingerprint, refuses a key whose fingerprint is not accepted, and only
+        then installs it as a keyring (Debian) or imports it into the RPM
+        database (EL).
+      - Called by opennms_repositories, stub_pgsql, stub_elasticsearch and
+        openjdk. Not meant for direct use.
+    options:
+      repository_key_label:
+        type: str
+        required: true
+        description: Names the key in task names and messages, such as C(OpenNMS).
+      repository_key_url:
+        type: str
+        required: true
+        description: Where the armored public key is downloaded from.
+      repository_key_fingerprints:
+        type: raw
+        required: true
+        description:
+          - Accepted primary key fingerprints, as a list. Spaces and case are ignored.
+          - Not typed C(list) here, so that a bare string reaches the role's own
+            check and its message names the caller's variable.
+      repository_key_fingerprints_var:
+        type: str
+        required: true
+        description: The caller's variable that holds the fingerprints, named in refusals.
+      repository_key_sha256:
+        type: str
+        default: null
+        description: SHA-256 of the downloaded key file, or null for no pin.
+      repository_key_ring_file:
+        type: str
+        required: true
+        description: Keyring path on Debian.
+      repository_key_rpm_file:
+        type: str
+        required: true
+        description: Armored key path on EL, imported with rpm_key.
+      repository_key_install_gnupg:
+        type: bool
+        default: true
+        description: Install gnupg first. The role's check turns it off.

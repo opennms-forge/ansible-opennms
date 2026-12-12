@@ -1,0 +1,25 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+galaxy_info:
+  role_name: repository_key
+  author: Ronny Trommer
+  description: Internal. Verifies a package source's signing key against accepted fingerprints and installs it. Called by the roles that add package sources.
+  license: GPL-3.0-or-later
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: EL
+      versions:
+        - "10"
+  galaxy_tags:
+    - gpg
+    - repository
+
+dependencies: []

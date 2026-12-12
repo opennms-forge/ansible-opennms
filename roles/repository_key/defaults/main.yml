@@ -1,0 +1,7 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# No pin on the key file: the fingerprint check is the trust decision.
+repository_key_sha256: null
+# The check playbook turns this off: it runs on the controller, without apt.
+repository_key_install_gnupg: true

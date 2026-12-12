@@ -1,0 +1,191 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Verifies a package source's signing key and installs it. Every task carries
+# `always`: the caller's include decides under which tags the role runs, and a
+# dynamic include does not pass its own tags to the tasks it includes. Once the
+# include runs, every step of the check must run with it.
+
+# Minimal cloud images ship without gnupg, and the check below runs gpg.
+- name: Install gnupg for the repository key of {{ repository_key_label }}
+  ansible.builtin.apt:
+    pkg:
+      - gnupg
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when:
+    - repository_key_install_gnupg | bool
+    - ansible_facts['os_family'] == 'Debian'
+  tags:
+    - always
+
+- name: Install gnupg2 for the repository key of {{ repository_key_label }}
+  ansible.builtin.dnf:
+    name: gnupg2
+    state: present
+  when:
+    - repository_key_install_gnupg | bool
+    - ansible_facts['os_family'] == 'RedHat'
+  tags:
+    - always
+
+# Private scratch space for the key material. A fixed path under /tmp would be
+# world-readable, and lets an unprivileged user pre-create the dearmor target so
+# they own it and can swap it between the check and the install. Kernel
+# hardening (fs.protected_regular, fs.protected_symlinks) blocks that on current
+# Debian and Ubuntu, but a trust control should not depend on a sysctl. A fresh
+# 0700 directory also guarantees no leftovers from an earlier run are read.
+#
+# Created outside the block below so the `always` can still reference its path.
+- name: Create a private working directory for the key material of {{ repository_key_label }}
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: repo-key
+  register: _repository_key_workdir
+  changed_when: false
+  check_mode: false
+  tags:
+    - always
+
+# Everything that touches the working directory sits in this block so `always`
+# removes it even when verification fails. A plain cleanup task after the
+# asserts only runs on success, so a rejected key left its directory behind and
+# repeated failures, exactly what happens while working through a key
+# rotation, accumulated them.
+- name: Verify and install the repository key of {{ repository_key_label }}
+  tags:
+    - always
+  vars:
+    _repository_key_fpr_found: "{{ (_repository_key_show.stdout_lines | select('match', '^fpr:') | first).split(':')[9] | upper }}"
+  block:
+    # Download, dearmor and verification all run even under --check. They touch
+    # nothing outside the private directory above, and skipping them would make
+    # a check run report success having verified nothing.
+    - name: Download the repository key of {{ repository_key_label }}
+      ansible.builtin.get_url:
+        url: "{{ repository_key_url }}"
+        dest: "{{ _repository_key_workdir.path }}/repo.key"
+        mode: "0600"
+        # Always re-fetch. Without this, get_url issues a conditional request
+        # and keeps a previously downloaded file, so a run would verify and
+        # install stale bytes rather than what the configured URL serves today.
+        force: true
+        checksum: "{{ ('sha256:' ~ repository_key_sha256) if repository_key_sha256 else omit }}"
+      changed_when: false
+      check_mode: false
+
+    # Dearmored to the private directory, not straight into the keyring
+    # directory, so the fingerprint check below runs before anything reaches a
+    # trusted location.
+    - name: Convert to GPG format the repository key of {{ repository_key_label }}
+      ansible.builtin.command: >-
+        gpg --batch --yes --dearmor
+        -o {{ _repository_key_workdir.path }}/repo-keyring.gpg
+        {{ _repository_key_workdir.path }}/repo.key
+      changed_when: false
+      check_mode: false
+
+    # The next three tasks verify the key's identity, and they must stay
+    # *between* the dearmor above and the install below. Verifying after the
+    # install would fail the play with an unexpected key already sitting in a
+    # trusted keyring directory. The check reads the dearmored file rather than
+    # the download, because that is the exact byte sequence the install copies.
+    - name: Read the fingerprints of the repository key of {{ repository_key_label }}
+      ansible.builtin.command: "gpg --show-keys --with-colons {{ _repository_key_workdir.path }}/repo-keyring.gpg"
+      register: _repository_key_show
+      changed_when: false
+      check_mode: false
+
+    - name: Fail when no fingerprint can be read from the repository key of {{ repository_key_label }}
+      ansible.builtin.assert:
+        that:
+          - _repository_key_show.stdout_lines | select('match', '^fpr:') | list | length > 0
+        fail_msg: >-
+          No OpenPGP fingerprint could be read from {{ repository_key_url }}.
+          The downloaded file is not a usable public key, so its identity cannot
+          be established. Refusing to install it.
+        quiet: true
+
+    # Only the first key's fingerprint is checked below, and the install copies
+    # the whole file. A second primary key would reach the keyring unchecked.
+    - name: Fail when the file holds more than one key for {{ repository_key_label }}
+      ansible.builtin.assert:
+        that:
+          - _repository_key_show.stdout_lines | select('match', '^pub:') | list | length == 1
+        fail_msg: >-
+          {{ repository_key_url }} holds
+          {{ _repository_key_show.stdout_lines | select('match', '^pub:') | list | length }} keys,
+          and the role installs one verified key only. Refusing to install it.
+        quiet: true
+
+    - name: Fail when the accepted fingerprints are not a list for {{ repository_key_label }}
+      ansible.builtin.assert:
+        that:
+          - repository_key_fingerprints is not string
+          - repository_key_fingerprints is sequence
+        fail_msg: >-
+          `{{ repository_key_fingerprints_var }}` must be a list, but it is
+          {{ repository_key_fingerprints | type_debug }}. A bare string makes the
+          comparison iterate characters instead of fingerprints, so the mismatch
+          message below would be unreadable. Wrap the value in a list.
+        quiet: true
+
+    - name: Verify an accepted fingerprint matches the repository key of {{ repository_key_label }}
+      vars:
+        # gpg emits one `fpr:` record per key *and* per subkey; the primary
+        # key's record comes first, right after `pub:`. Taking the first match
+        # is load-bearing: matching any `fpr:` line would accept a subkey
+        # fingerprint as though it were the key's identity.
+        _repository_key_fpr_accepted: "{{ repository_key_fingerprints | map('replace', ' ', '') | map('upper') | list }}"
+      ansible.builtin.assert:
+        that:
+          - _repository_key_fpr_found in _repository_key_fpr_accepted
+        fail_msg: >-
+          The key served by {{ repository_key_url }} has fingerprint
+          {{ _repository_key_fpr_found }}, which is not accepted.
+          Expected one of: {{ _repository_key_fpr_accepted | join(', ') }}.
+          Refusing to install it. If the {{ repository_key_label }} signing key
+          has been rotated, verify the new fingerprint out-of-band and add it to
+          `{{ repository_key_fingerprints_var }}`.
+        quiet: true
+
+    - name: Install the repository keyring of {{ repository_key_label }}
+      ansible.builtin.copy:
+        src: "{{ _repository_key_workdir.path }}/repo-keyring.gpg"
+        dest: "{{ repository_key_ring_file }}"
+        mode: "0644"
+        remote_src: true
+      when: ansible_facts['os_family'] == 'Debian'
+
+    # rpm imports armored keys, so EL takes the download rather than the
+    # dearmored copy. Both are the same key: the fingerprint read above is the
+    # key's identity, not a hash of the file. `rpm_key` checks it a second time
+    # on the exact bytes it imports.
+    - name: Install for RPM the repository key of {{ repository_key_label }}
+      ansible.builtin.copy:
+        src: "{{ _repository_key_workdir.path }}/repo.key"
+        dest: "{{ repository_key_rpm_file }}"
+        mode: "0644"
+        remote_src: true
+      when: ansible_facts['os_family'] == 'RedHat'
+
+    - name: Import into the RPM database the repository key of {{ repository_key_label }}
+      ansible.builtin.rpm_key:
+        key: "{{ repository_key_rpm_file }}"
+        # The one fingerprint the check above matched. rpm_key reads a list as
+        # "every one of these", so passing the accepted list would fail as soon
+        # as a rollover adds a second entry.
+        fingerprint: "{{ _repository_key_fpr_found }}"
+        state: present
+      when: ansible_facts['os_family'] == 'RedHat'
+  always:
+    # Guarded so a missing path cannot raise inside `always` and mask the real
+    # failure that brought us here.
+    - name: Remove the private working directory for the key material of {{ repository_key_label }}
+      ansible.builtin.file:
+        path: "{{ _repository_key_workdir.path }}"
+        state: absent
+      when: _repository_key_workdir.path is defined
+      changed_when: false
+      check_mode: false

@@ -78,6 +78,7 @@
     # of a dependencies list. A comment that names the role is no reference.
     _reference: '^\s*(-\s+)?((name|role):\s*)?[''"]?[\w.]*opennms_repositories[''"]?\s*$'
     _main: "{{ lookup('ansible.builtin.file', _role ~ '/tasks/main.yml') }}"
+    _key_before_source: 'name: repository_key\n[\s\S]*name: Add the PostgreSQL package source'
   tasks:
     - name: No task or dependency of stub_pgsql reaches opennms_repositories
       ansible.builtin.assert:
@@ -87,10 +88,9 @@
         fail_msg: stub_pgsql reaches opennms_repositories again
         quiet: true
 
-    # The key conversion runs gpg, which minimal images do not ship.
-    - name: The role installs gnupg before it first runs gpg
+    - name: The role verifies the PostgreSQL key before it adds the source
       ansible.builtin.assert:
         that:
-          - _main is search('include_tasks:\s*"prerequisites-[\s\S]*gpg --batch')
-        fail_msg: stub_pgsql runs gpg before it includes prerequisites-<os_family>.yml
+          - _main is search(_key_before_source)
+        fail_msg: stub_pgsql adds its package source without repository_key first
         quiet: true
