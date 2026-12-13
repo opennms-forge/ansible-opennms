@@ -10,7 +10,7 @@ Releases follow [Semantic Versioning](https://semver.org/) with tags in the form
 - **MINOR** — new roles, new opt-in features, or coordinated upstream version bumps that require user action (e.g., Horizon major version, JDK major version).
 - **PATCH** — bug fixes and upstream version pins that don't change the user-facing contract.
 
-While the project is `v0.x`, breaking changes may land in MINOR bumps; flag them clearly in the release notes under an `### Breaking Changes` heading.
+While the project is `v0.x`, breaking changes may land in MINOR bumps; flag them clearly in the release notes under the `❤️‍🔥 Breaking changes & deprecations` heading.
 
 ## Where component versions live
 
@@ -53,13 +53,13 @@ Releases are created from `main` after all intended changes have merged. The rep
 
 3. **Decide the version bump** (MAJOR / MINOR / PATCH) using the rules above.
 
-4. **Create the GitHub release.** This both creates the tag at `main`'s HEAD and publishes the release notes. Use the template in the next section.
+4. **Create the GitHub release.** This both creates the tag at `main`'s HEAD and publishes the release notes. Write the notes with the template in the next section.
 
    ```bash
    gh release create vX.Y.Z \
-     --target main \
-     --title "vX.Y.Z — <headline>" \
-     --notes "$(cat release-notes.md)"
+     --target "$(git rev-parse origin/main)" \
+     --title vX.Y.Z \
+     --notes-file release-notes.md
    ```
 
    Pass `--draft` first if you want to review on github.com before publishing.
@@ -68,56 +68,115 @@ Releases are created from `main` after all intended changes have merged. The rep
 
 ## Release notes template
 
-Match the structure used by `v0.2.0` and `v0.3.0`. Group changes by Conventional Commit type, omitting empty sections.
+Every release uses this structure.
+Sections keep this order, and a section with no entries is dropped.
+The last two sections are specific to this collection and are always present.
+
+Classify every commit and merged PR since the last tag before writing:
+
+| Signal | Section |
+| --- | --- |
+| `!` after the type, a `BREAKING CHANGE:` footer, or a removed or renamed variable, role or playbook | Breaking changes & deprecations |
+| `feat` | New features & enhancements |
+| A fix or dependency bump that names a CVE or GHSA id | Security & performance |
+| `fix` | Bug fixes |
+| `perf`, or a change with a measured improvement | Security & performance |
+| `chore`, `ci`, `refactor`, `test`, `docs`, dependency bumps | Maintenance, when a contributor would notice it |
+
+Rules for the entries:
+
+- A breaking change names the exact variable, role or value, and shows a before-and-after snippet in the inventory format the user edits.
+- A feature is titled by what the user gets, not by the flag that turns it on, and shows the variable or command that activates it.
+- A bug fix states the symptom: `**[role]** Fixed issue where <trigger> caused <behaviour>.`
+- A security entry carries the advisory id, its severity and the affected component.
+- Dependency bumps share one line in Maintenance.
+- Every entry ends with its PR, and the issue it closes when that number differs: `(#332, closes #326)`.
+- The TL;DR is written last, one to three bullets, the breaking change first.
+- GitHub gives release headings no anchors, so refer to a section by its name, not by a link.
+- Thank outside contributors by name in a closing `## 🙏 Thanks` section.
 
 ```markdown
-## Overview
+# vX.Y.Z (YYYY-MM-DD)
 
-<One-paragraph headline: the most important user-visible change in this release.>
+[Full changelog](https://github.com/opennms-forge/ansible-opennms/compare/vPREV...vX.Y.Z)
 
----
+**TL;DR**
 
-## Changes since vPREV
+- <Theme 1, one sentence, the user outcome. Point to "⬆️ Upgrading from vPREV" when the first run needs action.>
+- <Theme 2>
+- <Theme 3>
 
-### Breaking Changes
-- **`role-name`**: <description> (#PR).
+## ❤️‍🔥 Breaking changes & deprecations
 
-### Features
-- **`role-name`**: <description> (#PR).
+### <Exact variable, role or value> <removed / renamed / now refused / new default>
 
-### Fixes
-- **`role-name`**: <description> (#PR).
+<What changed, and what happens on the first run without the migration.> (#PR, closes #issue)
 
-### Chores
-- <description>.
+Before:
 
----
+~~~yaml
+<old inventory>
+~~~
 
-## Component Versions
+After:
+
+~~~yaml
+<new inventory>
+~~~
+
+## 🚀 New features & enhancements
+
+### <Outcome the user gets>
+
+<Problem it solves, one sentence. How to turn it on, one sentence.> (#PR, closes #issue)
+
+~~~yaml
+<variable, command or output that shows it>
+~~~
+
+## 🐛 Bug fixes
+
+- **[<role>]** Fixed issue where <trigger> caused <behaviour>. (#PR, closes #issue)
+
+## 👮 Security & performance
+
+- **<CVE or GHSA id>, <Low / Medium / High / Critical>:** <affected component and scope>. <What the fix does.> (#PR)
+- **Performance:** <before and after, with the workload>. (#PR)
+
+## 🧼 Maintenance & under the hood
+
+- <CI, tests, refactoring: one line each, only when a contributor would notice.> (#PR)
+- Dependency updates: <name version>, <name version> (#PR, #PR)
+
+## 📦 Component versions
 
 | Component | Version |
-|-----------|---------|
-| OpenNMS Horizon | X.Y.Z |
+| --- | --- |
+| OpenNMS Horizon | X.Y.Z (minimum X.Y.Z) |
 | PostgreSQL | X |
 | Apache Kafka (KRaft) | X.Y.Z |
-| OpenJDK | X |
+| OpenJDK | <version per component> |
 | Grafana | X.Y.Z |
 | Elasticsearch | X.Y.Z |
 | Grafana Mimir | X.Y.Z |
+| VictoriaMetrics | X.Y.Z |
 | Prometheus JMX Exporter | X.Y.Z |
+| OpenNMS Prometheus remote-write plugin | X.Y.Z |
+| Pyroscope Java agent | X.Y.Z |
+| Grafana Pyroscope (server) | X.Y.Z |
 
----
+<"Changed since vPREV: <component> <old> to <new>, ..." or "No component changed since vPREV.">
 
-## Upgrading from vPREV
+## ⬆️ Upgrading from vPREV
 
-<Concrete steps. If a re-run of the playbook is sufficient, say so. If there are manual cleanup steps (e.g., dpkg recovery, config migration), list the exact commands.>
+<Concrete steps. If a re-run of the playbook is sufficient, say so. List what to check before the first run, then the exact commands, including manual steps such as dpkg recovery or config migration.>
 
-```bash
+~~~bash
 ansible-playbook -i inventory/opennms-stack.yml opennms-playbook.yml
+~~~
 ```
 
-**Full changelog:** https://github.com/opennms-forge/ansible-opennms/compare/vPREV...vX.Y.Z
-```
+[v0.19.0](https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.19.0) is a filled example.
 
 ## Ansible Galaxy publishing
 
