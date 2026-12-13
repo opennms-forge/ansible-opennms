@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-13
+
 ### Breaking Changes
 - `opennms_sentinel` serves Karaf's HTTP on its own port, `opennms_sentinel_http_port` (default `8381`), in place of the package default `8181`. Minion and Sentinel packages both use `8181`, so on a host that runs both, whichever started first took the port, and the Minion readiness probe could reach Sentinel and fail the run. Sentinel moves on its next run and restarts once. Anything that reaches Sentinel's REST API or health check on `8181`, such as a monitor or a firewall rule, must move to `8381`, or set `opennms_sentinel_http_port: 8181` on a host without Minion. Minion keeps `8181`. On a host where Sentinel already holds `8181`, the Minion play runs before the Sentinel play and stops before its probe: stop Sentinel and restart Minion (`systemctl stop sentinel && systemctl restart minion`) before the first run (#322).
 - `stub_elasticsearch` takes its package source from one base URL, `es_repo_base_url` (default `https://artifacts.elastic.co/packages`), and appends `<major>.x/apt` or `<major>.x/yum` for the major it installs. `es_repo_url` and `es_yum_repo_url` are removed, and an inventory that still sets either is refused before anything changes. A mirror with Elastic's layout now serves the 8.19 step too, so a node behind a mirror no longer needs 8.19 installed by hand. A mirror with another layout cannot be used. A node below 8.19 headed for 9 or later needs the `8.x` tree below the base; without it the run stops at the 8.19 step, after the role has rewritten the package source (#313).
@@ -461,6 +463,7 @@ and `vm-single` are unaffected.
 - Renovate configuration for automated Ansible Galaxy collection updates.
 - CI on standard GitHub-hosted runners with SHA-pinned actions and Dependabot.
 
+[0.19.0]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.19.0
 [0.18.0]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.18.0
 [0.17.2]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.17.2
 [0.17.1]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.17.1
