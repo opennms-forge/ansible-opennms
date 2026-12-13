@@ -72,6 +72,26 @@
             mode: "0755"
           changed_when: false
 
+        - name: Run the task in check mode before the package installed the file
+          ansible.builtin.include_tasks:
+            file: ../roles/opennms_sentinel/tasks/34-http-port.yml
+            apply:
+              check_mode: true
+          vars:
+            opennms_sentinel_home: "{{ _work.path }}"
+
+        - name: Note the file after the check-mode run
+          ansible.builtin.stat:
+            path: "{{ _file }}"
+          register: _dry
+
+        - name: A check-mode run on a missing file passes and writes nothing
+          ansible.builtin.assert:
+            that:
+              - not _dry.stat.exists
+              - _restarts | int == 0
+            quiet: true
+
         - name: Write the file the package ships
           ansible.builtin.copy:
             content: "{{ _stock }}"
