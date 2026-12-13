@@ -237,6 +237,7 @@ To size the heap fully by hand, set `opennms_jvm_heap_percent: 0`. The block is 
 ## Startup readiness
 
 After starting `minion.service`, the role polls `http://localhost:8181/minion/rest/health/probe?tag=local` until it returns 200. The `local` tag limits the probe to Karaf's bundle check, so a Minion deployed before Kafka or Core is reachable still passes. The role fails when the probe never succeeds.
+Before the probe, the role checks which service listens on 8181. When it is not `minion.service`, for example Sentinel on a host deployed before Sentinel moved to 8381, the run stops at once and names the service and the commands that free the port.
 
 | Variable | Purpose |
 |---|---|

@@ -316,6 +316,45 @@
     - minion
     - systemd
 
+# Minion serves its REST API and the probe below on 8181. When another service
+# holds the port, Minion cannot bind it and the probe would retry until it gives
+# up with an HTTP error from that service. Name the service now instead.
+# Sentinel served on 8181 too before the Sentinel role moved it to 8381.
+- name: Find the service that listens on the Minion HTTP port
+  ansible.builtin.shell: |
+    set -o pipefail
+    pid=$(ss -ltnpH 'sport = :8181' | sed -n 's/.*pid=\([0-9]*\).*/\1/p' | head -n 1)
+    if [ -n "$pid" ]; then ps -o unit= -p "$pid"; fi
+  args:
+    executable: /bin/bash
+  register: _opennms_minion_port_holder
+  changed_when: false
+  when:
+    - not (skip_minion_startup | bool)
+    - not ansible_check_mode
+  tags:
+    - opennms
+    - minion
+    - systemd
+
+- name: Refuse a Minion HTTP port held by another service
+  ansible.builtin.assert:
+    that:
+      - _opennms_minion_port_holder.stdout | trim in ['', 'minion.service']
+    fail_msg: >-
+      {{ _opennms_minion_port_holder.stdout | trim }} listens on port 8181, which Minion needs for its REST API and readiness probe.
+      Free the port, restart Minion and run the playbook again.
+      For Sentinel on a host deployed before Sentinel moved to 8381, run
+      `systemctl stop sentinel && systemctl restart minion`; the Sentinel play then starts Sentinel on its own port.
+    quiet: true
+  when:
+    - not (skip_minion_startup | bool)
+    - not ansible_check_mode
+  tags:
+    - opennms
+    - minion
+    - systemd
+
 # systemd reports the unit started as soon as the launcher returns; Karaf needs
 # longer to bring its bundles up. `tag=local` limits the probe to the bundle
 # check, so a Minion deployed before Kafka or Core is reachable still passes.
