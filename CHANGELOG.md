@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - `_ansible.timeseries.properties` is the only file in which `opennms_core` sets `org.opennms.timeseries.strategy`, and `_ansible.remotewrite.properties` is removed from the host. The role sets `integration` when the plugin is enabled, unless `opennms_properties_timeseries` sets a strategy (#341).
+- `opennms_core` drops the defaults `iplike_version` and `iplike_pkg_version`. No task read them (#341).
 
 ## [0.19.0] - 2026-12-13
 

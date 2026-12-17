@@ -15,9 +15,6 @@ jrrd2_pkg_version: "{{ jrrd2_version }}.*"
 rrdtool_version: 1
 rrdtool_pkg_version: "{{ rrdtool_version }}.*"
 
-iplike_version: 2
-iplike_pkg_version: "{{ iplike_version }}.*"
-
 # Prometheus JMX exporter - off by default. Set the port it should listen on,
 # such as 9299, and the role installs the pinned exporter from
 # `prom_jmx_exporter`, appends its -javaagent option to
