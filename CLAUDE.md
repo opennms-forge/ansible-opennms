@@ -16,6 +16,7 @@ make check-flow-adapters  # the Core flow adapter switch and the Sentinel adapte
 make check-platform       # every role's platform check refuses and accepts the right platforms, on fake facts
 make check-horizon-version-floor  # Core, Minion and Sentinel refuse an opennms_version below 37.0.0
 make check-jvm-heap       # the opennms_jvm_heap rule sets the right heap and refuses too small a host, on fake RAM facts
+make check-remotewrite-plugin  # Core's remote-write plugin cleanup, on scratch files with a fake service manager
 make verify               # the checks above, plus check-kafka-disk-budget
 ansible-playbook -i tests/render/fixtures/<name>/hosts.yml tests/check-rendered-config.yml -e fixture=<name>   # one fixture
 ansible-playbook -i inventory/simple-stack.yml opennms-playbook.yml   # colocated test rig

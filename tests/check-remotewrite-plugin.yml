@@ -1,0 +1,193 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs the remote-write plugin cleanup of opennms_core on scratch directories
+# and checks which files are left, then the guard for the removed variables and
+# the single properties file that sets the time-series strategy.
+#
+# Why this exists: the cleanup stops Core and deletes its Karaf cache. It may
+# do that only when the role left something behind, and it may delete only what
+# the role wrote. `fake_service` stands in for systemd, so no service is
+# touched.
+#
+#   ansible-playbook tests/check-remotewrite-plugin.yml
+- name: Verify the remote-write plugin cleanup of opennms_core
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  module_defaults:
+    ansible.builtin.service:
+      use: fake_service
+  vars:
+    _role: "{{ playbook_dir }}/../roles/opennms_core"
+    # One KAR carries no version, so a person put it there. `other.*` belongs
+    # to another plugin.
+    _seed:
+      - data/cache/bundle1/state.json
+      - data/history.txt
+      - data/kar/plugin/feature.xml
+      - deploy/opennms-prometheus-remotewrite-plugin-2.1.0.kar
+      - deploy/opennms-prometheus-remotewrite-plugin-2.2.0.kar
+      - deploy/opennms-prometheus-remotewrite-plugin.kar
+      - deploy/other.kar
+      - etc/featuresBoot.d/other.boot
+      - etc/featuresBoot.d/tss-prometheus.boot
+      - etc/opennms.properties.d/_ansible.remotewrite.properties
+      - etc/opennms.properties.d/_ansible.timeseries.properties
+      - etc/org.opennms.plugins.tss.prometheus.cfg
+    _kept:
+      - data/history.txt
+      - deploy/opennms-prometheus-remotewrite-plugin.kar
+      - deploy/other.kar
+      - etc/featuresBoot.d/other.boot
+      - etc/opennms.properties.d/_ansible.timeseries.properties
+      - etc/org.opennms.plugins.tss.prometheus.cfg
+    _boot:
+      - etc/featuresBoot.d/tss-prometheus.boot
+    _clean_on: "{{ _seed | reject('search', 'plugin-2|_ansible.remotewrite') | list }}"
+    _clean_off: "{{ _clean_on | difference(_boot) }}"
+    _cases:
+      - {name: "on", setting: {enabled: true}, left: "{{ _kept + _boot }}"}
+      - {name: "off", setting: {enabled: false}, left: "{{ _kept }}"}
+      - {name: "off as a string", setting: {enabled: "false"}, left: "{{ _kept }}"}
+      - {name: "enabled not set", setting: {write_url: "http://x"}, left: "{{ _kept }}"}
+      # Nothing to remove: the Karaf cache must survive.
+      - {name: "on, nothing to remove", setting: {enabled: true}, seed: "{{ _clean_on }}", left: "{{ _clean_on }}"}
+      - {name: "off, nothing to remove", setting: {enabled: false}, seed: "{{ _clean_off }}", left: "{{ _clean_off }}"}
+    _results: []
+    _refusals: []
+  handlers:
+    - name: Restart opennms
+      ansible.builtin.debug:
+        msg: restart skipped in the check
+  tasks:
+    - name: Run the cleanup on each case
+      ansible.builtin.include_tasks: remotewrite-cleanup-case.yml
+      loop: "{{ _cases }}"
+      loop_control:
+        loop_var: _case
+        label: "{{ _case.name }}"
+
+    - name: The cleanup leaves exactly the expected files
+      ansible.builtin.assert:
+        that:
+          - item.left == item.expected
+        fail_msg: >-
+          {{ item.name }}: deleted by mistake {{ item.expected | difference(item.left) }},
+          left behind {{ item.left | difference(item.expected) }}
+        quiet: true
+      loop: "{{ _results }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Every case was run
+      ansible.builtin.assert:
+        that:
+          - _results | length == _cases | length
+        quiet: true
+
+    # The find task looks for the files, so a run interrupted before they are
+    # gone is finished by the next one. Core must not run while its cache goes.
+    - name: The cleanup stops Core first and deletes the files it looks for last
+      vars:
+        _tasks: "{{ lookup('ansible.builtin.file', _role ~ '/tasks/22-timeseries-plugin-cleanup.yml') | from_yaml }}"
+        _steps: "{{ (_tasks | selectattr('block', 'defined') | first).block | map('string') | list }}"
+      ansible.builtin.assert:
+        that:
+          - _steps | length == 3
+          - "'stopped' in _steps[0]"
+          - "'data/cache' in _steps[1] and 'data/kar' in _steps[1]"
+          - "'opennms_remotewrite_leftovers.files' in _steps[2]"
+        quiet: true
+
+    # Behind the setup, so the KAR is not removed before the boot file is there,
+    # and without a condition, because a switched-off Core needs it most.
+    - name: The role runs the cleanup on every Core, after the setup
+      vars:
+        # selectattr reads a dot as a nested key, so the module name loses them.
+        _includes: >-
+          {{ lookup('ansible.builtin.file', _role ~ '/tasks/main.yml')
+             | replace('ansible.builtin.include_tasks:', 'include_tasks:') | from_yaml
+             | selectattr('include_tasks', 'defined') | list }}
+        _order: "{{ _includes | map(attribute='include_tasks') | list }}"
+        _cleanup: "{{ _includes | selectattr('include_tasks', 'equalto', '22-timeseries-plugin-cleanup.yml') | list }}"
+      ansible.builtin.assert:
+        that:
+          - _cleanup | length == 1
+          - "'when' not in _cleanup[0]"
+          - _order.index('22-timeseries-plugin.yml') < _order.index('22-timeseries-plugin-cleanup.yml')
+        quiet: true
+
+    # The cleanup stops Core and a failed run drops the queued restart, so a
+    # rerun under the same tag filter must start Core itself.
+    - name: A run filtered to timeseries starts Core
+      vars:
+        _start: >-
+          {{ lookup('ansible.builtin.file', _role ~ '/tasks/main.yml') | from_yaml
+             | selectattr('name', 'defined') | selectattr('name', 'search', '^Start systemd unit for OpenNMS') | list }}
+      ansible.builtin.assert:
+        that:
+          - _start | length == 1
+          - "'timeseries' in _start[0].tags"
+        quiet: true
+
+    - name: Accept a host without the removed variables
+      ansible.builtin.include_tasks: ../roles/opennms_core/tasks/00-remotewrite-guards.yml
+
+    - name: Run the guard with opennms_remotewrite_version
+      ansible.builtin.include_tasks: remotewrite-guard-case.yml
+      vars:
+        _removed: opennms_remotewrite_version
+        opennms_remotewrite_version: 2.1.0
+
+    - name: Run the guard with opennms_remotewrite_kar_url
+      ansible.builtin.include_tasks: remotewrite-guard-case.yml
+      vars:
+        _removed: opennms_remotewrite_kar_url
+        opennms_remotewrite_kar_url: https://mirror.example.org/plugin.kar
+
+    - name: Run the guard with opennms_remotewrite_feature
+      ansible.builtin.include_tasks: remotewrite-guard-case.yml
+      vars:
+        _removed: opennms_remotewrite_feature
+        opennms_remotewrite_feature: my-feature
+
+    - name: The guard refuses each removed variable and names it
+      ansible.builtin.assert:
+        that:
+          - _refusals | length == 3
+          - _refusals | rejectattr('refused') | list | length == 0
+        fail_msg: "Outcome per variable: {{ _refusals }}"
+        quiet: true
+
+    # opennms-benchmark renders the template by path, without the role defaults,
+    # so opennms_remotewrite is undefined there, as it is in this play.
+    - name: The time-series template renders without opennms_remotewrite
+      vars:
+        opennms_properties_timeseries:
+          rrd.binary: /usr/bin/rrdtool
+        _text: "{{ lookup('ansible.builtin.template', _role ~ '/templates/etc/opennms.properties.d/_ansible.timeseries.properties.j2') }}"
+      ansible.builtin.assert:
+        that:
+          - opennms_remotewrite is not defined
+          - "'rrd.binary=/usr/bin/rrdtool' in _text"
+          - "'org.opennms.timeseries.strategy' not in _text"
+        quiet: true
+
+    # Core reads the directory in alphabetical order and the last file wins, so
+    # a second file would override the first without a message.
+    - name: One template sets the time-series strategy
+      vars:
+        _setters: >-
+          {% set found = [] %}
+          {% for path in query('ansible.builtin.fileglob', _role ~ '/templates/etc/opennms.properties.d/*') %}
+          {% if 'org.opennms.timeseries.strategy' in lookup('ansible.builtin.file', path) %}
+          {% set _ = found.append(path | basename) %}
+          {% endif %}
+          {% endfor %}
+          {{ found | join(' ') }}
+      ansible.builtin.assert:
+        that:
+          - _setters | trim == '_ansible.timeseries.properties.j2'
+        fail_msg: "These templates set the strategy: {{ _setters | trim }}"
+        quiet: true

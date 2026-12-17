@@ -1,0 +1,9 @@
+---
+render_role: opennms_core
+
+# The plugin enabled with the strategy kept on RRD, which is how Horizon writes
+# to RRD and to the remote backend in parallel. The operator's strategy must
+# win, and the file must set it once.
+render_files:
+  - name: _ansible.timeseries.properties
+    src: etc/opennms.properties.d/_ansible.timeseries.properties.j2

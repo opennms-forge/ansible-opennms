@@ -8,3 +8,5 @@ render_role: opennms_core
 render_files:
   - name: org.opennms.plugins.tss.prometheus.cfg
     src: etc/org.opennms.plugins.tss.prometheus.cfg.j2
+  - name: _ansible.timeseries.properties
+    src: etc/opennms.properties.d/_ansible.timeseries.properties.j2

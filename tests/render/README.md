@@ -51,8 +51,9 @@ tests/
 | `mimir-cluster` | `stub_mimir` → `mimir-dicts.yml` | the cluster form: sorted `join_members` from members declared out of order, replication 3, memberlist rings, S3 storage |
 | `sentinel-flow-adapters` | `opennms_sentinel` → four `org.opennms.features.telemetry.adapters-<alias>.cfg`, plus one with two adapters | the default queue names and adapter classes, which must match the Minion parsers, and that the adapter index counts up |
 | `sentinel-jvm-heap` | `opennms_sentinel` → `heap-env` | the heap from the opennms_jvm_heap role as `JAVA_MIN_MEM` and `JAVA_MAX_MEM`, single-quoted, in MB |
-| `remotewrite-default` | `opennms_core` → `org.opennms.plugins.tss.prometheus.cfg` | that the role defaults render the three-line file from before the optional write settings existed |
-| `remotewrite-tuned` | `opennms_core` → `org.opennms.plugins.tss.prometheus.cfg` | every optional write setting, declared out of order: the plugin property names, table order, and booleans rendered `true`/`false` |
+| `remotewrite-default` | `opennms_core` → `org.opennms.plugins.tss.prometheus.cfg`, `_ansible.timeseries.properties` | that the role defaults render the three-line file from before the optional write settings existed, and set no time-series strategy |
+| `remotewrite-tuned` | `opennms_core` → `org.opennms.plugins.tss.prometheus.cfg`, `_ansible.timeseries.properties` | every optional write setting, declared out of order: the plugin property names, table order, and booleans rendered `true`/`false`; the enabled plugin sets the strategy to `integration` |
+| `remotewrite-own-strategy` | `opennms_core` → `_ansible.timeseries.properties` | an operator's time-series strategy wins over the plugin's and appears once |
 
 The Kafka pair and the Mimir pair exist for the same reason. Either alone would pass while the shape logic was broken; the difference between them is the assertion.
 

@@ -1,0 +1,20 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# One case of check-remotewrite-plugin.yml: runs the guard of opennms_core with
+# the removed variable `_removed` set by the caller, and appends to `_refusals`
+# whether the guard refused it with a message that names it.
+- name: Run the guard with one removed variable set
+  block:
+    - name: Run the guard
+      ansible.builtin.include_tasks: ../roles/opennms_core/tasks/00-remotewrite-guards.yml
+
+    - name: Record that the host was accepted
+      ansible.builtin.set_fact:
+        _refusals: "{{ _refusals + [{'name': _removed, 'refused': false}] }}"
+  rescue:
+    - name: Record that the host was refused
+      vars:
+        _msg: "{{ ansible_failed_result.msg | default('the include itself failed') }}"
+      ansible.builtin.set_fact:
+        _refusals: "{{ _refusals + [{'name': _removed, 'refused': _msg is search(_removed) and _msg is search('Horizon'), 'msg': _msg}] }}"

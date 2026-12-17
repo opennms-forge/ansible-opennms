@@ -15,9 +15,6 @@ jrrd2_pkg_version: "{{ jrrd2_version }}.*"
 rrdtool_version: 1
 rrdtool_pkg_version: "{{ rrdtool_version }}.*"
 
-iplike_version: 2
-iplike_pkg_version: "{{ iplike_version }}.*"
-
 # Prometheus JMX exporter - off by default. Set the port it should listen on,
 # such as 9299, and the role installs the pinned exporter from
 # `prom_jmx_exporter`, appends its -javaagent option to
@@ -258,15 +255,15 @@ opennms_properties_webapp: {}
   # org.eclipse.jetty.server.Request.maxFormContentSize: 200000
   # org.opennms.netmgt.jetty.relativeRedirectAllowed=true
 
-# Prometheus remote_write time-series plugin (opennms-prometheus-remotewrite-plugin).
-# Enable per-deployment. Serves any remote_write backend — Mimir, VictoriaMetrics,
-# Cortex, Thanos — via write_url.
+# Prometheus remote_write time-series plugin, which Horizon ships. Enable
+# per-deployment. Serves any remote_write backend (Mimir, VictoriaMetrics,
+# Cortex, Thanos) via write_url.
 opennms_remotewrite:
   enabled: false
   write_url: "http://localhost:8080/api/v1/push"
   read_url: "http://localhost:8080/prometheus/api/v1"
   organization_id: ""
-  # Optional plugin 2.2.0 write settings, rendered only when set; an unset key
+  # Optional plugin write settings, rendered only when set; an unset key
   # takes the plugin default. The key-to-property table is in vars/main.yml and
   # the role README; an unknown key fails the run.
   # async_writes: true
@@ -276,13 +273,6 @@ opennms_remotewrite:
   # batch_max_retries, batch_retry_backoff_ms, batch_enqueue_timeout_ms
   # external_tags_enabled, external_tags_cache_size, external_tags_queue_size,
   # external_tags_threads, external_tags_preload
-# Bare version; the URL below supplies the "v" that upstream's release tags use.
-# extractVersion keeps Renovate from writing the raw `v`-prefixed tag, which
-# would compose a double-"v" URL that 404s.
-# renovate: datasource=github-releases depName=OpenNMS-Plugins/opennms-prometheus-remotewrite-plugin extractVersion=^v?(?<version>.+)$
-opennms_remotewrite_version: 2.2.0
-opennms_remotewrite_kar_url: "https://github.com/OpenNMS-Plugins/opennms-prometheus-remotewrite-plugin/releases/download/v{{ opennms_remotewrite_version }}/opennms-prometheus-remotewrite-plugin.kar"
-opennms_remotewrite_feature: "opennms-plugins-prometheus-remotewrite"
 
 # OpenNMS packages pinned by the APT preferences file this role writes, so a
 # routine `apt upgrade` cannot move them. System packages (rrdtool, jrrd2,

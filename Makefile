@@ -1,6 +1,6 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
-.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-repository-key check-sentinel-http-port check-ci-gates verify
+.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-repository-key check-sentinel-http-port check-remotewrite-plugin check-ci-gates verify
 
 help:
 	@echo "Targets:"
@@ -21,8 +21,9 @@ help:
 	@echo "  check-core-package-config  Run Core's check for configuration files a package upgrade left unmerged"
 	@echo "  check-repository-key  Run the shared repository-key check on a throwaway key with a subkey"
 	@echo "  check-sentinel-http-port  Run the Sentinel Karaf HTTP port task on scratch files"
+	@echo "  check-remotewrite-plugin  Run the remote-write plugin cleanup of Core on scratch files"
 	@echo "  check-ci-gates       Fail when a check verify runs has no step in CI"
-	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap + check-es-upgrade-path + check-pgsql-cluster-version + check-core-package-config + check-repository-key + check-sentinel-http-port + check-ci-gates"
+	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap + check-es-upgrade-path + check-pgsql-cluster-version + check-core-package-config + check-repository-key + check-sentinel-http-port + check-remotewrite-plugin + check-ci-gates"
 
 deps:
 	ansible-galaxy collection install -r requirements.yml
@@ -153,8 +154,15 @@ check-repository-key:
 check-sentinel-http-port:
 	ansible-playbook tests/check-sentinel-http-port.yml
 
+# Runs Core's remote-write plugin cleanup against scratch directories, with a
+# fake service manager: it stops Core and deletes the Karaf cache, so it may
+# act only on files the role wrote. Also checks that the removed variables are
+# refused and that one properties file sets the time-series strategy.
+check-remotewrite-plugin:
+	ansible-playbook tests/check-remotewrite-plugin.yml
+
 # Every check verify runs. CI runs each one as its own step.
-VERIFY_TARGETS := lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-repository-key check-sentinel-http-port check-ci-gates
+VERIFY_TARGETS := lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-repository-key check-sentinel-http-port check-remotewrite-plugin check-ci-gates
 
 # Fails when a check in VERIFY_TARGETS has no step in the CI workflow. The
 # other lines run the check on fixture workflows and expect it to refuse a

@@ -1,0 +1,20 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Transition guard for #341. A pinned version or a mirror URL would otherwise be
+# dropped in silence, and the host would run the plugin Horizon ships instead of
+# the one its inventory names. Remove it a release or two after this ships.
+- name: Refuse the removed remote_write plugin variables
+  ansible.builtin.assert:
+    that:
+      - _remotewrite_removed_found | length == 0
+    fail_msg: >-
+      This role no longer reads {{ _remotewrite_removed_found | join(', ') }}.
+      Horizon ships the Prometheus remote-write plugin, so the role downloads
+      none, and the plugin version follows opennms_version. Remove the variable
+      from your inventory. opennms_remotewrite still configures the plugin.
+    quiet: true
+  vars:
+    _remotewrite_removed_found: "{{ query('ansible.builtin.varnames', '^opennms_remotewrite_(version|kar_url|feature)$') }}"
+  tags:
+    - always

@@ -1,0 +1,55 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Removes what this role installed for the remote-write plugin and this Core no
+# longer needs: the KARs from before Horizon shipped the plugin, the properties
+# file that used to set the time-series strategy, and the boot file when the
+# plugin is switched off. A KAR without a version in its name is not the
+# role's, and the plugin's .cfg does nothing without the plugin, so both stay.
+- name: Look for remote_write plugin files this Core no longer needs
+  ansible.builtin.find:
+    paths:
+      - "{{ opennms_home }}/deploy"
+      - "{{ opennms_home }}/etc/featuresBoot.d"
+      - "{{ opennms_home }}/etc/opennms.properties.d"
+    patterns: >-
+      {{ ['opennms-prometheus-remotewrite-plugin-*.kar', '_ansible.remotewrite.properties']
+         + ([] if opennms_remotewrite.enabled | default(false) | bool else ['tss-prometheus.boot']) }}
+  register: opennms_remotewrite_leftovers
+  tags:
+    - core
+    - timeseries
+
+# Core keeps the features it installed in data/cache and starts them again
+# whether or not their files still exist, so deleting the files alone leaves
+# the plugin running. Without the cache, Karaf installs its features from the
+# boot files at the next start. It writes the cache while it runs, hence the
+# stop. The files the task above looks for go last, so an interrupted run is
+# finished by the next one.
+- name: Remove the remote_write plugin files and the Karaf cache
+  when: opennms_remotewrite_leftovers.files | length > 0
+  tags:
+    - core
+    - timeseries
+  block:
+    - name: Stop OpenNMS before its Karaf cache is removed
+      ansible.builtin.service:
+        name: opennms.service
+        state: stopped
+
+    - name: Delete the Karaf cache and the unpacked KARs
+      ansible.builtin.file:
+        path: "{{ opennms_home }}/{{ item }}"
+        state: absent
+      loop:
+        - data/cache
+        - data/kar
+
+    - name: Delete the remote_write plugin files
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ opennms_remotewrite_leftovers.files }}"
+      loop_control:
+        label: "{{ item.path }}"
+      notify: Restart opennms

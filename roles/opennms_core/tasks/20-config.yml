@@ -8,12 +8,13 @@
     owner: opennms
     group: opennms
     mode: "0640"
-  with_dict: "{{ opennms_properties_timeseries }}"
   notify:
     - Restart opennms
   tags:
     - opennms
     - configuration
+    - core
+    - timeseries
 
 - name: Configure webapp for OpenNMS {{ opennms_distribution }}
   ansible.builtin.template:

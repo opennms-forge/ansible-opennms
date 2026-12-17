@@ -23,7 +23,7 @@ opennms_component: core
 _opennms_apt_preferences_file: /etc/apt/preferences.d/99-opennms-{{ opennms_component }}.pref
 _opennms_unattended_blacklist_file: /etc/apt/apt.conf.d/51-opennms-{{ opennms_component }}-blacklist
 
-# Optional remote-write plugin 2.2.0 write settings: `opennms_remotewrite` key
+# Optional remote-write plugin write settings: `opennms_remotewrite` key
 # to the plugin property it renders as. The template renders a key only when it
 # is set, in this order; 22-timeseries-plugin.yml rejects a key not listed here
 # or among the four base keys, so a misspelling fails the run instead of

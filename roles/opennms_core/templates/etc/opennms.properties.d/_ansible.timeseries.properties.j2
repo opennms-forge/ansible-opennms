@@ -7,3 +7,10 @@
 {% for (key, value) in opennms_properties_timeseries.items() %}
 {{ key }}={{ value }}
 {% endfor %}
+{# The only file that sets the strategy. A strategy in the dict wins: Horizon
+   writes to RRD and to the remote-write plugin in parallel when it stays on
+   RRD. opennms-benchmark renders this file without the role defaults. #}
+{% if (opennms_remotewrite | default({})).enabled | default(false) | bool
+      and 'org.opennms.timeseries.strategy' not in opennms_properties_timeseries %}
+org.opennms.timeseries.strategy=integration
+{% endif %}
