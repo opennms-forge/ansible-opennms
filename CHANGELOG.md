@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-18
+
 ### Breaking Changes
 - `opennms_core` uses the Prometheus remote-write plugin that Horizon ships and downloads none. `opennms_remotewrite_version`, `opennms_remotewrite_kar_url` and `opennms_remotewrite_feature` are removed, and an inventory that still sets one is refused before the role changes anything. The next run on a Core that has the plugin KAR from an earlier version stops Core, deletes the KAR and the Karaf cache (`data/cache`, `data/kar`), and starts Core again, unless `skip_startup` is true. A feature installed by hand in the Karaf shell without a boot file in `etc/featuresBoot.d` is lost (#341).
 - `opennms_remotewrite.enabled: false` switches the plugin off. It used to leave the plugin running on a Core where the role had enabled it before. A Core that is off in the inventory but still writes to the remote backend moves to the strategy in `opennms_properties_timeseries` on its next run, RRD by default. Its graphs start empty, and the old data stays in the backend. To keep the remote backend, set `enabled: true` (#341).
@@ -471,6 +473,7 @@ and `vm-single` are unaffected.
 - Renovate configuration for automated Ansible Galaxy collection updates.
 - CI on standard GitHub-hosted runners with SHA-pinned actions and Dependabot.
 
+[0.20.0]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.20.0
 [0.19.0]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.19.0
 [0.18.0]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.18.0
 [0.17.2]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.17.2
