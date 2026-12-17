@@ -118,6 +118,19 @@
           - _order.index('22-timeseries-plugin.yml') < _order.index('22-timeseries-plugin-cleanup.yml')
         quiet: true
 
+    # The cleanup stops Core and a failed run drops the queued restart, so a
+    # rerun under the same tag filter must start Core itself.
+    - name: A run filtered to timeseries starts Core
+      vars:
+        _start: >-
+          {{ lookup('ansible.builtin.file', _role ~ '/tasks/main.yml') | from_yaml
+             | selectattr('name', 'defined') | selectattr('name', 'search', '^Start systemd unit for OpenNMS') | list }}
+      ansible.builtin.assert:
+        that:
+          - _start | length == 1
+          - "'timeseries' in _start[0].tags"
+        quiet: true
+
     - name: Accept a host without the removed variables
       ansible.builtin.include_tasks: ../roles/opennms_core/tasks/00-remotewrite-guards.yml
 
