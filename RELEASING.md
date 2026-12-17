@@ -161,7 +161,6 @@ After:
 | Grafana Mimir | X.Y.Z |
 | VictoriaMetrics | X.Y.Z |
 | Prometheus JMX Exporter | X.Y.Z |
-| OpenNMS Prometheus remote-write plugin | X.Y.Z |
 | Pyroscope Java agent | X.Y.Z |
 | Grafana Pyroscope (server) | X.Y.Z |
 

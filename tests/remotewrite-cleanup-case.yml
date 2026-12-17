@@ -1,0 +1,58 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# One case of check-remotewrite-plugin.yml: builds a scratch OPENNMS_HOME with
+# the files in `_case.seed`, default `_seed`, runs the plugin cleanup of
+# opennms_core on it, and appends the files that are left to `_results`. A
+# block cannot loop, so the case lives in its own file.
+- name: Create a scratch OPENNMS_HOME
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: remotewrite-plugin
+  register: _home
+  changed_when: false
+
+- name: Run the cleanup, then remove the scratch OPENNMS_HOME
+  vars:
+    _files: "{{ _case.seed | default(_seed) }}"
+  block:
+    - name: Create the directories of the case
+      ansible.builtin.file:
+        path: "{{ _home.path }}/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ _files | map('dirname') | unique }}"
+      changed_when: false
+
+    - name: Create the files of the case
+      ansible.builtin.copy:
+        content: ""
+        dest: "{{ _home.path }}/{{ item }}"
+        mode: "0644"
+      loop: "{{ _files }}"
+      changed_when: false
+
+    - name: Run the cleanup with the plugin {{ _case.name }}
+      ansible.builtin.include_tasks: ../roles/opennms_core/tasks/22-timeseries-plugin-cleanup.yml
+      vars:
+        opennms_home: "{{ _home.path }}"
+        opennms_remotewrite: "{{ _case.setting }}"
+
+    - name: List what is left
+      ansible.builtin.find:
+        paths: "{{ _home.path }}"
+        recurse: true
+      register: _left
+
+    - name: Record what is left
+      ansible.builtin.set_fact:
+        _results: >-
+          {{ _results + [{'name': _case.name, 'expected': _case.left | sort,
+                          'left': _left.files | map(attribute='path')
+                                  | map('replace', _home.path ~ '/', '') | sort}] }}
+  always:
+    - name: Remove the scratch OPENNMS_HOME
+      ansible.builtin.file:
+        path: "{{ _home.path }}"
+        state: absent
+      changed_when: false

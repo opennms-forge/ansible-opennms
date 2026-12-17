@@ -1,14 +1,12 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
-# Install + configure the opennms-prometheus-remotewrite-plugin so OpenNMS writes
-# metrics to any Prometheus remote_write backend (Mimir, VictoriaMetrics, ...).
-# This task also sets the time-series strategy to the integration layer via
-# _ansible.remotewrite.properties (org.opennms.timeseries.strategy=integration).
-# Note: the default opennms_properties_timeseries dict still renders the RRD
-# strategy props in 20-config.yml. Under the integration strategy they are
-# inert, but they are not removed here. Its graph engine defaults to backshift,
-# which reads from the integration layer; rrdtool would break every graph.
+# Boots and configures the Prometheus remote-write plugin Horizon ships, so
+# OpenNMS writes metrics to any remote_write backend (Mimir, VictoriaMetrics,
+# ...). Horizon does not start the feature by itself. The strategy that sends
+# the metrics to the plugin is set in _ansible.timeseries.properties, by
+# 20-config.yml. 22-timeseries-plugin-cleanup.yml switches the plugin off.
+
 # The optional write settings render only when set, so a misspelt key would
 # otherwise be dropped without a trace and leave the plugin on its default.
 - name: Reject unknown opennms_remotewrite keys
@@ -26,60 +24,10 @@
     - core
     - timeseries
 
-- name: Enable the OSGi time-series integration layer for remote_write
-  ansible.builtin.template:
-    src: etc/opennms.properties.d/_ansible.remotewrite.properties.j2
-    dest: "{{ opennms_home }}/etc/opennms.properties.d/_ansible.remotewrite.properties"
-    owner: opennms
-    group: opennms
-    mode: "0640"
-  notify: Restart opennms
-  tags:
-    - core
-    - timeseries
-
-# The KAR filename carries the plugin version so bumping opennms_remotewrite_version
-# lands a new artifact instead of silently reusing the old one (get_url only
-# downloads when dest is absent). Superseded KARs are removed first so Karaf never
-# has two versions of the feature in deploy/ at once.
-- name: Remove superseded Prometheus remote_write plugin KARs
-  ansible.builtin.find:
-    paths: "{{ opennms_home }}/deploy"
-    patterns: "opennms-prometheus-remotewrite-plugin-*.kar"
-    excludes: "opennms-prometheus-remotewrite-plugin-{{ opennms_remotewrite_version }}.kar"
-  register: opennms_remotewrite_stale_kars
-  tags:
-    - core
-    - timeseries
-
-- name: Delete superseded Prometheus remote_write plugin KARs
-  ansible.builtin.file:
-    path: "{{ item.path }}"
-    state: absent
-  loop: "{{ opennms_remotewrite_stale_kars.files }}"
-  loop_control:
-    label: "{{ item.path }}"
-  notify: Restart opennms
-  tags:
-    - core
-    - timeseries
-
-- name: Download the Prometheus remote_write plugin KAR
-  ansible.builtin.get_url:
-    url: "{{ opennms_remotewrite_kar_url }}"
-    dest: "{{ opennms_home }}/deploy/opennms-prometheus-remotewrite-plugin-{{ opennms_remotewrite_version }}.kar"
-    owner: opennms
-    group: opennms
-    mode: "0640"
-  notify: Restart opennms
-  tags:
-    - core
-    - timeseries
-
 - name: Boot the Prometheus remote_write Karaf feature
   ansible.builtin.copy:
     dest: "{{ opennms_home }}/etc/featuresBoot.d/tss-prometheus.boot"
-    content: "{{ opennms_remotewrite_feature }}\n"
+    content: "opennms-plugins-prometheus-remotewrite\n"
     owner: opennms
     group: opennms
     mode: "0640"

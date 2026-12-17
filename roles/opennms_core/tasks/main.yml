@@ -19,6 +19,11 @@
   tags:
     - always
 
+- name: Refuse the removed remote_write plugin variables
+  ansible.builtin.include_tasks: 00-remotewrite-guards.yml
+  tags:
+    - always
+
 - name: Refuse an unsupported platform
   ansible.builtin.include_tasks: assert-platform.yml
   tags:
@@ -297,8 +302,10 @@
   ansible.builtin.include_tasks: 20-config.yml
   tags:
     - configuration
+    - core
     - elasticsearch
     - opennms
+    - timeseries
     - tls
     - webapp
 
@@ -314,6 +321,12 @@
 - name: Configure the Prometheus remote_write time-series plugin
   ansible.builtin.include_tasks: 22-timeseries-plugin.yml
   when: opennms_remotewrite.enabled | default(false) | bool
+  tags:
+    - core
+    - timeseries
+
+- name: Remove remote_write plugin files this Core no longer needs
+  ansible.builtin.include_tasks: 22-timeseries-plugin-cleanup.yml
   tags:
     - core
     - timeseries

@@ -348,7 +348,9 @@ Each status poll can take up to 31 seconds on top of the delay, so the second ga
 
 ### Prometheus remote_write plugin
 
-`opennms_remotewrite` switches on the [`opennms-prometheus-remotewrite-plugin`](https://github.com/OpenNMS-Plugins/opennms-prometheus-remotewrite-plugin) and renders its PID file, `etc/org.opennms.plugins.tss.prometheus.cfg`. Setting the dict **replaces** the role default, so restate `write_url` and `read_url` when you override it.
+`opennms_remotewrite` switches on the [`opennms-prometheus-remotewrite-plugin`](https://github.com/OpenNMS-Plugins/opennms-prometheus-remotewrite-plugin) and renders its PID file, `etc/org.opennms.plugins.tss.prometheus.cfg`.
+Horizon ships the plugin, so the role downloads nothing and the plugin version follows `opennms_version`.
+Setting the dict **replaces** the role default, so restate `write_url` and `read_url` when you override it.
 
 ```yaml
 opennms_remotewrite:
@@ -359,7 +361,21 @@ opennms_remotewrite:
   batching_enabled: true      # store() no longer waits on HTTP; keeps per-series order
 ```
 
-From plugin 2.2.0, writes are synchronous by default: a writer thread waits up to `callTimeoutInMs` for the backend. The keys below tune that write path and need plugin 2.2.0 or later; an older plugin ignores them. Each one is optional and renders only when set; an unset or empty key takes the plugin default. See the [plugin README](https://github.com/OpenNMS-Plugins/opennms-prometheus-remotewrite-plugin/blob/v2.2.0/README.md) for what each property does.
+With the plugin enabled, the role sets `org.opennms.timeseries.strategy` to `integration` in `etc/opennms.properties.d/_ansible.timeseries.properties`.
+A strategy you set in `opennms_properties_timeseries` wins.
+Keep it on `rrd` when Horizon should write to RRD and to the remote backend in parallel, which also needs the `opennms-timeseries-api` feature; the role does not install that one.
+
+With `enabled: false`, the role removes its boot file, and Core uses the strategy from `opennms_properties_timeseries`, RRD by default.
+The role moves no metrics between the remote backend and RRD.
+Core keeps installed features in its Karaf cache, so to switch the plugin off the role stops Core, deletes `data/cache` and `data/kar`, and starts Core again.
+Karaf then installs its features from the boot files, and a feature installed by hand in the Karaf shell without a boot file is lost.
+The same happens once on a Core that still has the plugin KAR or properties file from an earlier version of this role.
+With `skip_startup: true` Core stays stopped afterwards.
+
+Writes are synchronous by default: a writer thread waits up to `callTimeoutInMs` for the backend.
+The keys below tune that write path.
+Each one is optional and renders only when set; an unset or empty key takes the plugin default.
+See the [plugin README](https://github.com/OpenNMS-Plugins/opennms-prometheus-remotewrite-plugin/blob/v2.2.0/README.md) for what each property does.
 
 | Key | Plugin property |
 |---|---|

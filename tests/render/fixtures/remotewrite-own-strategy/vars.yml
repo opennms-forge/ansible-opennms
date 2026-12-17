@@ -1,0 +1,9 @@
+---
+render_canary: fixture
+opennms_remotewrite:
+  enabled: true
+  write_url: "http://mimir.example.test:8080/api/v1/push"
+  read_url: "http://mimir.example.test:8080/prometheus/api/v1"
+opennms_properties_timeseries:
+  org.opennms.timeseries.strategy: rrd
+  org.opennms.web.graphs.engine: backshift

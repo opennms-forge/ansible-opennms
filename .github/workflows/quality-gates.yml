@@ -94,6 +94,8 @@ jobs:
         run: make check-repository-key
       - name: Check the Sentinel Karaf HTTP port
         run: make check-sentinel-http-port
+      - name: Check the remote-write plugin cleanup
+        run: make check-remotewrite-plugin
 
   workflows:
     # Lints the workflows themselves: unpinned actions, script injection, bad
