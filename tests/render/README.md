@@ -39,6 +39,9 @@ tests/
 | `minion-jmx-exporter` | `opennms_minion` → `java-agents-env` | the exporter alone: one `-javaagent` option with the port and config path |
 | `minion-java-agents` | `opennms_minion` → `java-agents-env` | both agents on one `EXTRA_JAVA_OPTS` line, Pyroscope first |
 | `minion-jvm-heap` | `opennms_minion` → `heap-env` | the heap from the opennms_jvm_heap role as `JAVA_MIN_MEM` and `JAVA_MAX_MEM`, single-quoted, in MB |
+| `minion-system-properties-default` | `opennms_minion` → `custom.system.properties` | with no property from the inventory the file still carries both jicmp library paths |
+| `minion-system-properties-override` | `opennms_minion` → `custom.system.properties` | an inventory property is added after the jicmp paths, and a jicmp key from the inventory replaces the role's value |
+| `minion-system-properties-values` | `opennms_minion` → `custom.system.properties` | a key set to null is left out; a backslash and a line break in a value are escaped for the Java properties format |
 | `sentinel-java-agents` | `opennms_sentinel` → `java-agents-env` | Sentinel's copy of `minion-java-agents`; the two differ only in the home directory |
 | `core-jmx-exporter` | `opennms_core` → `opennms.conf` | the exporter on with no operator options: `ADDITIONAL_MANAGER_OPTIONS` holds only its `-javaagent` |
 | `core-jmx-exporter-options` | `opennms_core` → `opennms.conf` | operator `ADDITIONAL_MANAGER_OPTIONS` kept, with the exporter option appended after them |

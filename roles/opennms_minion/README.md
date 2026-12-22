@@ -249,6 +249,8 @@ Before the probe, the role checks which service listens on 8181. When it is not 
 
 The role always writes `etc/custom.system.properties` in the Minion home and restarts the Minion when it changes.
 It owns the whole file: a property written there by hand is removed, and the previous file is kept next to it as a timestamped backup.
+Every later change to the file leaves another backup, each with the property values of its time.
+The role removes none of them, so delete the ones you no longer need.
 
 It sets `opennms.library.jicmp` and `opennms.library.jicmp6` to where the platform's packages install the libraries.
 The Minion has no installer step that records them.
@@ -268,6 +270,17 @@ A key set there wins over the role's value, the two library paths included:
 opennms_minion_customer_system_properties:
   org.opennms.snmp.snmp4j.forwardRuntimeExceptions: "true"
 ```
+
+A key set to null is left out of the file.
+That is how you remove one of the library paths, for example to keep a Minion on the JNA pinger:
+
+```yaml
+opennms_minion_customer_system_properties:
+  opennms.library.jicmp: null
+  opennms.library.jicmp6: null
+```
+
+A backslash or a line break in a value is escaped for the Java properties format, so write the value as the Minion should read it.
 
 ## Host firewall
 

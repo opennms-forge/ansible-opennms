@@ -6,8 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Breaking Changes
+- `opennms_minion` always writes `etc/custom.system.properties` and owns all of it. It used to leave the file alone while `opennms_minion_customer_system_properties` was unset, so a property written there by hand is removed on the next run: move it into the variable first. The previous file is kept next to it as a timestamped backup, and so is every later version of it. A Minion restarts once on that run unless its file already held exactly these properties in this order (#346).
+
+### Changed
+- `opennms_minion` escapes a backslash and a line break in a value of `opennms_minion_customer_system_properties` for the Java properties format. A value that was escaped by hand in the inventory is now escaped twice: write it as the Minion should read it. A key set to null is left out of the file (#346).
+
 ### Fixed
-- `opennms_minion` tells the Minion where `jicmp` and `jicmp6` are. On Debian and Ubuntu the Minion could not load jicmp, logged `no jicmp in java.library.path` and fell back to the JNA pinger, until the inventory set `opennms.library.jicmp` and `opennms.library.jicmp6` by hand. Measured on Ubuntu 26.04: the Minion now selects `Jni6Pinger`. EL 10 `x86_64` selected it before, because `/usr/lib64` is on the JVM's library path. The role now writes both to `etc/custom.system.properties` on every platform: `/usr/lib/jni` on Debian and Ubuntu, `/usr/lib64` on EL 10 `x86_64` and `/usr/lib` on EL 10 `aarch64`. An inventory that carries the two keys in `opennms_minion_customer_system_properties` can drop them, and a key set there still wins. **The role now always writes the file and owns all of it.** It used to leave the file alone while the variable was unset, so a property written there by hand is removed on the next run: move it into `opennms_minion_customer_system_properties` first. The previous file is kept next to it as a timestamped backup. A Minion restarts once on that run unless its file already held exactly these properties in this order (#346).
+- `opennms_minion` tells the Minion where `jicmp` and `jicmp6` are. On Debian and Ubuntu the Minion could not load jicmp, logged `no jicmp in java.library.path` and fell back to the JNA pinger, until the inventory set `opennms.library.jicmp` and `opennms.library.jicmp6` by hand. Measured on Ubuntu 26.04: the Minion now selects `Jni6Pinger`. EL 10 `x86_64` selected it before, because `/usr/lib64` is on the JVM's library path. The role now writes both to `etc/custom.system.properties` on every platform: `/usr/lib/jni` on Debian and Ubuntu, `/usr/lib64` on EL 10 `x86_64` and `/usr/lib` on EL 10 `aarch64`. An inventory that carries the two keys in `opennms_minion_customer_system_properties` can drop them, and a key set there still wins (#346).
 
 ## [0.20.0] - 2026-12-18
 
