@@ -3,3 +3,7 @@
 ---
 # Read by systemd and sourced by bin/minion; see the quoting rule in 30-pyroscope.yml.
 _opennms_minion_sysconfig_file: /etc/default/minion
+
+# Where the jicmp and jicmp6 packages install libjicmp.so and libjicmp6.so,
+# from their file lists. The same on every architecture.
+_opennms_minion_jicmp_library_dir: /usr/lib/jni

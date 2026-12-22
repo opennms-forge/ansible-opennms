@@ -245,6 +245,27 @@ Before the probe, the role checks which service listens on 8181. When it is not 
 | `opennms_minion_startup_delay` | Seconds between polls. Default `10`. |
 | `skip_minion_startup` | Leave Minion stopped and skip the probe. Default `false`. |
 
+## System properties
+
+The role always writes `etc/custom.system.properties` in the Minion home and restarts the Minion when it changes.
+
+It sets `opennms.library.jicmp` and `opennms.library.jicmp6` to where the platform's packages install the libraries.
+The Minion has no installer step that records them, and without them it cannot ping.
+
+| Platform | Directory |
+|----------|-----------|
+| Debian, Ubuntu | `/usr/lib/jni` |
+| EL 10, `x86_64` | `/usr/lib64` |
+| EL 10, other architectures | `/usr/lib` |
+
+Add your own properties in `opennms_minion_customer_system_properties`.
+A key set there wins over the role's value, the two library paths included:
+
+```yaml
+opennms_minion_customer_system_properties:
+  org.opennms.snmp.snmp4j.forwardRuntimeExceptions: true
+```
+
 ## Host firewall
 
 Minion opens its listener ports in the host firewall, the same way `opennms_core` opens its own.

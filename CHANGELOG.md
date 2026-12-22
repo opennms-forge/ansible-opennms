@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- `opennms_minion` tells the Minion where `jicmp` and `jicmp6` are. On Ubuntu the Minion could not ping, and every ICMP detection and poll failed, until the inventory set `opennms.library.jicmp` and `opennms.library.jicmp6` by hand. The role now writes both to `etc/custom.system.properties` on every platform: `/usr/lib/jni` on Debian and Ubuntu, `/usr/lib64` on EL 10 `x86_64` and `/usr/lib` on other EL 10 architectures. An inventory that carries the two keys in `opennms_minion_customer_system_properties` can drop them, and a key set there still wins. The file is now always written, so a Minion that had none restarts once on its next run (#346).
+
 ## [0.20.0] - 2026-12-18
 
 ### Breaking Changes

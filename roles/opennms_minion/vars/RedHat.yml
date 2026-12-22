@@ -4,3 +4,7 @@
 # The RPM ships it, and bin/minion sources it (SYSCONFDIR=/etc/sysconfig). The
 # unit's own EnvironmentFile points elsewhere, so systemd does not read this one.
 _opennms_minion_sysconfig_file: /etc/sysconfig/minion
+
+# Where the jicmp and jicmp6 RPMs install libjicmp.so and libjicmp6.so, from
+# the file lists in the rhel10 repository: lib64 on x86_64, lib on aarch64.
+_opennms_minion_jicmp_library_dir: "{{ '/usr/lib64' if ansible_facts['architecture'] == 'x86_64' else '/usr/lib' }}"

@@ -1,0 +1,5 @@
+---
+render_canary: fixture
+
+# Set by vars/Debian.yml in a real run. The harness loads only vars/main.yml.
+_opennms_minion_jicmp_library_dir: /usr/lib/jni

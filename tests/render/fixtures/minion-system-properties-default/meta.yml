@@ -1,0 +1,7 @@
+---
+render_role: opennms_minion
+
+# No property from the inventory: the file still carries both jicmp library paths, without which the Minion cannot ping.
+render_files:
+  - name: custom.system.properties
+    src: custom.system.properties.j2
