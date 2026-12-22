@@ -37,8 +37,9 @@ _opennms_minion_jvm_options: >-
 
 # Every property in etc/custom.system.properties: the jicmp library paths,
 # then the inventory's own, so a key set there wins. The Minion has no
-# installer step that records the library paths as Core's does, and without
-# them it cannot ping.
+# installer step that records the library paths as Core's does. Without them
+# a Minion on the Debian family cannot load jicmp and falls back to the JNA
+# pinger. On EL 10 the JVM finds the libraries by itself.
 _opennms_minion_system_properties: >-
   {{ {'opennms.library.jicmp': _opennms_minion_jicmp_library_dir ~ '/libjicmp.so',
       'opennms.library.jicmp6': _opennms_minion_jicmp_library_dir ~ '/libjicmp6.so'}

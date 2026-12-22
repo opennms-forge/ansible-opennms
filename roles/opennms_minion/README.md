@@ -251,7 +251,9 @@ The role always writes `etc/custom.system.properties` in the Minion home and res
 It owns the whole file: a property written there by hand is removed, and the previous file is kept next to it as a timestamped backup.
 
 It sets `opennms.library.jicmp` and `opennms.library.jicmp6` to where the platform's packages install the libraries.
-The Minion has no installer step that records them, and without them it cannot ping.
+The Minion has no installer step that records them.
+Without them a Minion on Debian or Ubuntu cannot load jicmp, logs `no jicmp in java.library.path` and falls back to the JNA pinger.
+On EL 10 `x86_64` the JVM finds the libraries in `/usr/lib64` by itself, and the role sets the paths there too so every platform is configured the same way.
 
 | Platform | Directory |
 |----------|-----------|
