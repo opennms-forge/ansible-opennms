@@ -199,6 +199,9 @@
     owner: minion
     group: minion
     mode: "0640"
+    # The role owns the whole file. A person may have written one by hand
+    # before the role did, and the backup keeps what they wrote.
+    backup: true
   notify:
     - Restart minion
   tags:
