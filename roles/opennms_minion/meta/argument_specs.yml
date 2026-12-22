@@ -56,6 +56,16 @@ argument_specs:
         default: 10
         description:
           - Seconds between two polls of Minion's local health probe.
+      opennms_minion_customer_system_properties:
+        type: dict
+        default: {}
+        description:
+          - Extra Java system properties for the Minion, C(key) to value. The
+            role writes them to C(etc/custom.system.properties) after its own
+            C(opennms.library.jicmp) and C(opennms.library.jicmp6), and
+            restarts the Minion when the file changes.
+          - A key set here wins over the role's value. A key set to null is
+            left out of the file.
       opennms_minion_firewall_ports:
         type: list
         elements: str

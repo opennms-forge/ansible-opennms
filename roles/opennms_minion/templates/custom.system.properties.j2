@@ -5,5 +5,6 @@
 # {{ ansible_managed }}
 ######
 {% for (key, value) in _opennms_minion_system_properties.items() %}
-{{ key }} = {{ value }}
+{# A backslash and a line break mean something to the Java properties format, so both are escaped. #}
+{{ key }} = {{ value | string | replace('\\', '\\\\') | replace('\n', '\\n') }}
 {% endfor %}

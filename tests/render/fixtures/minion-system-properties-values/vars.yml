@@ -1,0 +1,11 @@
+---
+render_canary: fixture
+
+# Set by vars/Debian.yml in a real run. The harness loads only vars/main.yml.
+_opennms_minion_jicmp_library_dir: /usr/lib/jni
+
+# One library path removed, one value with backslashes, one with a line break.
+opennms_minion_customer_system_properties:
+  opennms.library.jicmp: null
+  org.opennms.example.path: 'C:\temp\new'
+  org.opennms.example.lines: "first\nsecond"
