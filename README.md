@@ -252,7 +252,6 @@ This destroys the existing `vault.yml`. After it completes, you must also reset 
 
 `--tags core`, `--tags minion` and `--tags sentinel` each bring up their component on a fresh host.
 The tag selects every task of its role, from the JDK and the package repository to the firewall.
-`--tags opennms` covers all three components.
 
 A component tag does not deploy what the component talks to.
 Run the plays for PostgreSQL and Kafka first, or run once without a tag filter.

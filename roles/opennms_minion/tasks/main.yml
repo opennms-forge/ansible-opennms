@@ -10,9 +10,10 @@
 # reached, never what runs. Add a tag inside one of these files and add it here
 # too.
 #
-# The one tag that does widen what runs is `minion`. Every include applies it,
-# so `--tags minion` selects every task below and brings the component up on a
-# fresh host (#353). `make check-tags` fails when an include lacks it.
+# The one tag that does widen what runs is `minion`. Every include that is not
+# tagged `always` applies it, so `--tags minion` selects every task below and
+# brings the component up on a fresh host (#353). `make check-tags` fails when
+# the tag misses a task.
 # Before any package, repository or JDK is touched.
 - name: Refuse a Horizon release this role cannot run
   ansible.builtin.include_tasks: assert-horizon-version.yml
