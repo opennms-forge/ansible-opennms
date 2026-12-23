@@ -22,7 +22,7 @@ help:
 	@echo "  check-repository-key  Run the shared repository-key check on a throwaway key with a subkey"
 	@echo "  check-sentinel-http-port  Run the Sentinel Karaf HTTP port task on scratch files"
 	@echo "  check-remotewrite-plugin  Run the remote-write plugin cleanup of Core on scratch files"
-	@echo "  check-tarball        Run the tarball install's refusals and unpack on scratch files"
+	@echo "  check-tarball        Run the tarball refusals on fake facts, unpack and start script on scratch folders"
 	@echo "  check-ci-gates       Fail when a check verify runs has no step in CI"
 	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap + check-es-upgrade-path + check-pgsql-cluster-version + check-core-package-config + check-repository-key + check-sentinel-http-port + check-remotewrite-plugin + check-tarball + check-ci-gates"
 
@@ -166,6 +166,7 @@ check-remotewrite-plugin:
 # component's package, a home the shipped unit does not use, and a marker that
 # names another build. The render harness cannot show a refusal. Then unpacks
 # small fixture tarballs and generates the start script in a scratch folder.
+# Needs GNU tar on the controller, on macOS from `brew install gnu-tar`.
 check-tarball:
 	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-tarball.yml
 
