@@ -27,9 +27,9 @@ Installing the jar does not enable profiling anywhere. See the component roles f
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `pyroscope_agent_version` | `2.9.2` | Release to install. |
+| `pyroscope_agent_version` | `2.10.0` | Release to install. |
 | `pyroscope_agent_url` | GitHub release asset | Download URL for the jar. |
-| `pyroscope_agent_sha256` | digest of 2.9.2 | Checksum, in `get_url`'s `sha256:<digest>` form. |
+| `pyroscope_agent_sha256` | digest of that release | Checksum, in `get_url`'s `sha256:<digest>` form. |
 | `pyroscope_agent_jar` | *(none)* | Absolute destination path, including filename. Asserted, not defaulted. |
 | `pyroscope_agent_notify` | `[]` | Handlers to fire when the jar changes. |
 
@@ -43,7 +43,7 @@ Core's path is not ours to choose: `bin/opennms` hardcodes `$OPENNMS_HOME/agent/
 
 ### Why a version bump needs a new checksum
 
-Upstream publishes no `.sha256` asset next to the jar, so the digest in `defaults/main.yml` was taken from the downloaded artefact. Renovate cannot compute it, and `renovate.json` therefore tags its bump PRs with a note to update it. A stale digest fails the run rather than installing an unverified jar.
+Upstream publishes no `.sha256` asset next to the jar, so the digest in `defaults/main.yml` was taken from the downloaded artefact. Renovate cannot compute it, and `renovate.json` therefore tags its bump PRs with a note to update it. A stale digest fails the run rather than installing an unverified jar. `make check-urls` downloads the jar and compares the digest, so a bump that keeps the old one fails in CI.
 
 ## Example
 
