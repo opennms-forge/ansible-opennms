@@ -26,10 +26,13 @@
       - { version: 36.0.6, refused: true }
       # The highest version below the floor a release could carry.
       - { version: 36.99.99, refused: true }
+      # A branch build's version carries a suffix.
+      - { version: 36.0.4-SNAPSHOT, refused: true }
       - { version: 4.0.0, refused: true }
       - { version: 37.0.0, refused: false }
       - { version: 37.0.1, refused: false }
       - { version: 38.0.0, refused: false }
+      - { version: 38.0.0-SNAPSHOT, refused: false }
     _results: []
     # The include as each role's tasks/main.yml must carry it: tagged `always`,
     # so no tag filter gets past the check.

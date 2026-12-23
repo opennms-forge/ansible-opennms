@@ -248,3 +248,17 @@
       loop_control:
         loop_var: _caller
         label: "{{ _caller.component }}"
+
+    # A tester may set the build's full version, suffix included.
+    - name: Load the defaults of opennms_repositories
+      ansible.builtin.include_vars:
+        file: ../roles/opennms_repositories/defaults/main.yml
+        name: _repo_defaults
+
+    - name: A snapshot version names the repository of its major
+      vars:
+        opennms_version: 38.0.0-SNAPSHOT
+      ansible.builtin.assert:
+        that: _repo_defaults.opennms_repo_dist == 'opennms-38'
+        fail_msg: "opennms_repo_dist is {{ _repo_defaults.opennms_repo_dist }}"
+        quiet: true
