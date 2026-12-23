@@ -1,0 +1,48 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs the tarball include of one component role on a host that holds a build,
+# with no URL set. Fails when a task tagged like the role's OpenNMS package task
+# runs without the refusal ahead of it. Tag filters exist on the command line
+# only, so tarball-caller-case.yml starts this playbook once per filter. It reads
+# the values below from the role and passes them as extra variables:
+#
+#   _component     core, minion or sentinel
+#   _include_tags  the tags of the include, and _apply_tags those it applies
+#   _package_tags  the tags of the package task by family
+#   and the variables the include passes to opennms_tarball
+- name: Refuse a tarball host under a tag filter
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../roles/opennms_{{ _component }}/defaults/main.yml
+  tasks:
+    - name: Refuse the host before a package task runs
+      block:
+        - name: Run the include of opennms_{{ _component }}
+          ansible.builtin.include_role:
+            name: opennms_tarball
+            apply:
+              tags: "{{ _apply_tags }}"
+          vars:
+            _opennms_tarball_marker: "{{ playbook_dir }}/tarball/marker"
+          tags: "{{ _include_tags }}"
+
+        - name: Stand in for the package task on the Debian family
+          ansible.builtin.fail:
+            msg: The Debian package task of opennms_{{ _component }} runs without the refusal.
+          tags: "{{ _package_tags.Debian }}"
+
+        - name: Stand in for the package task on EL
+          ansible.builtin.fail:
+            msg: The RedHat package task of opennms_{{ _component }} runs without the refusal.
+          tags: "{{ _package_tags.RedHat }}"
+      rescue:
+        - name: The run stopped at the refusal
+          ansible.builtin.assert:
+            that: ansible_failed_result.msg is search('rebuild the host')
+            fail_msg: "{{ ansible_failed_result.msg }}"
+            quiet: true
+          tags:
+            - always

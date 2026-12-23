@@ -22,7 +22,7 @@ help:
 	@echo "  check-repository-key  Run the shared repository-key check on a throwaway key with a subkey"
 	@echo "  check-sentinel-http-port  Run the Sentinel Karaf HTTP port task on scratch files"
 	@echo "  check-remotewrite-plugin  Run the remote-write plugin cleanup of Core on scratch files"
-	@echo "  check-tarball        Run the tarball refusals on fake facts, unpack and start script on scratch folders"
+	@echo "  check-tarball        Run the tarball refusals, also under tag filters, and unpack and start script on scratch folders"
 	@echo "  check-ci-gates       Fail when a check verify runs has no step in CI"
 	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap + check-es-upgrade-path + check-pgsql-cluster-version + check-core-package-config + check-repository-key + check-sentinel-http-port + check-remotewrite-plugin + check-tarball + check-ci-gates"
 
@@ -162,21 +162,16 @@ check-sentinel-http-port:
 check-remotewrite-plugin:
 	ansible-playbook tests/check-remotewrite-plugin.yml
 
-# Runs the refusals of opennms_tarball on fake facts: a host with the
-# component's package, a home the shipped unit does not use, and a marker that
-# names another build. The render harness cannot show a refusal. Then unpacks
-# small fixture tarballs and generates the start script in a scratch folder.
-# The loop checks that no component playbook loses the refusal to
-# --skip-tags packages or --skip-tags package.
+# Runs the refusals of opennms_tarball: a host that holds a build, a host with the
+# component's package, and a home the shipped unit does not use. Runs the include
+# of each component role under tag filters: none may reach the OpenNMS package
+# without the refusal. The render harness cannot show a refusal. Also unpacks
+# small fixture tarballs and makes the start script in a scratch folder. The
+# roles path lets the check include the role by name.
 # Needs GNU tar on the controller, on macOS from `brew install gnu-tar`, which
 # installs it as `gtar`. Ansible finds `gtar` by itself.
 check-tarball:
 	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-tarball.yml
-	for p in hzn-core-db-deployment.yml hzn-minion-deployment.yml hzn-sentinel-deployment.yml; do \
-	  for t in packages package; do \
-	    ansible-playbook -i localhost, $$p --list-tasks --skip-tags $$t | grep -q 'from a tarball' || { echo "$$p --skip-tags $$t skips the tarball refusal"; exit 1; }; \
-	  done; \
-	done
 
 # Every check verify runs. CI runs each one as its own step.
 VERIFY_TARGETS := lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-repository-key check-sentinel-http-port check-remotewrite-plugin check-tarball check-ci-gates

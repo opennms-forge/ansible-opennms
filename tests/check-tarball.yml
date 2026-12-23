@@ -1,16 +1,18 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
-# Runs the refusals of opennms_tarball on fake facts and checks which hosts it
-# accepts. Then runs the unpack and the start script on scratch folders, and
-# reads the task files to pin the order of what only a real host can run.
+# Checks which hosts opennms_tarball refuses, runs its unpack and start script on
+# scratch folders, and checks how Core, Minion and Sentinel switch to it.
 #
 # Why this exists: unpacking a tarball over a package install, or over another
-# build, leaves a tree that is neither, and the run would look successful. The
-# shipped unit also hardcodes its home, so another home gives a service that
-# never starts. The render harness cannot show a refusal. A tarball also lacks
-# what a package does with it: the Minion and Sentinel tarballs ship no start
-# script and no environment file.
+# build, leaves a tree that is neither, and the run would look successful. So
+# would a package install over a build. The shipped unit also hardcodes its home,
+# so another home gives a service that never starts. A tarball also lacks what a
+# package does with it: the Minion and Sentinel tarballs ship no start script and
+# no environment file. install.yml needs root and a real host, so nothing here
+# runs it.
+#
+# The roles path lets the check include opennms_tarball by name.
 #
 #   ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-tarball.yml
 - name: Verify opennms_tarball
@@ -18,236 +20,73 @@
   connection: local
   gather_facts: false
   vars:
+    # `marker` is a path under tests/tarball. The file `marker` there names
+    # https://x/old.tar.gz. A case without `msg` has to be accepted.
     _cases:
-      - {name: fresh core, component: core, installed: [], home: /opt/opennms, marker: '', refused: false}
-      - {name: fresh minion, component: minion, installed: [], home: /opt/minion, marker: '', refused: false}
-      - {name: fresh sentinel, component: sentinel, installed: [], home: /opt/sentinel, marker: '', refused: false}
-      - {name: same URL, component: minion, installed: [], home: /opt/minion, marker: 'https://x/a.tar.gz', refused: false}
+      # The whole role, as far as the marker refusal.
+      - {name: a host with neither build nor URL, component: minion, marker: missing}
+      - {name: a build and no URL, component: minion, marker: marker, msg: 'https://x/old\.tar\.gz, or rebuild the host'}
+      - {name: a build and another URL, component: minion, marker: marker, url: 'https://x/new.tar.gz', msg: 'https://x/old\.tar\.gz, or rebuild the host'}
+      # Only a missing marker counts as none. This one is a folder.
+      - {name: an unreadable marker, component: minion, marker: minion, msg: 'is a directory'}
+      # The refusals of a run with a URL.
+      - {name: a fresh core, component: core, installed: []}
+      - {name: a fresh minion, component: minion, installed: []}
+      - {name: a fresh sentinel, component: sentinel, installed: []}
       # Only the component's own packages count: the hosts share native ones,
       # and a rig may run Core beside a packaged Minion.
-      - {name: core with a packaged minion, component: core, installed: [opennms-minion, jicmp], home: /opt/opennms, marker: '', refused: false}
-      - {name: deb common installed, component: core, installed: [opennms-common], home: /opt/opennms, marker: '', refused: true, msg: 'fresh host'}
-      - {name: deb core installed, component: core, installed: [opennms-server], home: /opt/opennms, marker: '', refused: true, msg: 'fresh host'}
-      - {name: rpm core installed, component: core, installed: [opennms-core], home: /opt/opennms, marker: '', refused: true, msg: 'fresh host'}
-      - {name: minion installed, component: minion, installed: [opennms-minion], home: /opt/minion, marker: '', refused: true, msg: 'fresh host'}
-      - {name: sentinel installed, component: sentinel, installed: [opennms-sentinel], home: /opt/sentinel, marker: '', refused: true, msg: 'fresh host'}
-      - {name: moved home, component: minion, installed: [], home: /usr/share/minion, marker: '', refused: true, msg: '/opt/minion'}
-      - {name: changed URL, component: minion, installed: [], home: /opt/minion, marker: 'https://x/old.tar.gz', refused: true, msg: 'rebuild the host'}
-      # A later run without the URL must not install the package over the build.
-      - {name: URL dropped, component: minion, installed: [], home: /opt/minion, url: '', marker: 'https://x/old.tar.gz', refused: true, msg: 'rebuild the host'}
-      # With no URL and no marker the role has no say, whatever else is true.
-      - {name: packaged host, component: minion, installed: [opennms-minion], home: /usr/share/minion, url: '', marker: '', refused: false}
-      - {name: nothing installed, component: minion, installed: [], home: /opt/minion, url: '', marker: '', refused: false}
-    _results: []
-    _wrong: >-
-      {{ _results | rejectattr('refused', 'equalto', true) | selectattr('expected', 'equalto', true) | list
-         + _results | selectattr('refused', 'equalto', true) | rejectattr('expected', 'equalto', true) | list
-         + _results | rejectattr('matched') | list }}
+      - {name: a core with a packaged minion, component: core, installed: [opennms-minion, jicmp]}
+      - {name: a packaged deb common, component: core, installed: [opennms-common], msg: 'fresh host'}
+      - {name: a packaged deb core, component: core, installed: [opennms-server], msg: 'fresh host'}
+      - {name: a packaged rpm core, component: core, installed: [opennms-core], msg: 'fresh host'}
+      - {name: a packaged minion, component: minion, installed: [opennms-minion], msg: 'fresh host'}
+      - {name: a packaged sentinel, component: sentinel, installed: [opennms-sentinel], msg: 'fresh host'}
+      - {name: a moved home, component: minion, installed: [], home: /usr/share/minion, msg: '/opt/minion'}
   tasks:
     - name: Load the role's computed values
       ansible.builtin.include_vars: ../roles/opennms_tarball/vars/main.yml
 
-    - name: Run the refusals for every case
+    - name: Refuse a host that is not fresh and accept the rest
       ansible.builtin.include_tasks: tarball-refusal-case.yml
       loop: "{{ _cases }}"
       loop_control:
         loop_var: _case
         label: "{{ _case.name }}"
 
-    - name: The role refuses a host that is not fresh and accepts the rest
-      ansible.builtin.assert:
-        that:
-          - _results | length == _cases | length
-          - _wrong | length == 0
-        fail_msg: "Wrong outcome for: {{ _wrong | to_json }}"
-        quiet: true
-
-    - name: Unpack the tarballs and generate the start script
+    - name: Unpack the tarballs and make the start script
       ansible.builtin.include_tasks: tarball-unpack-case.yml
 
-    # The entry point and the install need root and a real host, so their
-    # structure is pinned here: a refusal that runs after a change, or a marker
-    # written before the last step, shows only on a later run.
-    - name: Read the entry point and the install
-      ansible.builtin.set_fact:
-        _main: "{{ lookup('ansible.builtin.file', _role_tasks ~ '/main.yml') | from_yaml }}"
-        _install: "{{ lookup('ansible.builtin.file', _role_tasks ~ '/install.yml') | from_yaml }}"
-        _marker_assert: "{{ lookup('ansible.builtin.file', _role_tasks ~ '/assert-marker.yml') | from_yaml }}"
-      vars:
-        _role_tasks: "{{ playbook_dir }}/../roles/opennms_tarball/tasks"
+    - name: Check how the component roles include opennms_tarball
+      ansible.builtin.include_tasks: tarball-caller-case.yml
+      loop: [core, minion, sentinel]
+      loop_control:
+        loop_var: _component
 
-    # The component roles run the entry point on every run. Without a URL only
-    # the marker refusal may act, so a package host passes untouched.
-    - name: The entry point refuses before it installs
+    # opennms_tarball creates the file, the component role edits it.
+    - name: The component role edits the environment file opennms_tarball creates
       vars:
-        _top: "{{ _main[:-1] }}"
-        _tarball_only: "{{ (_main | last).block }}"
-        # Each task as its module and, for an include or a read, its file. One
-        # list for the tasks of every run, one for the block of a tarball run.
-        _steps: >-
-          {%- set lists = [] -%}
-          {%- for tasks in [_top, _tarball_only] -%}
-          {%- set steps = [] -%}
-          {%- for task in tasks -%}
-          {%- for key, value in task.items() if key.startswith('ansible.builtin.') -%}
-          {%- set file = value if value is string else (value.src | default(value.path | default(''))) if value else '' -%}
-          {%- set _ = steps.append((key.split('.')[-1] ~ ' ' ~ file) | trim) -%}
-          {%- endfor -%}
-          {%- endfor -%}
-          {%- set _ = lists.append(steps) -%}
-          {%- endfor -%}
-          {{ lists }}
-        _pinned:
-          - - stat {{ '{{' }} _opennms_tarball_marker {{ '}}' }}
-            - slurp {{ '{{' }} _opennms_tarball_marker {{ '}}' }}
-            - set_fact
-            - include_tasks assert-marker.yml
-          - - include_tasks assert-platform.yml
-            - include_vars {{ '{{' }} ansible_facts['os_family'] {{ '}}' }}.yml
-            - package_facts
-            - set_fact
-            - include_tasks assert-fresh-host.yml
-            - include_tasks install.yml
+        _roles: "{{ playbook_dir }}/../roles"
+        _tarball: "{{ lookup('ansible.builtin.file', _roles ~ '/opennms_tarball/vars/' ~ item.1 ~ '.yml') | from_yaml }}"
+        _caller: "{{ lookup('ansible.builtin.file', _roles ~ '/opennms_' ~ item.0 ~ '/vars/' ~ item.1 ~ '.yml') | from_yaml }}"
       ansible.builtin.assert:
-        that:
-          - _steps == _pinned
-          - _top | map(attribute='when', default='') | list == ['', '_opennms_tarball_marker_stat.stat.exists', '', '']
-          # A tag filter that enters the role must not skip the marker refusal.
-          - _top | map(attribute='tags', default=[]) | list == [['always']] * 4
-          - (_marker_assert | first).tags == ['always']
-          - (_main | last).when == 'opennms_tarball_url | length > 0'
-          - (_tarball_only | last).when == '_opennms_tarball_marker_url != opennms_tarball_url'
-          # Only a missing marker may count as none.
-          - (_main + _tarball_only) | selectattr('failed_when', 'defined') | list | length == 0
-          - (_main + _tarball_only) | selectattr('ignore_errors', 'defined') | list | length == 0
-        fail_msg: "tasks/main.yml runs: {{ _steps | to_json }}"
+        that: _caller['_opennms_' ~ item.0 ~ '_sysconfig_file'] == _tarball._opennms_tarball_sysconfig_dir ~ '/' ~ item.0
         quiet: true
+      loop: "{{ ['minion', 'sentinel'] | product(['Debian', 'RedHat']) | list }}"
 
+    # A marker written earlier would hide a run that failed half way.
     - name: The marker is written last
+      vars:
+        _install: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../roles/opennms_tarball/tasks/install.yml') | from_yaml }}"
       ansible.builtin.assert:
         that: (_install | last)['ansible.builtin.copy'].dest is search('_opennms_tarball_marker ')
         quiet: true
 
     # Enabling and starting the service is the calling role's work.
-    - name: Read every task of the role
-      ansible.builtin.set_fact:
-        _role_task_list: >-
-          {{ _role_task_list | default([])
-             + _tasks
-             + _tasks | selectattr('block', 'defined') | map(attribute='block') | flatten
-             + _tasks | selectattr('rescue', 'defined') | map(attribute='rescue') | flatten
-             + _tasks | selectattr('always', 'defined') | map(attribute='always') | flatten }}
-      vars:
-        _tasks: "{{ lookup('ansible.builtin.file', item) | from_yaml }}"
-      loop: "{{ query('ansible.builtin.fileglob', playbook_dir ~ '/../roles/opennms_tarball/tasks/*.yml') }}"
-
     - name: The role neither enables nor starts a service
-      vars:
-        _service_calls: >-
-          {{ _role_task_list | map('dict2items') | flatten
-             | selectattr('key', 'match', 'ansible\.builtin\.(service|systemd|systemd_service)$')
-             | map(attribute='value') | list }}
       ansible.builtin.assert:
-        that:
-          - _service_calls | length > 0
-          - _service_calls | select('contains', 'state') | list | length == 0
-          - _service_calls | select('contains', 'enabled') | list | length == 0
-        fail_msg: "Service calls: {{ _service_calls | to_json }}"
+        that: lookup('ansible.builtin.file', item) is not search('enabled:|state:\s*(started|stopped|restarted|reloaded)')
         quiet: true
-
-    - name: Read Core's package tasks
-      vars:
-        _file: "{{ playbook_dir }}/../roles/opennms_core/tasks/01-packages-{{ _family.name }}.yml"
-        _tasks: "{{ lookup('ansible.builtin.file', _file) | from_yaml }}"
-        # The tasks that install the OpenNMS package list.
-        _opennms: >-
-          {%- set found = [] -%}
-          {%- for task in _tasks if task | to_json is search('opennms_(rpm_)?pkgs ') -%}
-          {%- set _ = found.append(task) -%}
-          {%- endfor -%}
-          {{ found }}
-      ansible.builtin.set_fact:
-        _core_families: "{{ _core_families | default([]) + [_family | combine({'tasks': _tasks, 'opennms': _opennms})] }}"
-      loop:
-        - {name: Debian, module: ansible.builtin.apt, separator: '='}
-        - {name: RedHat, module: ansible.builtin.dnf, separator: '-'}
-      loop_control:
-        loop_var: _family
-        label: "{{ _family.name }}"
-
-    - name: Core skips only the OpenNMS packages on a tarball host
-      vars:
-        _jrrd2: "{{ _family.tasks | selectattr('name', 'equalto', 'Installing OpenNMS JRRD2') | list }}"
-      ansible.builtin.assert:
-        that:
-          - _family.opennms | length == 1
-          - _family.opennms[0].when | default('') == 'opennms_core_tarball_url | length == 0'
-          - _family.tasks | selectattr('when', 'defined') | list | length == 1
-          - _jrrd2 | length == 1
-          - _jrrd2[0][_family.module].name == 'jrrd2' ~ _family.separator ~ '{{ "{{" }} jrrd2_pkg_version {{ "}}" }}'
-          - _jrrd2[0].tags == ['opennms', 'rrd']
-        fail_msg: "01-packages-{{ _family.name }}.yml does not separate the OpenNMS packages"
-        quiet: true
-      loop: "{{ _core_families }}"
-      loop_control:
-        loop_var: _family
-        label: "{{ _family.name }}"
-
-    # A package install over a test build, or a pin on packages a tarball host
-    # does not have, would only show on a real host. Core keeps its package
-    # include, which also holds the tool, Perl and JRRD2 packages, so the switch
-    # sits on the task inside each family file that installs OpenNMS.
-    - name: The component role asks opennms_tarball before the package
-      vars:
-        _component: "{{ _caller.component }}"
-        _role: "{{ playbook_dir }}/../roles/opennms_{{ _component }}"
-        _tasks: "{{ lookup('ansible.builtin.file', _role ~ '/tasks/main.yml') | from_yaml }}"
-        _defaults: "{{ lookup('ansible.builtin.file', _role ~ '/defaults/main.yml') | from_yaml }}"
-        _url: "opennms_{{ _component }}_tarball_url"
-        _names: "{{ _tasks | map(attribute='name') | list }}"
-        _pin: "{{ _tasks | selectattr('name', 'search', '^Pin OpenNMS packages ') | first }}"
-        _package: >-
-          {{ _tasks | selectattr('name', 'search',
-             '^Include tasks to install packages$' if _component == 'core'
-             else '^Install OpenNMS ' ~ (_component | title) ~ ' .*opennms_version') | first }}
-        # The tags under which the OpenNMS package is installed.
-        _package_tags: >-
-          {{ _core_families | map(attribute='opennms') | flatten | map(attribute='tags') | flatten | unique
-             if _component == 'core' else _package.tags }}
-        # The task right before the pin include.
-        _tarball: "{{ _tasks[_names.index(_pin.name) - 1] }}"
-        _included_roles: >-
-          {{ _tasks | map('dict2items') | flatten
-             | selectattr('key', 'equalto', 'ansible.builtin.include_role')
-             | map(attribute='value.name') | list }}
-        _passed:
-          opennms_tarball_component: "{{ _component }}"
-          opennms_tarball_url: "{{ '{{' }} {{ _url }} {{ '}}' }}"
-          opennms_tarball_home: "{{ '{{' }} {{ _caller.home }} {{ '}}' }}"
-      ansible.builtin.assert:
-        that:
-          - _defaults[_url] == ''
-          - _pin.when | default('') == _url ~ ' | length == 0'
-          - _package.when | default('') == ('' if _component == 'core' else _url ~ ' | length == 0')
-          - _included_roles | select('equalto', 'opennms_tarball') | list | length == 1
-          - _tarball.name == 'Install OpenNMS ' ~ (_component | title) ~ ' from a tarball'
-          - _tarball['ansible.builtin.include_role'].name == 'opennms_tarball'
-          # On every run: a host that holds a build refuses an empty URL.
-          - _tarball.when is not defined
-          - _tarball.vars == _passed
-          # No tag list reaches the refusal under every --skip-tags filter that
-          # leaves the package in.
-          - _tarball.tags == ['always']
-          - _tarball['ansible.builtin.include_role'].apply.tags | sort == _package_tags | sort
-        fail_msg: "opennms_{{ _component }} does not switch between package and tarball as expected"
-        quiet: true
-      loop:
-        - {component: minion, home: opennms_minion_home}
-        - {component: sentinel, home: opennms_sentinel_home}
-        - {component: core, home: opennms_home}
-      loop_control:
-        loop_var: _caller
-        label: "{{ _caller.component }}"
+      loop: "{{ query('ansible.builtin.fileglob', playbook_dir ~ '/../roles/opennms_tarball/tasks/*.yml') }}"
 
     # A tester may set the build's full version, suffix included.
     - name: Load the defaults of opennms_repositories
