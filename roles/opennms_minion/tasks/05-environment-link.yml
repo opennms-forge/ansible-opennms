@@ -1,0 +1,24 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# The unit of the RPM and of a tarball reads {{ opennms_minion_home }}/etc/minion as its
+# EnvironmentFile. The RPM moves that file to /etc/sysconfig and leaves the unit
+# as it is, so systemd found nothing and the PYROSCOPE_* keys never reached the
+# JVM (#352). The start script does not export them, so systemd is the only way
+# in. With the link, systemd parses the file this role writes.
+#
+# No condition. The unit of the Debian package reads /etc/default/minion itself
+# and does not use the link.
+- name: Link the environment file into the Minion home
+  ansible.builtin.file:
+    src: "{{ _opennms_minion_sysconfig_file }}"
+    path: "{{ opennms_minion_home }}/etc/minion"
+    state: link
+    follow: false
+  notify:
+    - Restart minion
+  tags:
+    - opennms
+    - minion
+    - configuration
+    - pyroscope
