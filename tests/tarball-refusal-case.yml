@@ -1,0 +1,29 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# One case of check-tarball.yml: runs the refusals of opennms_tarball on the
+# fake host `_case` and appends the outcome to `_results`. A block cannot loop,
+# so the case lives in its own file.
+- name: Run the refusals
+  vars:
+    opennms_tarball_component: "{{ _case.component }}"
+    opennms_tarball_url: https://x/a.tar.gz
+    opennms_tarball_home: "{{ _case.home }}"
+    _opennms_tarball_installed: "{{ _case.installed }}"
+    _opennms_tarball_marker_url: "{{ _case.marker }}"
+  block:
+    - name: Run the refusals on {{ _case.name }}
+      ansible.builtin.include_tasks: ../roles/opennms_tarball/tasks/assert-fresh-host.yml
+
+    - name: Record that the host was accepted
+      ansible.builtin.set_fact:
+        _results: "{{ _results + [{'case': _case.name, 'expected': _case.refused, 'refused': false, 'matched': true, 'msg': ''}] }}"
+  rescue:
+    # A refusal for another reason than the expected one is wrong too.
+    - name: Record that the host was refused
+      vars:
+        _msg: "{{ (ansible_failed_result.msg | default('the include itself failed')) | replace('\n', ' ') }}"
+      ansible.builtin.set_fact:
+        _results: >-
+          {{ _results + [{'case': _case.name, 'expected': _case.refused, 'refused': true,
+                          'matched': _msg is search(_case.msg | default('^$')), 'msg': _msg}] }}

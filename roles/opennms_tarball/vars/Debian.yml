@@ -1,0 +1,9 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+_opennms_tarball_sysconfig_dir: /etc/default
+# What the package scripts need and a tarball does not pull in.
+_opennms_tarball_prerequisites:
+  - adduser
+  - openssh-client
+  - sudo

@@ -1,0 +1,24 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+argument_specs:
+  main:
+    short_description: Install an OpenNMS component from a build tarball.
+    options:
+      opennms_tarball_component:
+        type: str
+        required: true
+        choices: [core, minion, sentinel]
+        description:
+          - The component to install. Core, Minion and Sentinel pass their own name.
+      opennms_tarball_url:
+        type: str
+        required: true
+        description:
+          - URL of the build tarball. A C(file://) URL works too.
+      opennms_tarball_home:
+        type: str
+        required: true
+        description:
+          - The home variable of the caller.
+          - Only the home the shipped unit uses is accepted.

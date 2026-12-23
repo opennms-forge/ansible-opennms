@@ -1,0 +1,54 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Runs the refusals of opennms_tarball on fake facts and checks which hosts it
+# accepts.
+#
+# Why this exists: unpacking a tarball over a package install, or over another
+# build, leaves a tree that is neither, and the run would look successful. The
+# shipped unit also hardcodes its home, so another home gives a service that
+# never starts. The render harness cannot show a refusal.
+#
+#   ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-tarball.yml
+- name: Verify the refusals of opennms_tarball
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    _cases:
+      - {name: fresh core, component: core, installed: [], home: /opt/opennms, marker: '', refused: false}
+      - {name: fresh minion, component: minion, installed: [], home: /opt/minion, marker: '', refused: false}
+      - {name: fresh sentinel, component: sentinel, installed: [], home: /opt/sentinel, marker: '', refused: false}
+      - {name: same URL, component: minion, installed: [], home: /opt/minion, marker: 'https://x/a.tar.gz', refused: false}
+      # Only the component's own packages count: the hosts share native ones,
+      # and a rig may run Core beside a packaged Minion.
+      - {name: core with a packaged minion, component: core, installed: [opennms-minion, jicmp], home: /opt/opennms, marker: '', refused: false}
+      - {name: deb core installed, component: core, installed: [opennms-server], home: /opt/opennms, marker: '', refused: true, msg: 'fresh host'}
+      - {name: rpm core installed, component: core, installed: [opennms-core], home: /opt/opennms, marker: '', refused: true, msg: 'fresh host'}
+      - {name: minion installed, component: minion, installed: [opennms-minion], home: /opt/minion, marker: '', refused: true, msg: 'fresh host'}
+      - {name: sentinel installed, component: sentinel, installed: [opennms-sentinel], home: /opt/sentinel, marker: '', refused: true, msg: 'fresh host'}
+      - {name: moved home, component: minion, installed: [], home: /usr/share/minion, marker: '', refused: true, msg: '/opt/minion'}
+      - {name: changed URL, component: minion, installed: [], home: /opt/minion, marker: 'https://x/old.tar.gz', refused: true, msg: 'rebuild the host'}
+    _results: []
+    _wrong: >-
+      {{ _results | rejectattr('refused', 'equalto', true) | selectattr('expected', 'equalto', true) | list
+         + _results | selectattr('refused', 'equalto', true) | rejectattr('expected', 'equalto', true) | list
+         + _results | rejectattr('matched') | list }}
+  tasks:
+    - name: Load the role's computed values
+      ansible.builtin.include_vars: ../roles/opennms_tarball/vars/main.yml
+
+    - name: Run the refusals for every case
+      ansible.builtin.include_tasks: tarball-refusal-case.yml
+      loop: "{{ _cases }}"
+      loop_control:
+        loop_var: _case
+        label: "{{ _case.name }}"
+
+    - name: The role refuses a host that is not fresh and accepts the rest
+      ansible.builtin.assert:
+        that:
+          - _results | length == _cases | length
+          - _wrong | length == 0
+        fail_msg: "Wrong outcome for: {{ _wrong | to_json }}"
+        quiet: true
