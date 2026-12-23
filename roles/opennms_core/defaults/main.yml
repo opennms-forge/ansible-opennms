@@ -8,14 +8,10 @@ opennms_pkg_version: "{{ opennms_version }}*"
 
 opennms_home: /opt/opennms
 
-# A test facility for branch builds, off while empty. Set it to the URL of a
-# Core build tarball and the role installs that in place of the OpenNMS packages.
-# The host must be fresh, without the opennms-common, opennms-server and
-# opennms-core packages.
-# `opennms_version` still has to name the base version of the build, such as
-# 38.0.0 for 38.0.0-SNAPSHOT, because the release check and the repository read it.
-# A build of an unreleased major also needs `opennms_repo_dist` set to the newest
-# released dist, such as opennms-37, because no repository exists for it yet.
+# URL of a Core build tarball, to test a branch build. Empty installs the package.
+# Needs a fresh host, the base version of the build in `opennms_version`, and
+# `opennms_repo_dist` for an unreleased major. See "Testing a branch build" in
+# the README of the collection.
 opennms_core_tarball_url: ""
 opennms_message_broker: none
 

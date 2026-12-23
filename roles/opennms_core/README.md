@@ -139,7 +139,7 @@ See [`defaults/main.yml`](defaults/main.yml) for the full list. The most relevan
 
 | Variable | Purpose |
 |---|---|
-| `opennms_core_tarball_url` | Install a Core build tarball in place of the OpenNMS packages, to test a branch build. Default `""`, which installs the packages. The host must be fresh, and `opennms_version` still has to name the base version of the build. A build of an unreleased major also needs `opennms_repo_dist` set to the newest released dist, such as `opennms-37`. A host installed this way refuses a later run with an empty or other value. See [`opennms_tarball`](../opennms_tarball/README.md). |
+| `opennms_core_tarball_url` | URL of a Core build tarball, to test a branch build. Empty installs the package. Default `""`. Needs a fresh host, the base version of the build in `opennms_version`, and `opennms_repo_dist` for an unreleased major. See [Testing a branch build](../../README.md#-testing-a-branch-build). |
 
 ### Datasource configuration
 

@@ -133,7 +133,6 @@ The run stops in these cases:
   Set the variable to the URL the message names, or rebuild the host.
 - The tarball is not the one of that component.
   The home then holds its files, so rebuild the host.
-- The URL is set and the platform is not supported.
 
 The record of the build is the file `.ansible-tarball-url` in the home.
 

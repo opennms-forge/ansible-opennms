@@ -51,7 +51,6 @@ This role stops before it changes anything in these cases:
 - The URL is set and the host has the OpenNMS package of this component installed.
 - The URL is set and the home of the component is not the one the shipped unit uses.
 - The home holds a build and the URL is another one or empty. Set the URL to the one the message names, or rebuild the host.
-- The URL is set and the platform is not supported.
 
 It also refuses the tarball of another component.
 That check needs the unpacked files, so the home then holds them.

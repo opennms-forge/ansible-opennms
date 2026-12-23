@@ -136,16 +136,11 @@
     - opennms
     - repository
 
-# In place of the package, never beside it. It runs on every run and before the
-# pin: a host that holds a build refuses an empty URL before the pin or the
-# OpenNMS Minion packages change. With a URL it installs, and everything below
-# configures either the same way, because it creates the home, the minion
-# user, the unit and the sysconfig file the package would have.
-# `always`, because the refusal must run whenever the package could be
-# installed, and no tag list can promise that under `--skip-tags`. The helper's
-# tasks name no component tags, so `apply` hands them the package include's, and
-# the install runs only under those. A `--skip-tags` of one of them skips the
-# refusal too. The package include is skipped with it, the pin may not be.
+# In place of the package, never beside it, and everything below configures
+# either the same way. Before the pin and `always`, because without a URL it
+# refuses a host that holds a build. `apply` may hold only tags the package task
+# carries in both family files. The header of roles/opennms_tarball/tasks/main.yml
+# says why.
 - name: Install OpenNMS Minion from a tarball
   ansible.builtin.include_role:
     name: opennms_tarball
