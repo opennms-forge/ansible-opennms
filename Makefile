@@ -166,9 +166,15 @@ check-remotewrite-plugin:
 # component's package, a home the shipped unit does not use, and a marker that
 # names another build. The render harness cannot show a refusal. Then unpacks
 # small fixture tarballs and generates the start script in a scratch folder.
+# The loop checks that no component playbook loses the refusal to --skip-tags.
 # Needs GNU tar on the controller, on macOS from `brew install gnu-tar`.
 check-tarball:
 	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-tarball.yml
+	for p in hzn-core-db-deployment.yml hzn-minion-deployment.yml hzn-sentinel-deployment.yml; do \
+	  for t in packages package; do \
+	    ansible-playbook -i localhost, $$p --list-tasks --skip-tags $$t | grep -q 'from a tarball' || { echo "$$p --skip-tags $$t skips the tarball refusal"; exit 1; }; \
+	  done; \
+	done
 
 # Every check verify runs. CI runs each one as its own step.
 VERIFY_TARGETS := lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-repository-key check-sentinel-http-port check-remotewrite-plugin check-tarball check-ci-gates

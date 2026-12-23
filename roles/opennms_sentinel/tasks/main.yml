@@ -114,12 +114,15 @@
     - repository
 
 # In place of the package, never beside it. It runs on every run and before the
-# pin: a host that holds a build refuses an empty URL before the pin or a package
-# changes. With a URL it installs, and everything below configures either the
-# same way, because it creates the home, the sentinel user, the unit and the
-# sysconfig file the package would have. Its tasks name no component tags, so
-# `apply` hands them the package include's. `packages` is on the include alone,
-# so the refusal is reached with the pin and that tag installs no tarball.
+# pin: a host that holds a build refuses an empty URL before the pin or the
+# OpenNMS Sentinel packages change. With a URL it installs, and everything below
+# configures either the same way, because it creates the home, the sentinel
+# user, the unit and the sysconfig file the package would have.
+# `always`, because the refusal must run whenever the package could be
+# installed, and no tag list can promise that under `--skip-tags`. The helper's
+# tasks name no component tags, so `apply` hands them the package include's, and
+# the install runs only under those. A `--skip-tags` of one of them skips the
+# refusal too. The package include is skipped with it, the pin may not be.
 - name: Install OpenNMS Sentinel from a tarball
   ansible.builtin.include_role:
     name: opennms_tarball
@@ -133,10 +136,7 @@
     opennms_tarball_url: "{{ opennms_sentinel_tarball_url }}"
     opennms_tarball_home: "{{ opennms_sentinel_home }}"
   tags:
-    - opennms
-    - sentinel
-    - package
-    - packages
+    - always
 
 # Written before the packages are installed, so a deliberate `opennms_version`
 # bump rewrites the pin and permits the new version in the same run. Reversing

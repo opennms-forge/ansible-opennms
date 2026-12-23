@@ -6,7 +6,9 @@
 # one it only refuses a host that holds a build. They pass their tags with
 # `apply:`, so no task here names a component's tags.
 #
-# The marker tasks are tagged `always`: they run whenever this role is entered.
+# The marker tasks are tagged `always`: a `--tags` filter that enters this role
+# runs them. A `--skip-tags` that names a tag from the caller's `apply:` skips
+# them, as `apply:` puts that tag on them too.
 # A fresh host has no marker. Any other trouble reading it has to stop the run,
 # or the role would unpack over the build the home holds.
 - name: Look for the marker
