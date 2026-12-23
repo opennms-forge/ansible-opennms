@@ -41,7 +41,7 @@
       rescue:
         - name: The run stopped at the refusal
           ansible.builtin.assert:
-            that: ansible_failed_result.msg is search('rebuild the host')
+            that: ansible_failed_result.msg is search('opennms_' ~ _component ~ '_tarball_url is empty')
             fail_msg: "{{ ansible_failed_result.msg }}"
             quiet: true
           tags:
