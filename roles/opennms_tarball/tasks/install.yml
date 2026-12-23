@@ -38,7 +38,7 @@
   when: _opennms_tarball_host_key
 
 # The tarball's entries belong to root or to the build's user. `follow: false`,
-# because the environment file is linked into the home and stays with root.
+# so a link in the tarball cannot lead the change out of the home.
 - name: Give the home to the service user
   ansible.builtin.file:
     path: "{{ _opennms_tarball_home }}"
