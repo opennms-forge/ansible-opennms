@@ -8,7 +8,7 @@
 # version here is what lets all three components profile with the same build.
 #
 # renovate: datasource=github-releases depName=grafana/pyroscope-java extractVersion=^v(?<version>.+)$
-pyroscope_agent_version: 2.9.2
+pyroscope_agent_version: 2.10.0
 # The release publishes exactly one asset, named `pyroscope.jar` for every
 # version, and the tag carries a `v` prefix. The destination filename is the
 # caller's business, so the URL is the only place the upstream name appears.
