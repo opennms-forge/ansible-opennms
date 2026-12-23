@@ -76,3 +76,17 @@
           the exclusion list has swallowed everything. This check must never
           report success without having resolved at least one URL.
         quiet: true
+
+    - name: Report every digest that was verified
+      ansible.builtin.debug:
+        var: checked_digests
+
+    - name: Fail when no digests were verified
+      ansible.builtin.assert:
+        that:
+          - checked_digests | default([]) | length > 0
+        fail_msg: >-
+          No pinned digest was verified. Either the naming convention changed
+          or no role pins a download any more. This check must never report
+          success without having compared at least one digest.
+        quiet: true
