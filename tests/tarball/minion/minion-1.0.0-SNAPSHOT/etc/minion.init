@@ -12,5 +12,10 @@ if [ -r "$SYSCONFDIR/$NAME" ]; then
 	. "$SYSCONFDIR/$NAME"
 fi
 
+# Holds the same path as the SYSCONFDIR line, and has to keep it.
+if [ -r "/opt/minion/etc/$NAME.conf" ]; then
+	. "/opt/minion/etc/$NAME.conf"
+fi
+
 # export any local configurable variables
 export NAME CONTAINER_HOME SYSCONFDIR

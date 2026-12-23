@@ -15,12 +15,13 @@
     _scratch: "{{ _tempfile.path }}"
     _minion_url: "file://{{ _scratch }}/minion.tar.gz"
   block:
+    # No home for the unpack cases: unpack.yml creates it.
     - name: Make the empty folders
       ansible.builtin.file:
         path: "{{ _scratch }}/{{ item }}"
         state: directory
         mode: "0755"
-      loop: [minion, core, dead-url, wrong-component, sysconfig, sysconfig-kept, sysconfig-core]
+      loop: [wrong-component, sysconfig, sysconfig-kept, sysconfig-core]
 
     - name: Pack the fixture tarballs
       ansible.builtin.command:  # noqa: command-instead-of-module
@@ -117,18 +118,19 @@
           ansible.builtin.fail:
             msg: unpack.yml succeeded without a tarball.
       rescue:
-        - name: List the home after the dead URL
-          ansible.builtin.find:
-            paths: "{{ _scratch }}/dead-url"
-            file_type: any
-            hidden: true
-          register: _dead_url_home
+        # The download comes before the home is created.
+        - name: Look for the home and the downloaded file after the dead URL
+          ansible.builtin.stat:
+            path: "{{ item }}"
+          loop: ["{{ _scratch }}/dead-url", "{{ _opennms_tarball_download.path }}"]
+          register: _dead_url_left
 
-        - name: The download failed and the home is untouched
+        - name: The download failed and left no home and no file behind
           ansible.builtin.assert:
             that:
               - ansible_failed_task.action == 'ansible.builtin.get_url'
-              - _dead_url_home.matched == 0
+              - not _dead_url_left.results[0].stat.exists
+              - not _dead_url_left.results[1].stat.exists
             fail_msg: "{{ ansible_failed_result.msg }}"
             quiet: true
 
