@@ -9,8 +9,12 @@
 # consumes it can disagree about a tag prefix and still lint clean, which is how
 # issue #135 and the stub_victoriametrics double-"v" both shipped green.
 #
-# Runs against localhost. No target host, no credentials, no downloads — HEAD
-# requests only.
+# Every URL with a pinned digest is also downloaded and compared with it. A
+# version bump that keeps the old digest resolves and lints clean, and fails
+# only on a host (#351).
+#
+# Runs against localhost. No target host, no credentials. A URL without a
+# pinned digest gets a HEAD request only.
 - name: Verify composed download URLs resolve
   hosts: localhost
   gather_facts: false
