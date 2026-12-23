@@ -33,6 +33,12 @@
       ]
     },
     {
+      "matchDepNames": ["elastic/elasticsearch"],
+      "prBodyNotes": [
+        "**Before merging:** update the `es_version` row in `roles/stub_elasticsearch/README.md`. A new major also needs the upgrade path in `roles/stub_elasticsearch/tasks/assert-upgrade-path.yml` and its README section reviewed, because the role takes a cluster through the last minor of the previous major first."
+      ]
+    },
+    {
       "matchManagers": ["ansible-galaxy"],
       "groupName": "ansible-galaxy collections",
       "automerge": false,

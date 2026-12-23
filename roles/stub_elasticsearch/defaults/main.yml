@@ -24,6 +24,7 @@ es_key_ring_file: /usr/share/keyrings/elasticsearch-keyring.gpg
 es_repo_base_url: https://artifacts.elastic.co/packages
 es_rpm_key_file: /etc/pki/rpm-gpg/RPM-GPG-KEY-elasticsearch
 arch: amd64
+# renovate: datasource=github-releases depName=elastic/elasticsearch extractVersion=^v(?<version>\d+\.\d+\.\d+)$
 es_version: 9.6.0
 es_pkg_version: "{{ es_version }}*"
 es_etc_dir: /etc/elasticsearch
