@@ -1,0 +1,7 @@
+---
+render_role: opennms_minion
+
+# No property from the inventory: the file still carries both jicmp library paths, without which a Minion on the Debian family cannot load jicmp and falls back to the JNA pinger.
+render_files:
+  - name: custom.system.properties
+    src: custom.system.properties.j2

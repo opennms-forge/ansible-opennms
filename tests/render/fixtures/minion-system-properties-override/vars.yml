@@ -1,0 +1,10 @@
+---
+render_canary: fixture
+
+# Set by vars/RedHat.yml on x86_64 in a real run. The harness loads only vars/main.yml.
+_opennms_minion_jicmp_library_dir: /usr/lib64
+
+# One unrelated property, and one jicmp key the user points elsewhere.
+opennms_minion_customer_system_properties:
+  org.opennms.example.property: example
+  opennms.library.jicmp6: /opt/custom/libjicmp6.so

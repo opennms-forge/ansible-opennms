@@ -1,0 +1,7 @@
+---
+render_role: opennms_minion
+
+# An unrelated property from the inventory keeps both jicmp paths, and a jicmp key from the inventory replaces the role's value.
+render_files:
+  - name: custom.system.properties
+    src: custom.system.properties.j2

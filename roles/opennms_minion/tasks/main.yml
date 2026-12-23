@@ -199,7 +199,10 @@
     owner: minion
     group: minion
     mode: "0640"
-  with_dict: "{{ opennms_minion_customer_system_properties | default([]) }}"
+    # The role owns the whole file. A person may have written one by hand
+    # before the role did, and the backup keeps what they wrote. Every later
+    # change leaves a backup too, and the role removes none of them.
+    backup: true
   notify:
     - Restart minion
   tags:

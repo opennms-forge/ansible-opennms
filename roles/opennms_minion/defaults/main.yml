@@ -127,6 +127,11 @@ skip_minion_startup: false
 opennms_minion_startup_retries: 30
 opennms_minion_startup_delay: 10
 
+# Extra Java system properties for the Minion, `key: value` each. The role
+# writes them to etc/custom.system.properties and restarts the Minion when
+# they change.
+opennms_minion_customer_system_properties: {}
+
 # Ports opened in the host firewall: UFW on Debian and Ubuntu when UFW is
 # installed, firewalld on EL 10 when it is running. `port/proto`, one per
 # listener Minion runs by default: traps, syslog and the single-port flow

@@ -245,6 +245,43 @@ Before the probe, the role checks which service listens on 8181. When it is not 
 | `opennms_minion_startup_delay` | Seconds between polls. Default `10`. |
 | `skip_minion_startup` | Leave Minion stopped and skip the probe. Default `false`. |
 
+## System properties
+
+The role always writes `etc/custom.system.properties` in the Minion home and restarts the Minion when it changes.
+It owns the whole file: a property written there by hand is removed, and the previous file is kept next to it as a timestamped backup.
+Every later change to the file leaves another backup, each with the property values of its time.
+The role removes none of them, so delete the ones you no longer need.
+
+It sets `opennms.library.jicmp` and `opennms.library.jicmp6` to where the platform's packages install the libraries.
+The Minion has no installer step that records them.
+Without them a Minion on Debian or Ubuntu cannot load jicmp, logs `no jicmp in java.library.path` and falls back to the JNA pinger.
+On EL 10 `x86_64` the JVM finds the libraries in `/usr/lib64` by itself, and the role sets the paths there too so every platform is configured the same way.
+
+| Platform | Directory |
+|----------|-----------|
+| Debian, Ubuntu | `/usr/lib/jni` |
+| EL 10, `x86_64` | `/usr/lib64` |
+| EL 10, `aarch64` | `/usr/lib` |
+
+Add your own properties in `opennms_minion_customer_system_properties`.
+A key set there wins over the role's value, the two library paths included:
+
+```yaml
+opennms_minion_customer_system_properties:
+  org.opennms.snmp.snmp4j.forwardRuntimeExceptions: "true"
+```
+
+A key set to null is left out of the file.
+That is how you remove one of the library paths, for example to keep a Minion on the JNA pinger:
+
+```yaml
+opennms_minion_customer_system_properties:
+  opennms.library.jicmp: null
+  opennms.library.jicmp6: null
+```
+
+A backslash or a line break in a value is escaped for the Java properties format, so write the value as the Minion should read it.
+
 ## Host firewall
 
 Minion opens its listener ports in the host firewall, the same way `opennms_core` opens its own.

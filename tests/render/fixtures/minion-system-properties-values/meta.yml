@@ -1,0 +1,7 @@
+---
+render_role: opennms_minion
+
+# A key set to null is left out of the file, and a backslash and a line break in a value are escaped for the Java properties format.
+render_files:
+  - name: custom.system.properties
+    src: custom.system.properties.j2
