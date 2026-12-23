@@ -30,6 +30,13 @@
 - name: Make the start script of the component
   ansible.builtin.include_tasks: start-script.yml
 
+# Before the ownership step, which hands over both key files.
+- name: Generate the host key
+  ansible.builtin.command:
+    argv: [ssh-keygen, -m, PEM, -t, rsa, -N, "", -b, "4096", -f, "{{ _opennms_tarball_home }}/etc/host.key"]
+    creates: "{{ _opennms_tarball_home }}/etc/host.key"
+  when: _opennms_tarball_host_key
+
 # The tarball's entries belong to root or to the build's user.
 - name: Give the home to the service user
   ansible.builtin.file:
@@ -38,20 +45,6 @@
     owner: "{{ _opennms_tarball_user }}"
     group: "{{ _opennms_tarball_user }}"
     recurse: true
-
-- name: Create the host key
-  when: _opennms_tarball_host_key
-  block:
-    - name: Generate the host key
-      ansible.builtin.command:
-        argv: [ssh-keygen, -m, PEM, -t, rsa, -N, "", -b, "4096", -f, "{{ _opennms_tarball_home }}/etc/host.key"]
-        creates: "{{ _opennms_tarball_home }}/etc/host.key"
-
-    - name: Give the host key to the service user
-      ansible.builtin.file:
-        path: "{{ _opennms_tarball_home }}/etc/host.key"
-        owner: "{{ _opennms_tarball_user }}"
-        group: "{{ _opennms_tarball_user }}"
 
 # Widens the kernel's ping group range. The package ignores a failure, such as
 # in a container that may not set it.

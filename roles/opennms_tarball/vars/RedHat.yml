@@ -7,3 +7,5 @@ _opennms_tarball_prerequisites:
   - openssh
   - util-linux
   - sudo
+  # Unpacks the tarball. A minimal image may lack it.
+  - tar
