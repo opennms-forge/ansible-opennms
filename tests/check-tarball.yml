@@ -27,6 +27,9 @@
       - {name: a host with neither build nor URL, component: minion, marker: missing}
       - {name: a build and no URL, component: minion, marker: marker, msg: 'https://x/old\.tar\.gz, or rebuild the host'}
       - {name: a build and another URL, component: minion, marker: marker, url: 'https://x/new.tar.gz', msg: 'https://x/old\.tar\.gz, or rebuild the host'}
+      # The marker lets this one pass, so the run gets to the platform check. That
+      # one refuses it, because the case file names a platform that does not exist.
+      - {name: a build and its own URL, component: minion, marker: marker, url: 'https://x/old.tar.gz', msg: 'is not supported'}
       # Only a missing marker counts as none. This one is a folder.
       - {name: an unreadable marker, component: minion, marker: minion, msg: 'is a directory'}
       # The refusals of a run with a URL.
