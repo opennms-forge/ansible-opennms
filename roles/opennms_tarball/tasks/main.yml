@@ -19,12 +19,18 @@
   ansible.builtin.set_fact:
     _opennms_tarball_installed: "{{ ansible_facts.packages | list }}"
 
+# A fresh host has no marker. Any other trouble reading it has to stop the run,
+# or the role would unpack over the build the home holds.
+- name: Look for the marker
+  ansible.builtin.stat:
+    path: "{{ _opennms_tarball_marker }}"
+  register: _opennms_tarball_marker_stat
+
 - name: Read the URL this host was unpacked from
   ansible.builtin.slurp:
     src: "{{ _opennms_tarball_marker }}"
   register: _opennms_tarball_marker_file
-  # A fresh host has no marker.
-  failed_when: false
+  when: _opennms_tarball_marker_stat.stat.exists
 
 - name: Note the URL this host was unpacked from
   ansible.builtin.set_fact:

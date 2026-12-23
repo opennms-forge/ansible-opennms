@@ -77,7 +77,7 @@
           {%- set steps = [] -%}
           {%- for task in _main -%}
           {%- for key, value in task.items() if key.startswith('ansible.builtin.') -%}
-          {%- set file = value if value is string else (value.src | default('')) if value else '' -%}
+          {%- set file = value if value is string else (value.src | default(value.path | default(''))) if value else '' -%}
           {%- set _ = steps.append((key.split('.')[-1] ~ ' ' ~ file) | trim) -%}
           {%- endfor -%}
           {%- endfor -%}
@@ -85,6 +85,7 @@
         _pinned:
           - include_tasks assert-platform.yml
           - package_facts
+          - stat {{ '{{' }} _opennms_tarball_marker {{ '}}' }}
           - slurp {{ '{{' }} _opennms_tarball_marker {{ '}}' }}
           - include_tasks assert-fresh-host.yml
           - include_tasks install.yml
@@ -93,6 +94,9 @@
           - _steps | select('in', _pinned) | list == _pinned
           - (_main | last)['ansible.builtin.include_tasks'] == 'install.yml'
           - (_main | last).when == '_opennms_tarball_marker_url != opennms_tarball_url'
+          # Only a missing marker may count as none.
+          - _main | selectattr('failed_when', 'defined') | list | length == 0
+          - _main | selectattr('ignore_errors', 'defined') | list | length == 0
         fail_msg: "tasks/main.yml runs: {{ _steps | to_json }}"
         quiet: true
 

@@ -7,6 +7,7 @@
 # packages: the OpenNMS packages whose presence means the host is not fresh.
 # strip: top-level folders the tarball wraps its tree in.
 # proof: a file only that component's tarball holds.
+# host_key: whether the package generates etc/host.key.
 _opennms_tarball_components:
   core:
     home: /opt/opennms
@@ -15,6 +16,7 @@ _opennms_tarball_components:
     packages: [opennms-common, opennms-server, opennms-core]
     strip: 0
     proof: bin/opennms
+    host_key: false
   minion:
     home: /opt/minion
     user: minion
@@ -22,6 +24,7 @@ _opennms_tarball_components:
     packages: [opennms-minion]
     strip: 1
     proof: etc/minion.init
+    host_key: true
   sentinel:
     home: /opt/sentinel
     user: sentinel
@@ -29,6 +32,7 @@ _opennms_tarball_components:
     packages: [opennms-sentinel]
     strip: 1
     proof: etc/sentinel.init
+    host_key: true
 
 _opennms_tarball_home: "{{ _opennms_tarball_components[opennms_tarball_component].home }}"
 # Also the group.
@@ -37,5 +41,6 @@ _opennms_tarball_unit: "{{ _opennms_tarball_components[opennms_tarball_component
 _opennms_tarball_packages: "{{ _opennms_tarball_components[opennms_tarball_component].packages }}"
 _opennms_tarball_strip: "{{ _opennms_tarball_components[opennms_tarball_component].strip }}"
 _opennms_tarball_proof: "{{ _opennms_tarball_components[opennms_tarball_component].proof }}"
+_opennms_tarball_host_key: "{{ _opennms_tarball_components[opennms_tarball_component].host_key }}"
 # Holds the URL that was unpacked into the home.
 _opennms_tarball_marker: "{{ _opennms_tarball_home }}/.ansible-tarball-url"

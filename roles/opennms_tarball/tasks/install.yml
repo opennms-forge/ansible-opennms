@@ -39,8 +39,8 @@
     group: "{{ _opennms_tarball_user }}"
     recurse: true
 
-- name: Create the Minion host key
-  when: opennms_tarball_component == 'minion'
+- name: Create the host key
+  when: _opennms_tarball_host_key
   block:
     - name: Generate the host key
       ansible.builtin.command:
