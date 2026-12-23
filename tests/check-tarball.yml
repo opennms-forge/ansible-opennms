@@ -131,3 +131,43 @@
           - _service_calls | select('contains', 'enabled') | list | length == 0
         fail_msg: "Service calls: {{ _service_calls | to_json }}"
         quiet: true
+
+    # A package install over a test build, or a pin on packages a tarball host
+    # does not have, would only show on a real host.
+    - name: The component role installs either the package or the tarball
+      vars:
+        _role: "{{ playbook_dir }}/../roles/opennms_{{ _component }}"
+        _tasks: "{{ lookup('ansible.builtin.file', _role ~ '/tasks/main.yml') | from_yaml }}"
+        _defaults: "{{ lookup('ansible.builtin.file', _role ~ '/defaults/main.yml') | from_yaml }}"
+        _url: "opennms_{{ _component }}_tarball_url"
+        _names: "{{ _tasks | map(attribute='name') | list }}"
+        _pin: "{{ _tasks | selectattr('name', 'search', '^Pin OpenNMS packages ') | first }}"
+        _package: >-
+          {{ _tasks | selectattr('name', 'search', '^Install OpenNMS ' ~ (_component | title) ~ ' .*opennms_version') | first }}
+        # The task right after the package include.
+        _tarball: "{{ _tasks[_names.index(_package.name) + 1] }}"
+        _included_roles: >-
+          {{ _tasks | map('dict2items') | flatten
+             | selectattr('key', 'equalto', 'ansible.builtin.include_role')
+             | map(attribute='value.name') | list }}
+        _passed:
+          opennms_tarball_component: "{{ _component }}"
+          opennms_tarball_url: "{{ '{{' }} {{ _url }} {{ '}}' }}"
+          opennms_tarball_home: "{{ '{{' }} opennms_{{ _component }}_home {{ '}}' }}"
+      ansible.builtin.assert:
+        that:
+          - _defaults[_url] == ''
+          - _pin.when | default('') == _url ~ ' | length == 0'
+          - _package.when | default('') == _url ~ ' | length == 0'
+          - _included_roles | select('equalto', 'opennms_tarball') | list | length == 1
+          - _tarball.name == 'Install OpenNMS ' ~ (_component | title) ~ ' from a tarball'
+          - _tarball['ansible.builtin.include_role'].name == 'opennms_tarball'
+          - _tarball.when | default('') == _url ~ ' | length > 0'
+          - _tarball.vars == _passed
+          - _tarball.tags == _package.tags
+          - _tarball['ansible.builtin.include_role'].apply.tags == _package.tags
+        fail_msg: "opennms_{{ _component }} does not switch between package and tarball as expected"
+        quiet: true
+      loop: [minion, sentinel]
+      loop_control:
+        loop_var: _component

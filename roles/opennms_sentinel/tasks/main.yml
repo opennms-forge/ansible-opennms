@@ -118,12 +118,36 @@
 # these two would mean the old pin blocks the upgrade the run is trying to make.
 - name: Pin OpenNMS packages to {{ opennms_version }}
   ansible.builtin.include_tasks: "pin-{{ ansible_facts['os_family'] }}.yml"
+  when: opennms_sentinel_tarball_url | length == 0
   tags:
     - opennms
     - packages
 
 - name: Install OpenNMS Sentinel {{ opennms_version }}
   ansible.builtin.include_tasks: "packages-{{ ansible_facts['os_family'] }}.yml"
+  when: opennms_sentinel_tarball_url | length == 0
+  tags:
+    - opennms
+    - sentinel
+    - package
+
+# In place of the package, never beside it. Everything below configures either
+# the same way: the role creates the home, the sentinel user, the unit and the
+# sysconfig file the package would have. The role's own tasks name no tags, so
+# `apply` hands them this include's.
+- name: Install OpenNMS Sentinel from a tarball
+  ansible.builtin.include_role:
+    name: opennms_tarball
+    apply:
+      tags:
+        - opennms
+        - sentinel
+        - package
+  vars:
+    opennms_tarball_component: sentinel
+    opennms_tarball_url: "{{ opennms_sentinel_tarball_url }}"
+    opennms_tarball_home: "{{ opennms_sentinel_home }}"
+  when: opennms_sentinel_tarball_url | length > 0
   tags:
     - opennms
     - sentinel

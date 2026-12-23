@@ -27,6 +27,9 @@
       - es_repo_base_url
       # A Jetty property template (https://%x%c/), not a download.
       - opennms_web_base_url
+      # Empty by default, a build artifact when set.
+      - opennms_minion_tarball_url
+      - opennms_sentinel_tarball_url
   tasks:
     # `find` rather than the fileglob lookup: fileglob only globs the basename,
     # so `roles/*/defaults/main.yml` silently matches nothing.

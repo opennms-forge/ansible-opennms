@@ -8,6 +8,16 @@ argument_specs:
       - Installs the OpenNMS Sentinel package and writes its datasource and
         Kafka configuration files.
     options:
+      opennms_sentinel_tarball_url:
+        type: str
+        default: ""
+        description:
+          - URL of a Sentinel build tarball, for testing branch builds. A
+            C(file://) URL works too.
+          - A non-empty value installs the tarball in place of the package and
+            skips the package pin. The host must be fresh, without the
+            C(opennms-sentinel) package.
+          - C(opennms_version) still has to name the base version of the build.
       opennms_sentinel_pyroscope:
         type: dict
         default: {}

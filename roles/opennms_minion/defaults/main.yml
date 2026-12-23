@@ -7,6 +7,13 @@ opennms_version: 37.0.0
 opennms_pkg_version: "{{ opennms_version }}*"
 opennms_minion_home: "/opt/minion"
 
+# A test facility for branch builds, off while empty. Set it to the URL of a
+# Minion build tarball and the role installs that in place of the package.
+# The host must be fresh, without the opennms-minion package.
+# `opennms_version` still has to name the base version of the build, such as
+# 38.0.0 for 38.0.0-SNAPSHOT, because the release check and the repository read it.
+opennms_minion_tarball_url: ""
+
 # Continuous profiling with the pinned Grafana Pyroscope Java agent - disabled
 # by default. Populate this dict with the PYROSCOPE_* environment keys the agent
 # reads, and the role installs the jar, loads it into the Karaf JVM and writes
