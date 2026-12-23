@@ -29,6 +29,8 @@
     state: present
     install_recommends: false
   with_items: "{{ opennms_pkgs }}"
+  # A tarball host has Core from its build. The tasks around this one run there too.
+  when: opennms_core_tarball_url | length == 0
   tags:
     - opennms
     - core
