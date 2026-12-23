@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
 # The scratch cases of check-tarball.yml: runs unpack.yml and start-script.yml
-# of opennms_tarball on tarballs packed from tests/tarball/, as the user running
-# the check. The `vars` of each include stand in for what the role would set.
+# of opennms_tarball on tarballs packed from tests/tarball/, as an unprivileged
+# user. The `vars` of each include stand in for what the role would set.
 - name: Make a scratch folder
   ansible.builtin.tempfile:
     state: directory
@@ -13,7 +13,6 @@
 - name: Unpack and generate the start script on scratch folders
   vars:
     _scratch: "{{ _tempfile.path }}"
-    _me: "{{ lookup('ansible.builtin.pipe', 'id -un') }}"
     _minion_url: "file://{{ _scratch }}/minion.tar.gz"
   block:
     - name: Make the empty folders
@@ -157,7 +156,6 @@
       vars:
         opennms_tarball_component: minion
         _opennms_tarball_home: "{{ _scratch }}/minion"
-        _opennms_tarball_user: "{{ _me }}"
         _opennms_tarball_sysconfig_dir: "{{ _scratch }}/sysconfig"
 
     - name: Look at the start script
@@ -171,7 +169,7 @@
       loop: [minion/bin/minion, minion/etc/minion.init, sysconfig/minion, minion/etc/minion.conf]
       register: _read
 
-    - name: The start script reads the environment file and runs as the component user
+    - name: The start script reads the environment file
       vars:
         _script: "{{ (_read.results[0].content | b64decode).splitlines() }}"
         _init: "{{ (_read.results[1].content | b64decode).splitlines() }}"
@@ -179,8 +177,9 @@
         that:
           - _script_stat.stat.mode == '0755'
           - ('SYSCONFDIR="' ~ _scratch ~ '/sysconfig"') in _script
-          - ('RUNAS="' ~ _me ~ '"') in _script
-          - '''. "$SYSCONFDIR/$NAME"'' in (_script | map(''trim''))'
+          - >-
+            _script | reject('match', 'SYSCONFDIR=') | list
+            == _init | reject('match', 'SYSCONFDIR=') | list
           - _script | length == _init | length
         quiet: true
 
@@ -200,7 +199,6 @@
       vars:
         opennms_tarball_component: minion
         _opennms_tarball_home: "{{ _scratch }}/minion"
-        _opennms_tarball_user: "{{ _me }}"
         _opennms_tarball_sysconfig_dir: "{{ _scratch }}/sysconfig-kept"
 
     - name: Read the environment file of the host
@@ -218,7 +216,6 @@
       vars:
         opennms_tarball_component: core
         _opennms_tarball_home: "{{ _scratch }}/core"
-        _opennms_tarball_user: "{{ _me }}"
         _opennms_tarball_sysconfig_dir: "{{ _scratch }}/sysconfig-core"
 
     - name: Look for files made for Core

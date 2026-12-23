@@ -15,14 +15,11 @@
 
     # Anchored to the line: the Debian package rewrites the etc path everywhere,
     # but here etc stays in the home.
-    - name: Point the start script at the environment file and the component user
+    - name: Point the start script at the environment file
       ansible.builtin.replace:
         path: "{{ _opennms_tarball_home }}/bin/{{ opennms_tarball_component }}"
-        regexp: "^{{ item.name }}=.*"
-        replace: '{{ item.name }}="{{ item.value }}"'
-      loop:
-        - {name: SYSCONFDIR, value: "{{ _opennms_tarball_sysconfig_dir }}"}
-        - {name: RUNAS, value: "{{ _opennms_tarball_user }}"}
+        regexp: "^SYSCONFDIR=.*"
+        replace: 'SYSCONFDIR="{{ _opennms_tarball_sysconfig_dir }}"'
 
     # The roles only edit lines in this file, so it has to exist.
     - name: Create the environment file when it is missing
