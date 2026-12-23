@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- `--tags core`, `--tags minion` and `--tags sentinel` each select every task of their role. On a fresh host they skipped the JDK, the package repository, the ICMP setup and the clock check, and Core also its database and web setup, so the run failed with a package that could not be found. `make check-tags` now fails when a task of a component role is not reached by its tag. (#353)
+
 ### Changed
 - On EL 10 `opennms_core` installs `jrrd2` in a task of its own, as on Debian and Ubuntu. An inventory that overrides `opennms_rpm_pkgs` without `jrrd2` now gets it anyway.
 
