@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On EL 10 `opennms_core` installs `jrrd2` in a task of its own, as on Debian and Ubuntu. An inventory that overrides `opennms_rpm_pkgs` without `jrrd2` now gets it anyway.
 
 ### Added
-- `opennms_core`, `opennms_minion` and `opennms_sentinel` install from a build tarball when `opennms_core_tarball_url`, `opennms_minion_tarball_url` or `opennms_sentinel_tarball_url` is set, to test a branch build. It needs a fresh host, is not for production, and is described under "Testing a branch build" in the README. The new role `opennms_tarball` does the install. It has been checked on scratch folders and by review, and a run on real hosts is still outstanding.
+- `opennms_core`, `opennms_minion` and `opennms_sentinel` install from a build tarball when `opennms_core_tarball_url`, `opennms_minion_tarball_url` or `opennms_sentinel_tarball_url` is set, to test a branch build. It needs a fresh host, is not for production, and is described under "Testing a branch build" in the README. The new role `opennms_tarball` does the install. It was run on Debian 13 and Rocky Linux 10 with a `38.0.0-SNAPSHOT` build of develop.
 - `make check-tarball` runs the refusals of `opennms_tarball`, also under tag filters, and the unpack and start script on scratch folders.
 
 ## [0.21.0] - 2026-12-23

@@ -48,7 +48,7 @@ Endpoints (database host, Kafka bootstrap servers, `elasticUrl`, remote_write UR
 
 - A tag defined only inside a dynamically included file is unreachable; put the tags on the `include_tasks`/`include_role` too, or use `apply:` on `include_role` (#175, #186). A probe whose result tasks with other tags read is tagged `always` (#241). `make check-tags` enforces both.
 - `opennms_jvm_conf` and `opennms_env` merge over role defaults; a `PYROSCOPE_*` key restated in both aborts the run.
-- `/etc/default/minion` and `/etc/default/sentinel` are parsed by systemd *and* sourced by a shell; on EL 10 the files are `/etc/sysconfig/*`, which only the shell sources; values there are single-quoted and may not contain a single quote. Two escaping defects shipped past lint here, which is why `make check-render` exists.
+- `/etc/default/minion` and `/etc/default/sentinel` are parsed by systemd *and* sourced by a shell; on EL 10 the files are `/etc/sysconfig/*`, which only the shell sources on a package install and systemd parses too on a tarball install; values there are single-quoted and may not contain a single quote. Two escaping defects shipped past lint here, which is why `make check-render` exists.
 - Mimir must always be told its address; on a host without a private-range interface it will not start otherwise (#158). The unit's start limit is disabled before the package installs (#159).
 - Variables are scoped per role on purpose (`opennms_<role>_pinned_packages`); a shared name silently misconfigured two roles (#182). Removed names fail the run naming the replacement.
 - Endpoint values in the reference inventory carry the literal alternative commented beneath them; keep that pattern when adding one.

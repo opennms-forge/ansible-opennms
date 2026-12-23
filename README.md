@@ -97,7 +97,8 @@ A build of an older branch cannot be deployed with this collection.
 Open the `tarball-assembly-only` job of the branch in CircleCI.
 Its Artifacts tab lists the files under `tarballs/`.
 Copy the link of each file you need from that tab.
-For Core take `opennms-<version>.tar.gz`, not `opennms-<version>-core.tar.gz`.
+For Core take `opennms-<version>.tar.gz` or `opennms-<version>-core.tar.gz`.
+Both hold the same files.
 
 ### Set the variables
 
