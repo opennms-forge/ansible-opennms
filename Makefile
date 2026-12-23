@@ -166,8 +166,10 @@ check-remotewrite-plugin:
 # component's package, a home the shipped unit does not use, and a marker that
 # names another build. The render harness cannot show a refusal. Then unpacks
 # small fixture tarballs and generates the start script in a scratch folder.
-# The loop checks that no component playbook loses the refusal to --skip-tags.
-# Needs GNU tar on the controller, on macOS from `brew install gnu-tar`.
+# The loop checks that no component playbook loses the refusal to
+# --skip-tags packages or --skip-tags package.
+# Needs GNU tar on the controller, on macOS from `brew install gnu-tar`, which
+# installs it as `gtar`. Ansible finds `gtar` by itself.
 check-tarball:
 	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-tarball.yml
 	for p in hzn-core-db-deployment.yml hzn-minion-deployment.yml hzn-sentinel-deployment.yml; do \

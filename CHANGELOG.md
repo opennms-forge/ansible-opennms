@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- On EL 10 `opennms_core` installs `jrrd2` in a task of its own, as on Debian and Ubuntu. An inventory that overrides `opennms_rpm_pkgs` without `jrrd2` now gets it anyway.
+
 ## [0.21.0] - 2026-12-23
 
 ### Breaking Changes

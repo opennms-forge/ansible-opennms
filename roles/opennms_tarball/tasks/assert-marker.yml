@@ -18,7 +18,7 @@
       opennms_{{ opennms_tarball_component }}_tarball_url to
       {{ _opennms_tarball_marker_url }}, or rebuild the host.
     quiet: true
-  # `always`: the callers reach this role under the tags of their package pin
-  # too, which their `apply` does not hand down.
+  # `always`: the callers include this role tagged `always`, so a `--tags` filter
+  # that reaches this file through them must not skip the refusal.
   tags:
     - always

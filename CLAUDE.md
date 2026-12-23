@@ -17,7 +17,7 @@ make check-platform       # every role's platform check refuses and accepts the 
 make check-horizon-version-floor  # Core, Minion and Sentinel refuse an opennms_version below 37.0.0
 make check-jvm-heap       # the opennms_jvm_heap rule sets the right heap and refuses too small a host, on fake RAM facts
 make check-remotewrite-plugin  # Core's remote-write plugin cleanup, on scratch files with a fake service manager
-make check-tarball        # opennms_tarball refuses a host that is not fresh, on fake facts
+make check-tarball        # tarball refusals on fake facts, unpack and start script on scratch folders, the component roles' switch to it
 make verify               # the checks above, plus check-kafka-disk-budget
 ansible-playbook -i tests/render/fixtures/<name>/hosts.yml tests/check-rendered-config.yml -e fixture=<name>   # one fixture
 ansible-playbook -i inventory/simple-stack.yml opennms-playbook.yml   # colocated test rig
