@@ -1,0 +1,239 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# The scratch cases of check-tarball.yml: runs unpack.yml and start-script.yml
+# of opennms_tarball on tarballs packed from tests/tarball/, as the user running
+# the check. The `vars` of each include stand in for what the role would set.
+- name: Make a scratch folder
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: -tarball
+  register: _tempfile
+
+- name: Unpack and generate the start script on scratch folders
+  vars:
+    _scratch: "{{ _tempfile.path }}"
+    _me: "{{ lookup('ansible.builtin.pipe', 'id -un') }}"
+    _minion_url: "file://{{ _scratch }}/minion.tar.gz"
+  block:
+    - name: Make the empty folders
+      ansible.builtin.file:
+        path: "{{ _scratch }}/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: [minion, core, dead-url, wrong-component, sysconfig, sysconfig-kept, sysconfig-core]
+
+    - name: Pack the fixture tarballs
+      ansible.builtin.command:  # noqa: command-instead-of-module
+        argv: "{{ ['tar', '-czf', _scratch ~ '/' ~ item.name ~ '.tar.gz', '-C', playbook_dir ~ '/tarball/' ~ item.name] + item.members }}"
+      environment:
+        # Keeps macOS tar from adding AppleDouble entries.
+        COPYFILE_DISABLE: "1"
+      loop:
+        - {name: minion, members: [minion-1.0.0-SNAPSHOT]}
+        - {name: core, members: [bin, etc]}
+
+    - name: Unpack the Minion tarball
+      ansible.builtin.include_tasks: ../roles/opennms_tarball/tasks/unpack.yml
+      vars:
+        opennms_tarball_component: minion
+        opennms_tarball_url: "{{ _minion_url }}"
+        _opennms_tarball_home: "{{ _scratch }}/minion"
+
+    - name: Look for the Minion tree
+      ansible.builtin.stat:
+        path: "{{ _scratch }}/minion/{{ item }}"
+      loop: [etc/minion.init, minion-1.0.0-SNAPSHOT]
+      register: _minion_tree
+
+    - name: The Minion tree sits in the home without its top folder
+      ansible.builtin.assert:
+        that:
+          - _minion_tree.results[0].stat.exists
+          - not _minion_tree.results[1].stat.exists
+        quiet: true
+
+    - name: Unpack the Core tarball
+      ansible.builtin.include_tasks: ../roles/opennms_tarball/tasks/unpack.yml
+      vars:
+        opennms_tarball_component: core
+        opennms_tarball_url: "file://{{ _scratch }}/core.tar.gz"
+        _opennms_tarball_home: "{{ _scratch }}/core"
+
+    - name: Look for the Core start command
+      ansible.builtin.stat:
+        path: "{{ _scratch }}/core/bin/opennms"
+      register: _core_command
+
+    - name: The flat Core tree sits in the home
+      ansible.builtin.assert:
+        that: _core_command.stat.exists
+        quiet: true
+
+    # A run that failed after the unpack leaves files and no marker, so the next
+    # run unpacks over them.
+    - name: List the Minion tree
+      ansible.builtin.find:
+        paths: "{{ _scratch }}/minion"
+        recurse: true
+        get_checksum: true
+      register: _first_unpack
+
+    - name: Unpack the Minion tarball a second time
+      ansible.builtin.include_tasks: ../roles/opennms_tarball/tasks/unpack.yml
+      vars:
+        opennms_tarball_component: minion
+        opennms_tarball_url: "{{ _minion_url }}"
+        _opennms_tarball_home: "{{ _scratch }}/minion"
+
+    - name: List the Minion tree again
+      ansible.builtin.find:
+        paths: "{{ _scratch }}/minion"
+        recurse: true
+        get_checksum: true
+      register: _second_unpack
+
+    - name: A second unpack leaves the same tree
+      vars:
+        _files: "{{ _first_unpack.files | map(attribute='path') | sort }}"
+      ansible.builtin.assert:
+        that:
+          - _files | length > 0
+          - _second_unpack.files | map(attribute='path') | sort == _files
+          - >-
+            _second_unpack.files | sort(attribute='path') | map(attribute='checksum')
+            == _first_unpack.files | sort(attribute='path') | map(attribute='checksum')
+        quiet: true
+
+    - name: Unpack from a URL that no longer answers
+      block:
+        - name: Run unpack.yml on a dead URL
+          ansible.builtin.include_tasks: ../roles/opennms_tarball/tasks/unpack.yml
+          vars:
+            opennms_tarball_component: minion
+            opennms_tarball_url: "file://{{ _scratch }}/missing.tar.gz"
+            _opennms_tarball_home: "{{ _scratch }}/dead-url"
+
+        - name: The dead URL was not refused
+          ansible.builtin.fail:
+            msg: unpack.yml succeeded without a tarball.
+      rescue:
+        - name: List the home after the dead URL
+          ansible.builtin.find:
+            paths: "{{ _scratch }}/dead-url"
+            file_type: any
+            hidden: true
+          register: _dead_url_home
+
+        - name: The download failed and the home is untouched
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_task.action == 'ansible.builtin.get_url'
+              - _dead_url_home.matched == 0
+            fail_msg: "{{ ansible_failed_result.msg }}"
+            quiet: true
+
+    - name: Unpack the tarball of another component
+      block:
+        - name: Run unpack.yml for Sentinel on the Minion tarball
+          ansible.builtin.include_tasks: ../roles/opennms_tarball/tasks/unpack.yml
+          vars:
+            opennms_tarball_component: sentinel
+            opennms_tarball_url: "{{ _minion_url }}"
+            _opennms_tarball_home: "{{ _scratch }}/wrong-component"
+
+        - name: The wrong tarball was not refused
+          ansible.builtin.fail:
+            msg: unpack.yml accepted a Minion tarball for another component.
+      rescue:
+        - name: The refusal names the component
+          ansible.builtin.assert:
+            that: ansible_failed_result.msg is search('not a sentinel tarball')
+            fail_msg: "{{ ansible_failed_result.msg }}"
+            quiet: true
+
+    - name: Generate the Minion start script
+      ansible.builtin.include_tasks: ../roles/opennms_tarball/tasks/start-script.yml
+      vars:
+        opennms_tarball_component: minion
+        _opennms_tarball_home: "{{ _scratch }}/minion"
+        _opennms_tarball_user: "{{ _me }}"
+        _opennms_tarball_sysconfig_dir: "{{ _scratch }}/sysconfig"
+
+    - name: Look at the start script
+      ansible.builtin.stat:
+        path: "{{ _scratch }}/minion/bin/minion"
+      register: _script_stat
+
+    - name: Read the start script, its source and the environment file
+      ansible.builtin.slurp:
+        src: "{{ _scratch }}/{{ item }}"
+      loop: [minion/bin/minion, minion/etc/minion.init, sysconfig/minion, minion/etc/minion.conf]
+      register: _read
+
+    - name: The start script reads the environment file and runs as the component user
+      vars:
+        _script: "{{ (_read.results[0].content | b64decode).splitlines() }}"
+        _init: "{{ (_read.results[1].content | b64decode).splitlines() }}"
+      ansible.builtin.assert:
+        that:
+          - _script_stat.stat.mode == '0755'
+          - ('SYSCONFDIR="' ~ _scratch ~ '/sysconfig"') in _script
+          - ('RUNAS="' ~ _me ~ '"') in _script
+          - '''. "$SYSCONFDIR/$NAME"'' in (_script | map(''trim''))'
+          - _script | length == _init | length
+        quiet: true
+
+    - name: A missing environment file is created from the shipped one
+      ansible.builtin.assert:
+        that: _read.results[2].content == _read.results[3].content
+        quiet: true
+
+    - name: Write an environment file of the host
+      ansible.builtin.copy:
+        content: "KEEP=1\n"
+        dest: "{{ _scratch }}/sysconfig-kept/minion"
+        mode: "0644"
+
+    - name: Generate the start script beside an environment file
+      ansible.builtin.include_tasks: ../roles/opennms_tarball/tasks/start-script.yml
+      vars:
+        opennms_tarball_component: minion
+        _opennms_tarball_home: "{{ _scratch }}/minion"
+        _opennms_tarball_user: "{{ _me }}"
+        _opennms_tarball_sysconfig_dir: "{{ _scratch }}/sysconfig-kept"
+
+    - name: Read the environment file of the host
+      ansible.builtin.slurp:
+        src: "{{ _scratch }}/sysconfig-kept/minion"
+      register: _kept
+
+    - name: An existing environment file is kept
+      ansible.builtin.assert:
+        that: _kept.content | b64decode == "KEEP=1\n"
+        quiet: true
+
+    - name: Generate the start script for Core
+      ansible.builtin.include_tasks: ../roles/opennms_tarball/tasks/start-script.yml
+      vars:
+        opennms_tarball_component: core
+        _opennms_tarball_home: "{{ _scratch }}/core"
+        _opennms_tarball_user: "{{ _me }}"
+        _opennms_tarball_sysconfig_dir: "{{ _scratch }}/sysconfig-core"
+
+    - name: Look for files made for Core
+      ansible.builtin.find:
+        paths: ["{{ _scratch }}/core/bin", "{{ _scratch }}/sysconfig-core"]
+        excludes: [opennms]
+        hidden: true
+      register: _core_made
+
+    - name: Core gets no start script and no environment file
+      ansible.builtin.assert:
+        that: _core_made.matched == 0
+        quiet: true
+  always:
+    - name: Remove the scratch folder
+      ansible.builtin.file:
+        path: "{{ _tempfile.path }}"
+        state: absent

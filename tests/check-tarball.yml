@@ -2,15 +2,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
 # Runs the refusals of opennms_tarball on fake facts and checks which hosts it
-# accepts.
+# accepts. Then runs the unpack and the start script on scratch folders.
 #
 # Why this exists: unpacking a tarball over a package install, or over another
 # build, leaves a tree that is neither, and the run would look successful. The
 # shipped unit also hardcodes its home, so another home gives a service that
-# never starts. The render harness cannot show a refusal.
+# never starts. The render harness cannot show a refusal. A tarball also lacks
+# what a package does with it: the Minion and Sentinel tarballs ship no start
+# script and no environment file.
 #
 #   ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-tarball.yml
-- name: Verify the refusals of opennms_tarball
+- name: Verify opennms_tarball
   hosts: localhost
   connection: local
   gather_facts: false
@@ -23,6 +25,7 @@
       # Only the component's own packages count: the hosts share native ones,
       # and a rig may run Core beside a packaged Minion.
       - {name: core with a packaged minion, component: core, installed: [opennms-minion, jicmp], home: /opt/opennms, marker: '', refused: false}
+      - {name: deb common installed, component: core, installed: [opennms-common], home: /opt/opennms, marker: '', refused: true, msg: 'fresh host'}
       - {name: deb core installed, component: core, installed: [opennms-server], home: /opt/opennms, marker: '', refused: true, msg: 'fresh host'}
       - {name: rpm core installed, component: core, installed: [opennms-core], home: /opt/opennms, marker: '', refused: true, msg: 'fresh host'}
       - {name: minion installed, component: minion, installed: [opennms-minion], home: /opt/minion, marker: '', refused: true, msg: 'fresh host'}
@@ -52,3 +55,6 @@
           - _wrong | length == 0
         fail_msg: "Wrong outcome for: {{ _wrong | to_json }}"
         quiet: true
+
+    - name: Unpack the tarballs and generate the start script
+      ansible.builtin.include_tasks: tarball-unpack-case.yml

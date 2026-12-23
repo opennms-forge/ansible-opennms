@@ -1,0 +1,52 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Downloads the tarball and unpacks it into the home, without the top folder the
+# Minion and Sentinel tarballs have. Fails when the tarball is another
+# component's. Sets no owner, so it runs as any user.
+- name: Reserve a file for the download
+  ansible.builtin.tempfile:
+    suffix: .tar.gz
+  register: _opennms_tarball_download
+
+- name: Unpack the tarball into the home
+  block:
+    # The download comes first, so a dead URL fails before the home changes.
+    - name: Download the tarball
+      ansible.builtin.get_url:
+        url: "{{ opennms_tarball_url }}"
+        dest: "{{ _opennms_tarball_download.path }}"
+        mode: "0600"
+        # The reserved file exists, and without this it counts as up to date.
+        force: true
+
+    - name: Create the home
+      ansible.builtin.file:
+        path: "{{ _opennms_tarball_home }}"
+        state: directory
+        mode: "0755"
+
+    - name: Unpack the tarball
+      ansible.builtin.unarchive:
+        src: "{{ _opennms_tarball_download.path }}"
+        dest: "{{ _opennms_tarball_home }}"
+        remote_src: true
+        extra_opts: ["--strip-components={{ _opennms_tarball_strip }}"]
+
+    - name: Look for the file only this component has
+      ansible.builtin.stat:
+        path: "{{ _opennms_tarball_home }}/{{ _opennms_tarball_proof }}"
+      register: _opennms_tarball_proof_file
+
+    - name: Refuse the tarball of another component
+      ansible.builtin.assert:
+        that: _opennms_tarball_proof_file.stat.exists
+        fail_msg: >-
+          {{ opennms_tarball_url }} is not a {{ opennms_tarball_component }} tarball,
+          it holds no {{ _opennms_tarball_proof }}.
+        quiet: true
+  always:
+    - name: Remove the downloaded file
+      ansible.builtin.file:
+        path: "{{ _opennms_tarball_download.path }}"
+        state: absent

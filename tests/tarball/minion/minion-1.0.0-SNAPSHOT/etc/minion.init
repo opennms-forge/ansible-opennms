@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Stand-in for the start script template the Minion tarball ships.
+
+NAME="minion"
+CONTAINER_HOME="/opt/minion"
+SYSCONFDIR="/opt/minion/etc"
+RUNAS="minion"
+
+if [ -r "$SYSCONFDIR/$NAME" ]; then
+	. "$SYSCONFDIR/$NAME"
+fi
+
+# export any local configurable variables
+export NAME CONTAINER_HOME SYSCONFDIR
