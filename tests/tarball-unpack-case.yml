@@ -160,34 +160,36 @@
         _opennms_tarball_home: "{{ _scratch }}/minion"
         _opennms_tarball_sysconfig_dir: "{{ _scratch }}/sysconfig"
 
-    - name: Look at the start script
+    - name: Look at the start script and the link
       ansible.builtin.stat:
-        path: "{{ _scratch }}/minion/bin/minion"
-      register: _script_stat
+        path: "{{ _scratch }}/minion/{{ item }}"
+      loop: [bin/minion, etc/minion]
+      register: _made
 
-    - name: Read the start script, its source and the environment file
+    - name: Read the start script, the environment file and their sources
       ansible.builtin.slurp:
         src: "{{ _scratch }}/{{ item }}"
       loop: [minion/bin/minion, minion/etc/minion.init, sysconfig/minion, minion/etc/minion.conf]
       register: _read
 
-    - name: The start script reads the environment file
-      vars:
-        _script: "{{ (_read.results[0].content | b64decode).splitlines() }}"
-        _init: "{{ (_read.results[1].content | b64decode).splitlines() }}"
+    - name: The start script is the shipped init file
       ansible.builtin.assert:
         that:
-          - _script_stat.stat.mode == '0755'
-          - ('SYSCONFDIR="' ~ _scratch ~ '/sysconfig"') in _script
-          - >-
-            _script | reject('match', 'SYSCONFDIR=') | list
-            == _init | reject('match', 'SYSCONFDIR=') | list
-          - _script | length == _init | length
+          - _made.results[0].stat.mode == '0755'
+          - _read.results[0].content == _read.results[1].content
         quiet: true
 
     - name: A missing environment file is created from the shipped one
       ansible.builtin.assert:
         that: _read.results[2].content == _read.results[3].content
+        quiet: true
+
+    # The shipped unit and the start script read the environment file there.
+    - name: The home links to the environment file
+      ansible.builtin.assert:
+        that:
+          - _made.results[1].stat.islnk | default(false)
+          - _made.results[1].stat.lnk_target == _scratch ~ '/sysconfig/minion'
         quiet: true
 
     - name: Write an environment file of the host

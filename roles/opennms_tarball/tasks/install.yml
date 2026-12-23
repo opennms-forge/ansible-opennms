@@ -37,7 +37,8 @@
     creates: "{{ _opennms_tarball_home }}/etc/host.key"
   when: _opennms_tarball_host_key
 
-# The tarball's entries belong to root or to the build's user.
+# The tarball's entries belong to root or to the build's user. `follow: false`,
+# because the environment file is linked into the home and stays with root.
 - name: Give the home to the service user
   ansible.builtin.file:
     path: "{{ _opennms_tarball_home }}"
@@ -45,6 +46,7 @@
     owner: "{{ _opennms_tarball_user }}"
     group: "{{ _opennms_tarball_user }}"
     recurse: true
+    follow: false
 
 # Widens the kernel's ping group range. The package ignores a failure, such as
 # in a container that may not set it.

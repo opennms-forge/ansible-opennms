@@ -11,7 +11,9 @@ They include it on every run.
 With an empty URL it installs nothing and only refuses a host that holds a build.
 
 The role creates the service user, unpacks the tarball into the home and installs the shipped systemd unit.
-For Minion and Sentinel it also creates the start script `bin/<component>` and the environment file in `/etc/default` or, on EL 10, `/etc/sysconfig`.
+For Minion and Sentinel it also copies the shipped `etc/<component>.init` to the start script `bin/<component>`.
+It creates the environment file in `/etc/default` or, on EL 10, `/etc/sysconfig`, and links `etc/<component>` in the home to it.
+The unit and the start script both read the file through that link.
 It does not enable or start the service.
 The calling role does that.
 

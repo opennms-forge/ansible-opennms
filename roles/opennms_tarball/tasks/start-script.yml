@@ -3,7 +3,7 @@
 ---
 # The Minion and Sentinel tarballs ship no start script and no environment file.
 # A package makes both, and so does this. The Core tarball has its start command.
-- name: Generate the start script and the environment file
+- name: Make the start script and the environment file
   when: opennms_tarball_component != 'core'
   block:
     - name: Copy the shipped init file to the start script
@@ -13,14 +13,6 @@
         remote_src: true
         mode: "0755"
 
-    # Anchored to the line: the Debian package rewrites the etc path everywhere,
-    # but here etc stays in the home.
-    - name: Point the start script at the environment file
-      ansible.builtin.replace:
-        path: "{{ _opennms_tarball_home }}/bin/{{ opennms_tarball_component }}"
-        regexp: "^SYSCONFDIR=.*"
-        replace: 'SYSCONFDIR="{{ _opennms_tarball_sysconfig_dir }}"'
-
     # The roles only edit lines in this file, so it has to exist.
     - name: Create the environment file when it is missing
       ansible.builtin.copy:
@@ -29,3 +21,12 @@
         remote_src: true
         force: false
         mode: "0644"
+
+    # The shipped unit and the start script both read <home>/etc/<component>. Only
+    # systemd puts the PYROSCOPE_* keys into the JVM environment, because the
+    # script does not export them.
+    - name: Link the environment file into the home
+      ansible.builtin.file:
+        src: "{{ _opennms_tarball_sysconfig_dir }}/{{ opennms_tarball_component }}"
+        path: "{{ _opennms_tarball_home }}/etc/{{ opennms_tarball_component }}"
+        state: link
