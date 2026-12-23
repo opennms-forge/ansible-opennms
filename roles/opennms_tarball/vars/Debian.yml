@@ -2,8 +2,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
 _opennms_tarball_sysconfig_dir: /etc/default
-# What the package scripts need and a tarball does not pull in.
-_opennms_tarball_prerequisites:
-  - adduser
-  - openssh-client
-  - sudo
+# ssh-keygen, for a component that gets a host key.
+_opennms_tarball_prerequisites: "{{ ['openssh-client'] if _opennms_tarball_host_key else [] }}"

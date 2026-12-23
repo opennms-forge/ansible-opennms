@@ -4,8 +4,11 @@
 # Downloads the tarball and unpacks it into the home, without the top folder the
 # Minion and Sentinel tarballs have. Fails when the tarball is another
 # component's. Sets no owner, so it runs as any user.
+#
+# Not in /tmp, which Debian 13 mounts as a tmpfs of half the RAM.
 - name: Reserve a file for the download
   ansible.builtin.tempfile:
+    path: /var/tmp
     suffix: .tar.gz
   register: _opennms_tarball_download
 

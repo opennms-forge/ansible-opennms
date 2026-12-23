@@ -4,7 +4,7 @@
 # Does what the package of the component does, from the tarball. Runs only when
 # the marker does not hold this URL. The marker is written last, so a run that
 # failed half way starts over.
-- name: Install what the package scripts need
+- name: Install what the steps below need
   ansible.builtin.package:
     name: "{{ _opennms_tarball_prerequisites }}"
     state: present
@@ -53,7 +53,8 @@
 - name: Allow the service user to ping
   ansible.builtin.command:
     argv: ["{{ _opennms_tarball_home }}/bin/ensure-user-ping.sh", "{{ _opennms_tarball_user }}"]
-  changed_when: true
+  register: _opennms_tarball_ping
+  changed_when: _opennms_tarball_ping.rc == 0
   failed_when: false
 
 - name: Install the shipped unit file
