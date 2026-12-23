@@ -1,20 +1,21 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
-# The unit of the RPM and of a tarball reads {{ opennms_sentinel_home }}/etc/sentinel as its
+# The unit of the RPM and of a tarball reads etc/sentinel in the Sentinel home as its
 # EnvironmentFile. The RPM moves that file to /etc/sysconfig and leaves the unit
 # as it is, so systemd found nothing and the PYROSCOPE_* keys never reached the
 # JVM (#352). The start script does not export them, so systemd is the only way
 # in. With the link, systemd parses the file this role writes.
 #
-# No condition. The unit of the Debian package reads /etc/default/sentinel itself
-# and does not use the link.
+# The unit of the Debian package reads /etc/default/sentinel itself. A link there
+# would be read by nothing and would restart the service once, so it gets none.
 - name: Link the environment file into the Sentinel home
   ansible.builtin.file:
     src: "{{ _opennms_sentinel_sysconfig_file }}"
     path: "{{ opennms_sentinel_home }}/etc/sentinel"
     state: link
     follow: false
+  when: opennms_sentinel_tarball_url | length > 0 or ansible_facts['os_family'] == 'RedHat'
   notify:
     - Restart sentinel
   tags:

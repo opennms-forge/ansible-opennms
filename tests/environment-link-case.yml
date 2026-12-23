@@ -1,0 +1,69 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# One case of check-tarball.yml: runs the link task of opennms_<_case.0> twice in
+# a scratch home, on the fake platform `_case.1`. The link has to exist exactly
+# when `_case.1.linked` says so, and the second run has to leave it alone.
+- name: Make a scratch folder
+  ansible.builtin.tempfile:
+    state: directory
+    prefix: environment-link-
+  register: _dir
+
+- name: Run the link task twice
+  vars:
+    _link: "{{ _dir.path }}/home/etc/{{ _case.0 }}"
+    ansible_facts:
+      os_family: "{{ _case.1.family }}"
+    opennms_minion_home: "{{ _dir.path }}/home"
+    opennms_sentinel_home: "{{ _dir.path }}/home"
+    _opennms_minion_sysconfig_file: "{{ _dir.path }}/environment"
+    _opennms_sentinel_sysconfig_file: "{{ _dir.path }}/environment"
+    opennms_minion_tarball_url: "{{ _case.1.url }}"
+    opennms_sentinel_tarball_url: "{{ _case.1.url }}"
+  block:
+    - name: Make the home and the environment file
+      ansible.builtin.file:
+        path: "{{ _dir.path }}/{{ item.path }}"
+        state: "{{ item.state }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - {path: home/etc, state: directory, mode: "0755"}
+        - {path: environment, state: touch, mode: "0644"}
+
+    - name: Run the link task of opennms_{{ _case.0 }}
+      ansible.builtin.include_tasks: "../roles/opennms_{{ _case.0 }}/tasks/05-environment-link.yml"
+
+    - name: Look at the link after the first run
+      ansible.builtin.stat:
+        path: "{{ _link }}"
+        follow: false
+      register: _first
+
+    - name: Run it again for opennms_{{ _case.0 }}
+      ansible.builtin.include_tasks: "../roles/opennms_{{ _case.0 }}/tasks/05-environment-link.yml"
+
+    - name: Look at the link after the second run
+      ansible.builtin.stat:
+        path: "{{ _link }}"
+        follow: false
+      register: _second
+
+    # A link that is made again is a new file with a new inode, and would
+    # restart the service on every run.
+    - name: The link is there only where the unit reads it, and the second run leaves it alone
+      ansible.builtin.assert:
+        that:
+          - _first.stat.exists == _case.1.linked
+          - not _case.1.linked or _first.stat.lnk_target == _dir.path ~ '/environment'
+          - _second.stat.exists == _case.1.linked
+          - not _case.1.linked or _second.stat.inode == _first.stat.inode
+        fail_msg: >-
+          opennms_{{ _case.0 }} on {{ _case.1.name }}: link exists {{ _first.stat.exists }},
+          expected {{ _case.1.linked }}
+        quiet: true
+  always:
+    - name: Remove the scratch folder
+      ansible.builtin.file:
+        path: "{{ _dir.path }}"
+        state: absent

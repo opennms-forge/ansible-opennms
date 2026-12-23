@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Fixed
-- On EL 10 a Minion or Sentinel installed from the package gets its `PYROSCOPE_*` settings. The RPM's unit reads `<home>/etc/<component>`, which did not exist, so the agent loaded without them. `opennms_minion` and `opennms_sentinel` now link that path to the environment file on every host, and `opennms_tarball` no longer makes the link itself. (#352)
+- On EL 10 a Minion or Sentinel installed from the package gets its `PYROSCOPE_*` settings. The RPM's unit reads `<home>/etc/<component>`, which did not exist, so the agent loaded without them. `opennms_minion` and `opennms_sentinel` now link that path to `/etc/sysconfig/<component>` on EL 10 and on a tarball host, and `opennms_tarball` no longer makes the link itself. The first run on an EL 10 package host restarts Minion and Sentinel once. From then on systemd also parses any line written by hand into `/etc/sysconfig/<component>`, which until now only the start script's shell read. (#352)
 
 ### Changed
 - On EL 10 `opennms_core` installs `jrrd2` in a task of its own, as on Debian and Ubuntu. An inventory that overrides `opennms_rpm_pkgs` without `jrrd2` now gets it anyway.

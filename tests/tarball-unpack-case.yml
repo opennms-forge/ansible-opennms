@@ -160,16 +160,13 @@
         _opennms_tarball_home: "{{ _scratch }}/minion"
         _opennms_tarball_sysconfig_dir: "{{ _scratch }}/sysconfig"
 
-    # The component role makes the link, for a package and a tarball alike. Run
-    # twice: the second run must leave the link as it is.
+    # The component role makes the link. environment-link-case.yml checks where.
     - name: Link the environment file as opennms_minion does
       ansible.builtin.include_tasks: ../roles/opennms_minion/tasks/05-environment-link.yml
       vars:
         opennms_minion_home: "{{ _scratch }}/minion"
+        opennms_minion_tarball_url: "{{ _minion_url }}"
         _opennms_minion_sysconfig_file: "{{ _scratch }}/sysconfig/minion"
-      loop: [first, second]
-      loop_control:
-        loop_var: _run
 
     - name: Look at the start script and the link
       ansible.builtin.stat:
@@ -190,6 +187,7 @@
       ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/05-environment-link.yml
       vars:
         opennms_sentinel_home: "{{ _scratch }}/sentinel"
+        opennms_sentinel_tarball_url: "{{ _minion_url }}"
         _opennms_sentinel_sysconfig_file: "{{ _scratch }}/sysconfig/sentinel"
 
     - name: Look at the Sentinel link
