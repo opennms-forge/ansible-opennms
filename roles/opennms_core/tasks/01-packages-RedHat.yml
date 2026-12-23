@@ -26,8 +26,20 @@
     name: "{{ opennms_rpm_pkgs }}"
     state: present
     install_weak_deps: false
+  # A tarball host has Core from its build. The tasks around this one run there too.
+  when: opennms_core_tarball_url | length == 0
   tags:
     - opennms
     - core
     - web
+    - rrd
+
+# opennms_rpm_pkgs lists jrrd2 as well. A tarball host skips that list.
+- name: Installing OpenNMS JRRD2
+  ansible.builtin.dnf:
+    name: "jrrd2-{{ jrrd2_pkg_version }}"
+    state: present
+    install_weak_deps: false
+  tags:
+    - opennms
     - rrd

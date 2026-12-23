@@ -1,0 +1,63 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# The component role `_component` in check-tarball.yml: how it switches between
+# its package and opennms_tarball, read from its own task files.
+- name: Check the package switch of opennms_{{ _component }}
+  vars:
+    _role_tasks: "{{ playbook_dir }}/../roles/opennms_{{ _component }}/tasks"
+    _tasks: "{{ lookup('ansible.builtin.file', _role_tasks ~ '/main.yml') | from_yaml }}"
+    _tarball: "{{ _tasks | selectattr('name', 'search', ' from a tarball$') | first }}"
+    _pin: "{{ _tasks | selectattr('name', 'search', '^Pin OpenNMS packages ') | first }}"
+    # The task that installs the OpenNMS package, by family.
+    _package:
+      Debian: "{{ lookup('ansible.builtin.file', _package_file.Debian) | from_yaml | selectattr('name', 'search', _package_name) | first }}"
+      RedHat: "{{ lookup('ansible.builtin.file', _package_file.RedHat) | from_yaml | selectattr('name', 'search', _package_name) | first }}"
+    _package_file:
+      Debian: "{{ query('ansible.builtin.fileglob', _role_tasks ~ '/*packages-Debian.yml') | first }}"
+      RedHat: "{{ query('ansible.builtin.fileglob', _role_tasks ~ '/*packages-RedHat.yml') | first }}"
+    _package_name: '^Installing OpenNMS (core system|Minion|Sentinel)'
+    _apply_tags: "{{ _tarball['ansible.builtin.include_role'].apply.tags }}"
+  block:
+    # No run without root shows these. Core's package files also install what a
+    # tarball host needs, so there the condition sits on the OpenNMS task. Minion
+    # and Sentinel skip the whole file.
+    - name: A tarball host gets neither the package nor the pin
+      vars:
+        _package_switch: >-
+          {{ _package.values() | list if _component == 'core'
+             else _tasks | selectattr('name', 'search', '^Install OpenNMS .*opennms_version') | list }}
+      ansible.builtin.assert:
+        that:
+          - _package_switch | length > 0
+          - >-
+            (_package_switch + [_pin]) | map(attribute='when', default='') | unique
+            == ['opennms_' ~ _component ~ '_tarball_url | length == 0']
+          - _tarball.when is not defined
+          - _tasks.index(_tarball) < _tasks.index(_pin)
+        fail_msg: "opennms_{{ _component }} does not switch between package and tarball as expected"
+        quiet: true
+
+    # `packages` is the tag of the pin, `package` that of the Minion and Sentinel
+    # package, and `rrd` sits on Core's package task in one family only.
+    - name: No tag filter reaches the package without the refusal
+      ansible.builtin.command:
+        argv:
+          - ansible-playbook
+          - tests/tarball-tag-filter.yml
+          - "{{ _filter }}"
+          - --extra-vars
+          - >-
+            {{ _tarball.vars | combine({
+                 '_component': _component,
+                 '_include_tags': _tarball.tags,
+                 '_apply_tags': _apply_tags,
+                 '_package_tags': {'Debian': _package.Debian.tags, 'RedHat': _package.RedHat.tags},
+               }) | to_json }}
+        chdir: "{{ playbook_dir }}/.."
+      changed_when: false
+      loop: >-
+        {{ ['--tags=rrd'] + (_apply_tags + ['packages', 'package', 'rrd']) | unique
+           | map('regex_replace', '^', '--skip-tags=') | list }}
+      loop_control:
+        loop_var: _filter

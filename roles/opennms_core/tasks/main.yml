@@ -172,11 +172,32 @@
     - opennms
     - repository
 
+# In place of the OpenNMS packages, never beside them, and everything below
+# configures either the same way. Before the pin and `always`, because without a
+# URL it refuses a host that holds a build. `apply` may hold only tags the OpenNMS
+# package task carries in both family files, so not `rrd`. The header of
+# roles/opennms_tarball/tasks/main.yml says why.
+- name: Install OpenNMS Core from a tarball
+  ansible.builtin.include_role:
+    name: opennms_tarball
+    apply:
+      tags:
+        - core
+        - opennms
+        - web
+  vars:
+    opennms_tarball_component: core
+    opennms_tarball_url: "{{ opennms_core_tarball_url }}"
+    opennms_tarball_home: "{{ opennms_home }}"
+  tags:
+    - always
+
 # Written before the packages are installed, so a deliberate `opennms_version`
 # bump rewrites the pin and permits the new version in the same run. Reversing
 # these two would mean the old pin blocks the upgrade the run is trying to make.
 - name: Pin OpenNMS packages to {{ opennms_version }}
   ansible.builtin.include_tasks: "pin-{{ ansible_facts['os_family'] }}.yml"
+  when: opennms_core_tarball_url | length == 0
   tags:
     - opennms
     - packages

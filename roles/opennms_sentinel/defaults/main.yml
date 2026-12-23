@@ -7,6 +7,12 @@ opennms_version: 37.0.0
 opennms_pkg_version: "{{ opennms_version }}*"
 opennms_sentinel_home: /opt/sentinel
 
+# URL of a Sentinel build tarball, to test a branch build. Empty installs the package.
+# Needs a fresh host, the base version of the build in `opennms_version`, and
+# `opennms_repo_dist` for an unreleased major. See "Testing a branch build" in
+# the README of the collection.
+opennms_sentinel_tarball_url: ""
+
 opennms_datasource_db_host: localhost
 opennms_datasource_db_port: 5432
 opennms_datasource_db_name: opennms_horizon

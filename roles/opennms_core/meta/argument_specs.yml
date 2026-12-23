@@ -11,6 +11,15 @@ argument_specs:
         the pristine C(opennms-datasources.xml) and C(service-configuration.xml)
         resolve at OpenNMS startup.
     options:
+      opennms_core_tarball_url:
+        type: str
+        default: ""
+        description:
+          - URL of a Core build tarball, to test a branch build. Empty installs
+            the package.
+          - Needs a fresh host, the base version of the build in
+            C(opennms_version), and C(opennms_repo_dist) for an unreleased major.
+            See "Testing a branch build" in the README of the collection.
       opennms_datasource_db_password:
         type: str
         default: "__SET_VIA_VAULT__"

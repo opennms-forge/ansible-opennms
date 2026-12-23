@@ -7,6 +7,12 @@ opennms_version: 37.0.0
 opennms_pkg_version: "{{ opennms_version }}*"
 
 opennms_home: /opt/opennms
+
+# URL of a Core build tarball, to test a branch build. Empty installs the package.
+# Needs a fresh host, the base version of the build in `opennms_version`, and
+# `opennms_repo_dist` for an unreleased major. See "Testing a branch build" in
+# the README of the collection.
+opennms_core_tarball_url: ""
 opennms_message_broker: none
 
 jrrd2_version: 2

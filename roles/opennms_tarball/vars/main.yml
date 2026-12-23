@@ -1,0 +1,46 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# What the shipped tarball and unit of each component fix. A caller names the
+# component only, so these cannot disagree with each other.
+#
+# packages: the OpenNMS packages whose presence means the host is not fresh.
+# strip: top-level folders the tarball wraps its tree in.
+# proof: a file only that component's tarball holds.
+# host_key: whether the package generates etc/host.key.
+_opennms_tarball_components:
+  core:
+    home: /opt/opennms
+    user: opennms
+    unit: opennms.service
+    packages: [opennms-common, opennms-server, opennms-core]
+    strip: 0
+    proof: bin/opennms
+    host_key: false
+  minion:
+    home: /opt/minion
+    user: minion
+    unit: minion.service
+    packages: [opennms-minion]
+    strip: 1
+    proof: etc/minion.init
+    host_key: true
+  sentinel:
+    home: /opt/sentinel
+    user: sentinel
+    unit: sentinel.service
+    packages: [opennms-sentinel]
+    strip: 1
+    proof: etc/sentinel.init
+    host_key: true
+
+_opennms_tarball_home: "{{ _opennms_tarball_components[opennms_tarball_component].home }}"
+# Also the group.
+_opennms_tarball_user: "{{ _opennms_tarball_components[opennms_tarball_component].user }}"
+_opennms_tarball_unit: "{{ _opennms_tarball_components[opennms_tarball_component].unit }}"
+_opennms_tarball_packages: "{{ _opennms_tarball_components[opennms_tarball_component].packages }}"
+_opennms_tarball_strip: "{{ _opennms_tarball_components[opennms_tarball_component].strip }}"
+_opennms_tarball_proof: "{{ _opennms_tarball_components[opennms_tarball_component].proof }}"
+_opennms_tarball_host_key: "{{ _opennms_tarball_components[opennms_tarball_component].host_key }}"
+# Holds the URL that was unpacked into the home.
+_opennms_tarball_marker: "{{ _opennms_tarball_home }}/.ansible-tarball-url"

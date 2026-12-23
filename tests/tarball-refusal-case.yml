@@ -1,0 +1,44 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# One case of check-tarball.yml. A case with a `marker` runs the role itself, one
+# with `installed` runs the refusals of a tarball run on that package list. The
+# host must be refused with `msg`, or accepted when the case has none. A block
+# cannot loop, so the case lives in its own file.
+- name: Refuse or accept {{ _case.name }}
+  vars:
+    opennms_tarball_component: "{{ _case.component }}"
+    opennms_tarball_url: "{{ _case.url | default('') }}"
+    opennms_tarball_home: "{{ _case.home | default(_opennms_tarball_home) }}"
+  block:
+    - name: Run the role on {{ _case.name }}
+      ansible.builtin.include_role:
+        name: opennms_tarball
+      vars:
+        _opennms_tarball_marker: "{{ playbook_dir }}/tarball/{{ _case.marker }}"
+        # No such platform: a run that goes past the marker stops at the
+        # platform check, before it could change this host.
+        ansible_facts: {os_family: none, distribution_major_version: '0'}
+      when: _case.marker is defined
+
+    - name: Run the fresh-host refusals on {{ _case.name }}
+      ansible.builtin.include_tasks: ../roles/opennms_tarball/tasks/assert-fresh-host.yml
+      vars:
+        _opennms_tarball_installed: "{{ _case.installed }}"
+      when: _case.installed is defined
+
+    - name: Stop when the host should have been refused
+      ansible.builtin.fail:
+        msg: the host was accepted
+      when: _case.msg is defined
+  rescue:
+    # A refusal for another reason than the expected one is wrong too.
+    - name: The refusal is the expected one
+      vars:
+        _msg: "{{ ansible_failed_result.msg | default('the include itself failed') }}"
+      ansible.builtin.assert:
+        that:
+          - _case.msg is defined
+          - _msg is search(_case.msg)
+        fail_msg: "{{ _case.name }}: {{ _msg }}"
+        quiet: true

@@ -1,0 +1,76 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Does what the package of the component does, from the tarball. Runs only when
+# the marker does not hold this URL. The marker is written last, so a run that
+# failed half way starts over.
+- name: Install what the steps below need
+  ansible.builtin.package:
+    name: "{{ _opennms_tarball_prerequisites }}"
+    state: present
+
+- name: Create the service group
+  ansible.builtin.group:
+    name: "{{ _opennms_tarball_user }}"
+    system: true
+
+# unpack.yml creates the home.
+- name: Create the service user
+  ansible.builtin.user:
+    name: "{{ _opennms_tarball_user }}"
+    group: "{{ _opennms_tarball_user }}"
+    system: true
+    home: "{{ _opennms_tarball_home }}"
+    create_home: false
+    shell: /sbin/nologin
+
+- name: Unpack the tarball
+  ansible.builtin.include_tasks: unpack.yml
+
+- name: Make the start script of the component
+  ansible.builtin.include_tasks: start-script.yml
+
+# Before the ownership step, which hands over both key files.
+- name: Generate the host key
+  ansible.builtin.command:
+    argv: [ssh-keygen, -m, PEM, -t, rsa, -N, "", -b, "4096", -f, "{{ _opennms_tarball_home }}/etc/host.key"]
+    creates: "{{ _opennms_tarball_home }}/etc/host.key"
+  when: _opennms_tarball_host_key
+
+# The tarball's entries belong to root or to the build's user. `follow: false`,
+# because the environment file is linked into the home and stays with root.
+- name: Give the home to the service user
+  ansible.builtin.file:
+    path: "{{ _opennms_tarball_home }}"
+    state: directory
+    owner: "{{ _opennms_tarball_user }}"
+    group: "{{ _opennms_tarball_user }}"
+    recurse: true
+    follow: false
+
+# Widens the kernel's ping group range. The package ignores a failure, such as
+# in a container that may not set it.
+- name: Allow the service user to ping
+  ansible.builtin.command:
+    argv: ["{{ _opennms_tarball_home }}/bin/ensure-user-ping.sh", "{{ _opennms_tarball_user }}"]
+  register: _opennms_tarball_ping
+  changed_when: _opennms_tarball_ping.rc == 0
+  failed_when: false
+
+- name: Install the shipped unit file
+  ansible.builtin.copy:
+    src: "{{ _opennms_tarball_home }}/etc/{{ _opennms_tarball_unit }}"
+    dest: "/etc/systemd/system/{{ _opennms_tarball_unit }}"
+    remote_src: true
+    mode: "0644"
+
+# The calling role enables and starts the service.
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Record the URL that was unpacked
+  ansible.builtin.copy:
+    content: "{{ opennms_tarball_url }}\n"
+    dest: "{{ _opennms_tarball_marker }}"
+    mode: "0644"

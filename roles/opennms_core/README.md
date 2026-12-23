@@ -135,6 +135,12 @@ Apart from those two removals, rules are only added: removing an entry does not 
 
 See [`defaults/main.yml`](defaults/main.yml) for the full list. The most relevant variables for tuning datasource and service behavior are documented below.
 
+### Build tarball
+
+| Variable | Purpose |
+|---|---|
+| `opennms_core_tarball_url` | URL of a Core build tarball, to test a branch build. Empty installs the package. Default `""`. Needs a fresh host, the base version of the build in `opennms_version`, and `opennms_repo_dist` for an unreleased major. See [Testing a branch build](../../README.md#-testing-a-branch-build). |
+
 ### Datasource configuration
 
 Connection parameters are exported as environment variables in `/opt/opennms/etc/opennms.conf`. OpenNMS Horizon 37's pristine `opennms-datasources.xml` resolves these via the chain:

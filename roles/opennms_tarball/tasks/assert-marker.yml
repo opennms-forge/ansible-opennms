@@ -1,0 +1,24 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# A marked home moves to no other build and not back to the package. Unpacking
+# over it would overwrite changed files in etc/ and leave stale jars in system/.
+# A run without the URL, such as a forgotten `-e`, would install the package
+# over the build. A host without a marker passes with any URL.
+- name: Refuse a home that holds another build
+  ansible.builtin.assert:
+    that:
+      - _opennms_tarball_marker_url in ['', opennms_tarball_url]
+    fail_msg: >-
+      This host runs a tarball build. {{ _opennms_tarball_home }} was unpacked
+      from {{ _opennms_tarball_marker_url }}, but
+      opennms_{{ opennms_tarball_component }}_tarball_url is
+      {{ opennms_tarball_url | default('empty', true) }}. A tarball install cannot
+      move to another build or back to the package. Set
+      opennms_{{ opennms_tarball_component }}_tarball_url to
+      {{ _opennms_tarball_marker_url }}, or rebuild the host.
+    quiet: true
+  # `always`: the callers include this role tagged `always`, so a `--tags` filter
+  # that reaches this file through them must not skip the refusal.
+  tags:
+    - always

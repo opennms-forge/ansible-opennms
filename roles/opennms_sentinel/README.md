@@ -244,6 +244,10 @@ On an existing file the role changes that one line and leaves the rest, the owne
 
 See [`defaults/main.yml`](defaults/main.yml).
 
+| Variable | Purpose |
+|---|---|
+| `opennms_sentinel_tarball_url` | URL of a Sentinel build tarball, to test a branch build. Empty installs the package. Default `""`. Needs a fresh host, the base version of the build in `opennms_version`, and `opennms_repo_dist` for an unreleased major. See [Testing a branch build](../../README.md#-testing-a-branch-build). |
+
 ## Credentials
 
 This role refuses to run while `opennms_datasource_db_password` is the sentinel default `__SET_VIA_VAULT__`. Bootstrap real credentials once with:

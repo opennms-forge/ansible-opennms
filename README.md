@@ -65,7 +65,10 @@ Reference roles by their fully-qualified name (`indigo423.opennms.<role>`). The 
     - indigo423.opennms.opennms_sentinel
 ```
 
-Each component role pulls in `openjdk`, `opennms_repositories`, `opennms_icmp`, `timesync` and `opennms_jvm_heap` via `include_role`, so those don't need to be declared explicitly. Per-role docs live in `roles/<name>/README.md`; configurable variables in `roles/<name>/defaults/main.yml`. See [`RELEASING.md`](RELEASING.md) for the publish flow.
+Each component role pulls in `openjdk`, `opennms_repositories`, `timesync`, `opennms_jvm_heap` and `opennms_tarball` via `include_role`, so those don't need to be declared explicitly.
+`opennms_core` and `opennms_minion` pull in `opennms_icmp` the same way.
+Per-role docs live in `roles/<name>/README.md`; configurable variables in `roles/<name>/defaults/main.yml`.
+See [`RELEASING.md`](RELEASING.md) for the publish flow.
 
 > **`timesync` can fail a deployment.** Unlike the other auto-included roles, it verifies the host clock is synchronised and stops the play when it is not — clock skew between components breaks Kafka RPC expiry, flow timestamps and time-series data. Set `timesync_required: false` to proceed anyway. See [`roles/timesync/README.md`](roles/timesync/README.md).
 
@@ -80,6 +83,82 @@ For evaluation and CI the collection ships stub roles that stand up the services
 - For Grafana, install the [`indigo423.grafana`](https://galaxy.ansible.com/ui/repo/published/indigo423/grafana/) collection, a fork of `grafana.grafana`, and run `indigo423.opennms.grafana_provisioning` afterwards to enable the OpenNMS plugin. There is no `stub_grafana` — that role was replaced by the external collection.
 
 For real deployments, plug in your own PostgreSQL, Kafka, Elasticsearch, and Grafana roles instead of the stubs.
+
+## 🌿 Testing a branch build
+
+CircleCI publishes only tarballs for a develop or feature branch of OpenNMS Horizon.
+`opennms_core`, `opennms_minion` and `opennms_sentinel` can install such a tarball in place of the package.
+This is a test facility and not for production.
+The build must be Horizon 37.0.0 or later, because the roles install JDK 25.
+A build of an older branch cannot be deployed with this collection.
+
+### Get the URLs
+
+Open the `tarball-assembly-only` job of the branch in CircleCI.
+Its Artifacts tab lists the files under `tarballs/`.
+Copy the link of each file you need from that tab.
+For Core take `opennms-<version>.tar.gz` or `opennms-<version>-core.tar.gz`.
+Both hold the same files.
+
+### Set the variables
+
+Set the URL of each component you want from the build in your inventory.
+A component without a URL installs its package.
+
+```yaml
+opennms_version: 38.0.0
+opennms_repo_dist: opennms-37   # no opennms-38 repository exists before 38 is released
+opennms_core_tarball_url: https://output.circle-artifacts.com/output/job/<job-id>/artifacts/0/tarballs/opennms-38.0.0-SNAPSHOT.tar.gz
+opennms_minion_tarball_url: https://output.circle-artifacts.com/output/job/<job-id>/artifacts/0/tarballs/minion-38.0.0-SNAPSHOT.tar.gz
+opennms_sentinel_tarball_url: https://output.circle-artifacts.com/output/job/<job-id>/artifacts/0/tarballs/sentinel-38.0.0-SNAPSHOT.tar.gz
+```
+
+`opennms_version` is the base version of the build, without the `-SNAPSHOT` suffix.
+The repository is still needed for native packages such as `jicmp` and `jrrd2`.
+To mix a branch build with released packages, put them on separate hosts and set `opennms_version` and `opennms_repo_dist` only for the branch build hosts.
+
+Then run your playbook as usual.
+Keep the URLs in the inventory for every later run.
+
+### Fresh hosts only
+
+A tarball goes onto a host without the OpenNMS package of that component.
+A new build means a new host.
+There is no move to another build in place and no way back to the package.
+
+The run stops in these cases:
+
+- The URL is set and the OpenNMS package of that component is installed.
+- The URL is set and the home is not `/opt/opennms`, `/opt/minion` or `/opt/sentinel`, because the shipped unit hardcodes it.
+- The host holds a build and the URL is another one or empty.
+  Set the variable to the URL the message names, or rebuild the host.
+- The tarball is not the one of that component.
+  The home then holds its files, so rebuild the host.
+
+The record of the build is the file `.ansible-tarball-url` in the home.
+
+### Logs
+
+Logs stay under the home.
+
+| Component | Folder |
+|---|---|
+| Core | `/opt/opennms/logs` |
+| Minion | `/opt/minion/data/log` |
+| Sentinel | `/opt/sentinel/data/log` |
+
+### Limits
+
+- The tarball is not verified.
+  There is no checksum or signature check.
+- CircleCI deletes artifacts after its retention period.
+  A host that already holds the build does not download it again, but a new host needs a URL that still answers.
+- If a tarball install fails half way, `.ansible-tarball-url` is not written.
+  Run again with the same URL to finish it, or rebuild the host.
+  Do not run that host without the URL, because the role would not refuse to install the package.
+- `--skip-tags always` also skips the refusal of a run without the URL, as it skips every `always` guard.
+
+The [`opennms_tarball`](roles/opennms_tarball/README.md) README says what the role does on the host.
 
 ## 🗺 Shipped inventories
 

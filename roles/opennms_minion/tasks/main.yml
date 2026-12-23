@@ -136,17 +136,39 @@
     - opennms
     - repository
 
+# In place of the package, never beside it, and everything below configures
+# either the same way. Before the pin and `always`, because without a URL it
+# refuses a host that holds a build. `apply` may hold only tags the package task
+# carries in both family files. The header of roles/opennms_tarball/tasks/main.yml
+# says why.
+- name: Install OpenNMS Minion from a tarball
+  ansible.builtin.include_role:
+    name: opennms_tarball
+    apply:
+      tags:
+        - opennms
+        - minion
+        - package
+  vars:
+    opennms_tarball_component: minion
+    opennms_tarball_url: "{{ opennms_minion_tarball_url }}"
+    opennms_tarball_home: "{{ opennms_minion_home }}"
+  tags:
+    - always
+
 # Written before the packages are installed, so a deliberate `opennms_version`
 # bump rewrites the pin and permits the new version in the same run. Reversing
 # these two would mean the old pin blocks the upgrade the run is trying to make.
 - name: Pin OpenNMS packages to {{ opennms_version }}
   ansible.builtin.include_tasks: "pin-{{ ansible_facts['os_family'] }}.yml"
+  when: opennms_minion_tarball_url | length == 0
   tags:
     - opennms
     - packages
 
 - name: Install OpenNMS Minion {{ opennms_version }}
   ansible.builtin.include_tasks: "packages-{{ ansible_facts['os_family'] }}.yml"
+  when: opennms_minion_tarball_url | length == 0
   tags:
     - opennms
     - minion
@@ -173,8 +195,9 @@
 # JDK 25 both installed: with this line commented out the service comes up on
 # /usr/lib/jvm/java-25-openjdk-amd64.
 #
-# No `export`. On Debian systemd parses the file as KEY=value. On EL 10 only
-# bin/minion sources it, and the same line works there.
+# No `export`. On Debian systemd parses the file as KEY=value. On an EL 10
+# package install only bin/minion sources it. On an EL 10 tarball install
+# systemd parses it too. The same line works in all three cases.
 - name: Point the Minion service at the installed JDK
   ansible.builtin.lineinfile:
     path: "{{ _opennms_minion_sysconfig_file }}"

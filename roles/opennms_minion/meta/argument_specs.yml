@@ -7,6 +7,15 @@ argument_specs:
     description:
       - Installs the OpenNMS Minion package and writes its controller and Kafka configuration.
     options:
+      opennms_minion_tarball_url:
+        type: str
+        default: ""
+        description:
+          - URL of a Minion build tarball, to test a branch build. Empty installs
+            the package.
+          - Needs a fresh host, the base version of the build in
+            C(opennms_version), and C(opennms_repo_dist) for an unreleased major.
+            See "Testing a branch build" in the README of the collection.
       opennms_minion_pinned_packages:
         type: list
         elements: str

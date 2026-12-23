@@ -1,6 +1,6 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
-.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-repository-key check-sentinel-http-port check-remotewrite-plugin check-ci-gates verify
+.PHONY: help deps lint check-credentials check-urls check-render check-render-record check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-repository-key check-sentinel-http-port check-remotewrite-plugin check-tarball check-ci-gates verify
 
 help:
 	@echo "Targets:"
@@ -22,8 +22,9 @@ help:
 	@echo "  check-repository-key  Run the shared repository-key check on a throwaway key with a subkey"
 	@echo "  check-sentinel-http-port  Run the Sentinel Karaf HTTP port task on scratch files"
 	@echo "  check-remotewrite-plugin  Run the remote-write plugin cleanup of Core on scratch files"
+	@echo "  check-tarball        Run the tarball refusals, also under tag filters, and unpack and start script on scratch folders"
 	@echo "  check-ci-gates       Fail when a check verify runs has no step in CI"
-	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap + check-es-upgrade-path + check-pgsql-cluster-version + check-core-package-config + check-repository-key + check-sentinel-http-port + check-remotewrite-plugin + check-ci-gates"
+	@echo "  verify               lint + check-credentials + check-urls + check-render + check-tags + check-flow-adapters + check-kafka-disk-budget + check-platform + check-horizon-version-floor + check-jvm-heap + check-es-upgrade-path + check-pgsql-cluster-version + check-core-package-config + check-repository-key + check-sentinel-http-port + check-remotewrite-plugin + check-tarball + check-ci-gates"
 
 deps:
 	ansible-galaxy collection install -r requirements.yml
@@ -161,8 +162,19 @@ check-sentinel-http-port:
 check-remotewrite-plugin:
 	ansible-playbook tests/check-remotewrite-plugin.yml
 
+# Runs the refusals of opennms_tarball: a host that holds a build, a host with the
+# component's package, and a home the shipped unit does not use. Runs the include
+# of each component role under tag filters: none may reach the OpenNMS package
+# without the refusal. The render harness cannot show a refusal. Also unpacks
+# small fixture tarballs and makes the start script in a scratch folder. The
+# roles path lets the check include the role by name.
+# Needs GNU tar on the controller, on macOS from `brew install gnu-tar`, which
+# installs it as `gtar`. Ansible finds `gtar` by itself.
+check-tarball:
+	ANSIBLE_ROLES_PATH=roles ansible-playbook tests/check-tarball.yml
+
 # Every check verify runs. CI runs each one as its own step.
-VERIFY_TARGETS := lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-repository-key check-sentinel-http-port check-remotewrite-plugin check-ci-gates
+VERIFY_TARGETS := lint check-credentials check-urls check-render check-tags check-flow-adapters check-kafka-disk-budget check-platform check-horizon-version-floor check-jvm-heap check-es-upgrade-path check-pgsql-cluster-version check-core-package-config check-repository-key check-sentinel-http-port check-remotewrite-plugin check-tarball check-ci-gates
 
 # Fails when a check in VERIFY_TARGETS has no step in the CI workflow. The
 # other lines run the check on fixture workflows and expect it to refuse a
