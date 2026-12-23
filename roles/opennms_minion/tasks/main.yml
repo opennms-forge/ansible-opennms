@@ -136,6 +136,31 @@
     - opennms
     - repository
 
+# In place of the package, never beside it. It runs on every run and before the
+# pin: a host that holds a build refuses an empty URL before the pin or a package
+# changes. With a URL it installs, and everything below configures either the
+# same way, because it creates the home, the minion user, the unit and the
+# sysconfig file the package would have. Its tasks name no component tags, so
+# `apply` hands them the package include's. `packages` is on the include alone,
+# so the refusal is reached with the pin and that tag installs no tarball.
+- name: Install OpenNMS Minion from a tarball
+  ansible.builtin.include_role:
+    name: opennms_tarball
+    apply:
+      tags:
+        - opennms
+        - minion
+        - package
+  vars:
+    opennms_tarball_component: minion
+    opennms_tarball_url: "{{ opennms_minion_tarball_url }}"
+    opennms_tarball_home: "{{ opennms_minion_home }}"
+  tags:
+    - opennms
+    - minion
+    - package
+    - packages
+
 # Written before the packages are installed, so a deliberate `opennms_version`
 # bump rewrites the pin and permits the new version in the same run. Reversing
 # these two would mean the old pin blocks the upgrade the run is trying to make.
@@ -149,28 +174,6 @@
 - name: Install OpenNMS Minion {{ opennms_version }}
   ansible.builtin.include_tasks: "packages-{{ ansible_facts['os_family'] }}.yml"
   when: opennms_minion_tarball_url | length == 0
-  tags:
-    - opennms
-    - minion
-    - package
-
-# In place of the package, never beside it. Everything below configures either
-# the same way: the role creates the home, the minion user, the unit and the
-# sysconfig file the package would have. The role's own tasks name no tags, so
-# `apply` hands them this include's.
-- name: Install OpenNMS Minion from a tarball
-  ansible.builtin.include_role:
-    name: opennms_tarball
-    apply:
-      tags:
-        - opennms
-        - minion
-        - package
-  vars:
-    opennms_tarball_component: minion
-    opennms_tarball_url: "{{ opennms_minion_tarball_url }}"
-    opennms_tarball_home: "{{ opennms_minion_home }}"
-  when: opennms_minion_tarball_url | length > 0
   tags:
     - opennms
     - minion

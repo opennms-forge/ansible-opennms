@@ -300,7 +300,7 @@ See [`defaults/main.yml`](defaults/main.yml).
 
 | Variable | Purpose |
 |---|---|
-| `opennms_minion_tarball_url` | Install a Minion build tarball in place of the package, to test a branch build. Default `""`, which installs the package. The host must be fresh, and `opennms_version` still has to name the base version of the build. See [`opennms_tarball`](../opennms_tarball/README.md). |
+| `opennms_minion_tarball_url` | Install a Minion build tarball in place of the package, to test a branch build. Default `""`, which installs the package. The host must be fresh, and `opennms_version` still has to name the base version of the build. A host installed this way refuses a later run with an empty or other value. See [`opennms_tarball`](../opennms_tarball/README.md). |
 
 ## Example
 

@@ -7,6 +7,8 @@ Part of the [`indigo423.opennms`](https://galaxy.ansible.com/ui/repo/published/i
 
 `opennms_core`, `opennms_minion` and `opennms_sentinel` include this role themselves.
 A playbook never lists it.
+They include it on every run.
+With an empty URL it installs nothing and only refuses a host that holds a build.
 
 The role creates the service user, unpacks the tarball into the home and installs the shipped systemd unit.
 For Minion and Sentinel it also creates the start script `bin/<component>` and the environment file in `/etc/default` or, on EL 10, `/etc/sysconfig`.
@@ -20,7 +22,7 @@ The component role passes all three.
 | Variable | Meaning |
 |---|---|
 | `opennms_tarball_component` | `core`, `minion` or `sentinel` |
-| `opennms_tarball_url` | URL of the build tarball, `file://` works too |
+| `opennms_tarball_url` | URL of the build tarball, `file://` works too. Empty when the component installs its package |
 | `opennms_tarball_home` | Home of the component, `/opt/opennms`, `/opt/minion` or `/opt/sentinel` |
 
 No other home works, because the shipped unit hardcodes it.
@@ -42,10 +44,15 @@ A value set there overrides what the component role writes, such as the heap.
 ## Refusals
 
 A tarball goes onto a fresh host only.
-This role stops before it changes anything in these two cases:
+This role stops before it changes anything in these cases:
 
-- The host has the OpenNMS package of this component installed.
-- The home holds another build, unpacked from a different URL. Rebuild the host.
+- The URL is set and the host has the OpenNMS package of this component installed.
+- The URL is set and the home of the component is not the one the shipped unit uses.
+- The home holds a build and the URL is another one or empty. Set the URL to the one the message names, or rebuild the host.
+- The URL is set and the platform is not supported.
+
+It also refuses the tarball of another component.
+That check needs the unpacked files, so the home then holds them.
 
 A second run with the same URL changes nothing in this role.
 

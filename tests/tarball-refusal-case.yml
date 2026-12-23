@@ -7,13 +7,18 @@
 - name: Run the refusals
   vars:
     opennms_tarball_component: "{{ _case.component }}"
-    opennms_tarball_url: https://x/a.tar.gz
+    opennms_tarball_url: "{{ _case.url | default('https://x/a.tar.gz') }}"
     opennms_tarball_home: "{{ _case.home }}"
     _opennms_tarball_installed: "{{ _case.installed }}"
     _opennms_tarball_marker_url: "{{ _case.marker }}"
   block:
-    - name: Run the refusals on {{ _case.name }}
+    # In the order and under the condition of tasks/main.yml.
+    - name: Run the marker refusal on {{ _case.name }}
+      ansible.builtin.include_tasks: ../roles/opennms_tarball/tasks/assert-marker.yml
+
+    - name: Run the fresh-host refusals on {{ _case.name }}
       ansible.builtin.include_tasks: ../roles/opennms_tarball/tasks/assert-fresh-host.yml
+      when: opennms_tarball_url | length > 0
 
     - name: Record that the host was accepted
       ansible.builtin.set_fact:

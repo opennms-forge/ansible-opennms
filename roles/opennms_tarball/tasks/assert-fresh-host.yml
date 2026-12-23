@@ -1,8 +1,9 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
-# A tarball goes onto a fresh host only, or onto one this role already unpacked
-# the same URL on. These refusals run before the role changes anything.
+# A tarball goes onto a fresh host only, under the home of its unit. These
+# refusals run before the role changes anything. assert-marker.yml holds the one
+# for a host that already runs a build.
 - name: Refuse a host with the OpenNMS package installed
   ansible.builtin.assert:
     that:
@@ -20,16 +21,4 @@
       A tarball install of {{ opennms_tarball_component }} needs the home
       {{ _opennms_tarball_home }}, not {{ opennms_tarball_home }}, because the
       shipped unit hardcodes it.
-    quiet: true
-
-# Unpacking over another build would overwrite changed files in etc/ and leave
-# stale jars in system/.
-- name: Refuse a home that holds another build
-  ansible.builtin.assert:
-    that:
-      - _opennms_tarball_marker_url in ['', opennms_tarball_url]
-    fail_msg: >-
-      {{ _opennms_tarball_home }} was unpacked from {{ _opennms_tarball_marker_url }},
-      not from {{ opennms_tarball_url }}. A tarball install cannot move to another
-      build, so rebuild the host.
     quiet: true

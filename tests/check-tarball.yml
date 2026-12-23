@@ -33,6 +33,11 @@
       - {name: sentinel installed, component: sentinel, installed: [opennms-sentinel], home: /opt/sentinel, marker: '', refused: true, msg: 'fresh host'}
       - {name: moved home, component: minion, installed: [], home: /usr/share/minion, marker: '', refused: true, msg: '/opt/minion'}
       - {name: changed URL, component: minion, installed: [], home: /opt/minion, marker: 'https://x/old.tar.gz', refused: true, msg: 'rebuild the host'}
+      # A later run without the URL must not install the package over the build.
+      - {name: URL dropped, component: minion, installed: [], home: /opt/minion, url: '', marker: 'https://x/old.tar.gz', refused: true, msg: 'rebuild the host'}
+      # With no URL and no marker the role has no say, whatever else is true.
+      - {name: packaged host, component: minion, installed: [opennms-minion], home: /usr/share/minion, url: '', marker: '', refused: false}
+      - {name: nothing installed, component: minion, installed: [], home: /opt/minion, url: '', marker: '', refused: false}
     _results: []
     _wrong: >-
       {{ _results | rejectattr('refused', 'equalto', true) | selectattr('expected', 'equalto', true) | list
@@ -67,36 +72,54 @@
       ansible.builtin.set_fact:
         _main: "{{ lookup('ansible.builtin.file', _role_tasks ~ '/main.yml') | from_yaml }}"
         _install: "{{ lookup('ansible.builtin.file', _role_tasks ~ '/install.yml') | from_yaml }}"
+        _marker_assert: "{{ lookup('ansible.builtin.file', _role_tasks ~ '/assert-marker.yml') | from_yaml }}"
       vars:
         _role_tasks: "{{ playbook_dir }}/../roles/opennms_tarball/tasks"
 
+    # The component roles run the entry point on every run. Without a URL only
+    # the marker refusal may act, so a package host passes untouched.
     - name: The entry point refuses before it installs
       vars:
-        # Each task as its module and, for an include or a read, its file.
+        _top: "{{ _main[:-1] }}"
+        _tarball_only: "{{ (_main | last).block }}"
+        # Each task as its module and, for an include or a read, its file. One
+        # list for the tasks of every run, one for the block of a tarball run.
         _steps: >-
+          {%- set lists = [] -%}
+          {%- for tasks in [_top, _tarball_only] -%}
           {%- set steps = [] -%}
-          {%- for task in _main -%}
+          {%- for task in tasks -%}
           {%- for key, value in task.items() if key.startswith('ansible.builtin.') -%}
           {%- set file = value if value is string else (value.src | default(value.path | default(''))) if value else '' -%}
           {%- set _ = steps.append((key.split('.')[-1] ~ ' ' ~ file) | trim) -%}
           {%- endfor -%}
           {%- endfor -%}
-          {{ steps }}
+          {%- set _ = lists.append(steps) -%}
+          {%- endfor -%}
+          {{ lists }}
         _pinned:
-          - include_tasks assert-platform.yml
-          - package_facts
-          - stat {{ '{{' }} _opennms_tarball_marker {{ '}}' }}
-          - slurp {{ '{{' }} _opennms_tarball_marker {{ '}}' }}
-          - include_tasks assert-fresh-host.yml
-          - include_tasks install.yml
+          - - stat {{ '{{' }} _opennms_tarball_marker {{ '}}' }}
+            - slurp {{ '{{' }} _opennms_tarball_marker {{ '}}' }}
+            - set_fact
+            - include_tasks assert-marker.yml
+          - - include_tasks assert-platform.yml
+            - include_vars {{ '{{' }} ansible_facts['os_family'] {{ '}}' }}.yml
+            - package_facts
+            - set_fact
+            - include_tasks assert-fresh-host.yml
+            - include_tasks install.yml
       ansible.builtin.assert:
         that:
-          - _steps | select('in', _pinned) | list == _pinned
-          - (_main | last)['ansible.builtin.include_tasks'] == 'install.yml'
-          - (_main | last).when == '_opennms_tarball_marker_url != opennms_tarball_url'
+          - _steps == _pinned
+          - _top | map(attribute='when', default='') | list == ['', '_opennms_tarball_marker_stat.stat.exists', '', '']
+          # A tag filter that enters the role must not skip the marker refusal.
+          - _top | map(attribute='tags', default=[]) | list == [['always']] * 4
+          - (_marker_assert | first).tags == ['always']
+          - (_main | last).when == 'opennms_tarball_url | length > 0'
+          - (_tarball_only | last).when == '_opennms_tarball_marker_url != opennms_tarball_url'
           # Only a missing marker may count as none.
-          - _main | selectattr('failed_when', 'defined') | list | length == 0
-          - _main | selectattr('ignore_errors', 'defined') | list | length == 0
+          - (_main + _tarball_only) | selectattr('failed_when', 'defined') | list | length == 0
+          - (_main + _tarball_only) | selectattr('ignore_errors', 'defined') | list | length == 0
         fail_msg: "tasks/main.yml runs: {{ _steps | to_json }}"
         quiet: true
 
@@ -134,7 +157,7 @@
 
     # A package install over a test build, or a pin on packages a tarball host
     # does not have, would only show on a real host.
-    - name: The component role installs either the package or the tarball
+    - name: The component role asks opennms_tarball before the package
       vars:
         _role: "{{ playbook_dir }}/../roles/opennms_{{ _component }}"
         _tasks: "{{ lookup('ansible.builtin.file', _role ~ '/tasks/main.yml') | from_yaml }}"
@@ -144,8 +167,8 @@
         _pin: "{{ _tasks | selectattr('name', 'search', '^Pin OpenNMS packages ') | first }}"
         _package: >-
           {{ _tasks | selectattr('name', 'search', '^Install OpenNMS ' ~ (_component | title) ~ ' .*opennms_version') | first }}
-        # The task right after the package include.
-        _tarball: "{{ _tasks[_names.index(_package.name) + 1] }}"
+        # The task right before the pin include.
+        _tarball: "{{ _tasks[_names.index(_pin.name) - 1] }}"
         _included_roles: >-
           {{ _tasks | map('dict2items') | flatten
              | selectattr('key', 'equalto', 'ansible.builtin.include_role')
@@ -162,9 +185,11 @@
           - _included_roles | select('equalto', 'opennms_tarball') | list | length == 1
           - _tarball.name == 'Install OpenNMS ' ~ (_component | title) ~ ' from a tarball'
           - _tarball['ansible.builtin.include_role'].name == 'opennms_tarball'
-          - _tarball.when | default('') == _url ~ ' | length > 0'
+          # On every run: a host that holds a build refuses an empty URL.
+          - _tarball.when is not defined
           - _tarball.vars == _passed
-          - _tarball.tags == _package.tags
+          # Reached whenever the pin or the package include is.
+          - _tarball.tags | sort == (_package.tags + _pin.tags) | unique | sort
           - _tarball['ansible.builtin.include_role'].apply.tags == _package.tags
         fail_msg: "opennms_{{ _component }} does not switch between package and tarball as expected"
         quiet: true

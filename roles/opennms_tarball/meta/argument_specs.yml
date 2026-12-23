@@ -16,6 +16,8 @@ argument_specs:
         required: true
         description:
           - URL of the build tarball. A C(file://) URL works too.
+          - Empty when the caller installs the package. The role then only
+            refuses a host that holds a build.
       opennms_tarball_home:
         type: str
         required: true

@@ -18,6 +18,8 @@ argument_specs:
             skips the package pin. The host must be fresh, without the
             C(opennms-sentinel) package.
           - C(opennms_version) still has to name the base version of the build.
+          - A host installed this way refuses a later run with an empty or
+            other value.
       opennms_sentinel_pyroscope:
         type: dict
         default: {}
