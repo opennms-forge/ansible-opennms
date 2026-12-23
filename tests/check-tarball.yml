@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
 # Runs the refusals of opennms_tarball on fake facts and checks which hosts it
-# accepts. Then runs the unpack and the start script on scratch folders.
+# accepts. Then runs the unpack and the start script on scratch folders, and
+# reads the task files to pin the order of what only a real host can run.
 #
 # Why this exists: unpacking a tarball over a package install, or over another
 # build, leaves a tree that is neither, and the run would look successful. The
@@ -58,3 +59,71 @@
 
     - name: Unpack the tarballs and generate the start script
       ansible.builtin.include_tasks: tarball-unpack-case.yml
+
+    # The entry point and the install need root and a real host, so their
+    # structure is pinned here: a refusal that runs after a change, or a marker
+    # written before the last step, shows only on a later run.
+    - name: Read the entry point and the install
+      ansible.builtin.set_fact:
+        _main: "{{ lookup('ansible.builtin.file', _role_tasks ~ '/main.yml') | from_yaml }}"
+        _install: "{{ lookup('ansible.builtin.file', _role_tasks ~ '/install.yml') | from_yaml }}"
+      vars:
+        _role_tasks: "{{ playbook_dir }}/../roles/opennms_tarball/tasks"
+
+    - name: The entry point refuses before it installs
+      vars:
+        # Each task as its module and, for an include or a read, its file.
+        _steps: >-
+          {%- set steps = [] -%}
+          {%- for task in _main -%}
+          {%- for key, value in task.items() if key.startswith('ansible.builtin.') -%}
+          {%- set file = value if value is string else (value.src | default('')) if value else '' -%}
+          {%- set _ = steps.append((key.split('.')[-1] ~ ' ' ~ file) | trim) -%}
+          {%- endfor -%}
+          {%- endfor -%}
+          {{ steps }}
+        _pinned:
+          - include_tasks assert-platform.yml
+          - package_facts
+          - slurp {{ '{{' }} _opennms_tarball_marker {{ '}}' }}
+          - include_tasks assert-fresh-host.yml
+          - include_tasks install.yml
+      ansible.builtin.assert:
+        that:
+          - _steps | select('in', _pinned) | list == _pinned
+          - (_main | last)['ansible.builtin.include_tasks'] == 'install.yml'
+          - (_main | last).when == '_opennms_tarball_marker_url != opennms_tarball_url'
+        fail_msg: "tasks/main.yml runs: {{ _steps | to_json }}"
+        quiet: true
+
+    - name: The marker is written last
+      ansible.builtin.assert:
+        that: (_install | last)['ansible.builtin.copy'].dest is search('_opennms_tarball_marker ')
+        quiet: true
+
+    # Enabling and starting the service is the calling role's work.
+    - name: Read every task of the role
+      ansible.builtin.set_fact:
+        _role_task_list: >-
+          {{ _role_task_list | default([])
+             + _tasks
+             + _tasks | selectattr('block', 'defined') | map(attribute='block') | flatten
+             + _tasks | selectattr('rescue', 'defined') | map(attribute='rescue') | flatten
+             + _tasks | selectattr('always', 'defined') | map(attribute='always') | flatten }}
+      vars:
+        _tasks: "{{ lookup('ansible.builtin.file', item) | from_yaml }}"
+      loop: "{{ query('ansible.builtin.fileglob', playbook_dir ~ '/../roles/opennms_tarball/tasks/*.yml') }}"
+
+    - name: The role neither enables nor starts a service
+      vars:
+        _service_calls: >-
+          {{ _role_task_list | map('dict2items') | flatten
+             | selectattr('key', 'match', 'ansible\.builtin\.(service|systemd|systemd_service)$')
+             | map(attribute='value') | list }}
+      ansible.builtin.assert:
+        that:
+          - _service_calls | length > 0
+          - _service_calls | select('contains', 'state') | list | length == 0
+          - _service_calls | select('contains', 'enabled') | list | length == 0
+        fail_msg: "Service calls: {{ _service_calls | to_json }}"
+        quiet: true

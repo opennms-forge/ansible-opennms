@@ -1,0 +1,39 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: GPL-3.0-or-later
+---
+# Installs a component from a build tarball, in place of its package. The
+# component roles include this one and pass their tags with `apply:`, so no task
+# here names a component's tags.
+- name: Refuse an unsupported platform
+  ansible.builtin.include_tasks: assert-platform.yml
+  tags:
+    - always
+
+- name: Load the layout for {{ ansible_facts['os_family'] }}
+  ansible.builtin.include_vars: "{{ ansible_facts['os_family'] }}.yml"
+
+- name: List the installed packages
+  ansible.builtin.package_facts:
+
+- name: Note the installed package names
+  ansible.builtin.set_fact:
+    _opennms_tarball_installed: "{{ ansible_facts.packages | list }}"
+
+- name: Read the URL this host was unpacked from
+  ansible.builtin.slurp:
+    src: "{{ _opennms_tarball_marker }}"
+  register: _opennms_tarball_marker_file
+  # A fresh host has no marker.
+  failed_when: false
+
+- name: Note the URL this host was unpacked from
+  ansible.builtin.set_fact:
+    _opennms_tarball_marker_url: "{{ _opennms_tarball_marker_file.content | default('') | b64decode | trim }}"
+
+- name: Refuse a host that is not fresh
+  ansible.builtin.include_tasks: assert-fresh-host.yml
+
+# The same URL means the home already holds this build.
+- name: Install from the tarball
+  ansible.builtin.include_tasks: install.yml
+  when: _opennms_tarball_marker_url != opennms_tarball_url
