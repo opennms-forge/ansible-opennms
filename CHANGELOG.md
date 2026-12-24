@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-24
+
 ### Fixed
 - A `--skip-tags` filter that skips the JDK install on a Minion or Sentinel host also skips the JDK lookup. `--skip-tags minion`, `--skip-tags sentinel` and `--skip-tags java` stopped at the lookup on a host without a JDK. The lookup now carries the tags of the task that reads it.
 
@@ -507,6 +509,7 @@ and `vm-single` are unaffected.
 - Renovate configuration for automated Ansible Galaxy collection updates.
 - CI on standard GitHub-hosted runners with SHA-pinned actions and Dependabot.
 
+[0.23.0]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.23.0
 [0.22.0]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.22.0
 [0.21.0]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.21.0
 [0.20.0]: https://github.com/opennms-forge/ansible-opennms/releases/tag/v0.20.0
