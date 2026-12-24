@@ -9,6 +9,11 @@
 # tasks keep being filtered by their own tags, so the union widens what can be
 # reached, never what runs. Add a tag inside one of these files and add it here
 # too.
+#
+# The one tag that does widen what runs is `core`. Every include that is not
+# tagged `always` applies it, so `--tags core` selects every task below and
+# brings the component up on a fresh host (#353). `make check-tags` fails when
+# the tag misses a task.
 - name: Verify credentials before anything else
   ansible.builtin.include_tasks: 00-credentials-check.yml
   tags:
@@ -131,16 +136,24 @@
 - name: Verify the host clock is synchronised
   ansible.builtin.include_role:
     name: timesync
+    apply:
+      tags:
+        - core
   tags:
+    - core
     - timesync
 
 - name: Include OpenNMS OpenJDK roles
   ansible.builtin.include_role:
     name: openjdk
+    apply:
+      tags:
+        - core
   vars:
     openjdk_version: 25
     openjdk_pkg_version: "25*"
   tags:
+    - core
     - java
 
 # No `vars:` block. `opennms_repositories` derives its dist from
@@ -160,14 +173,22 @@
 - name: Include OpenNMS repository roles
   ansible.builtin.include_role:
     name: opennms_repositories
+    apply:
+      tags:
+        - core
   tags:
+    - core
     - opennms
     - repository
 
 - name: Include OpenNMS ICMP setup roles
   ansible.builtin.include_role:
     name: opennms_icmp
+    apply:
+      tags:
+        - core
   tags:
+    - core
     - icmp
     - opennms
     - repository
@@ -196,14 +217,23 @@
 # bump rewrites the pin and permits the new version in the same run. Reversing
 # these two would mean the old pin blocks the upgrade the run is trying to make.
 - name: Pin OpenNMS packages to {{ opennms_version }}
-  ansible.builtin.include_tasks: "pin-{{ ansible_facts['os_family'] }}.yml"
+  ansible.builtin.include_tasks:
+    file: "pin-{{ ansible_facts['os_family'] }}.yml"
+    apply:
+      tags:
+        - core
   when: opennms_core_tarball_url | length == 0
   tags:
+    - core
     - opennms
     - packages
 
 - name: Include tasks to install packages
-  ansible.builtin.include_tasks: "01-packages-{{ ansible_facts['os_family'] }}.yml"
+  ansible.builtin.include_tasks:
+    file: "01-packages-{{ ansible_facts['os_family'] }}.yml"
+    apply:
+      tags:
+        - core
   tags:
     - core
     - dependencies
@@ -218,6 +248,9 @@
 - name: Install the JMX Prometheus exporter
   ansible.builtin.include_role:
     name: prom_jmx_exporter
+    apply:
+      tags:
+        - core
   vars:
     prom_jmx_exporter_jar: "{{ _opennms_core_jmx_exporter_jar }}"
     prom_jmx_exporter_config_file: "{{ _opennms_core_jmx_exporter_config_file }}"
@@ -241,7 +274,11 @@
     - opennms
 
 - name: Include tasks to install the Pyroscope Java agent
-  ansible.builtin.include_tasks: 03-pyroscope-agent.yml
+  ansible.builtin.include_tasks:
+    file: 03-pyroscope-agent.yml
+    apply:
+      tags:
+        - core
   tags:
     - opennms
     - core
@@ -283,9 +320,14 @@
     - java
 
 - name: Render OpenNMS environment configuration before database init
-  ansible.builtin.include_tasks: 05-opennms-conf.yml
+  ansible.builtin.include_tasks:
+    file: 05-opennms-conf.yml
+    apply:
+      tags:
+        - core
   tags:
     - configuration
+    - core
     - heap
     - openjdk
     - opennms
@@ -294,9 +336,14 @@
 # password this settles. `configuration` reaches the password tasks for a run
 # filtered to the configuration files.
 - name: Include tasks to build the web UI keystore and jetty.xml
-  ansible.builtin.include_tasks: 06-web-tls.yml
+  ansible.builtin.include_tasks:
+    file: 06-web-tls.yml
+    apply:
+      tags:
+        - core
   tags:
     - configuration
+    - core
     - opennms
     - tls
     - webapp
@@ -312,15 +359,24 @@
     - always
 
 - name: Include tasks to setup the database
-  ansible.builtin.include_tasks: 10-database-setup.yml
+  ansible.builtin.include_tasks:
+    file: 10-database-setup.yml
+    apply:
+      tags:
+        - core
   tags:
+    - core
     - credentials
     - database
     - initialize
     - opennms
 
 - name: Include tasks configuring the core system
-  ansible.builtin.include_tasks: 20-config.yml
+  ansible.builtin.include_tasks:
+    file: 20-config.yml
+    apply:
+      tags:
+        - core
   tags:
     - configuration
     - core
@@ -331,23 +387,36 @@
     - webapp
 
 - name: Configure Kafka as message broker
-  ansible.builtin.include_tasks: 21-kafka.yml
+  ansible.builtin.include_tasks:
+    file: 21-kafka.yml
+    apply:
+      tags:
+        - core
   when: opennms_message_broker == "kafka"
   tags:
     - configuration
+    - core
     - kafka
     - message-broker
     - opennms
 
 - name: Configure the Prometheus remote_write time-series plugin
-  ansible.builtin.include_tasks: 22-timeseries-plugin.yml
+  ansible.builtin.include_tasks:
+    file: 22-timeseries-plugin.yml
+    apply:
+      tags:
+        - core
   when: opennms_remotewrite.enabled | default(false) | bool
   tags:
     - core
     - timeseries
 
 - name: Remove remote_write plugin files this Core no longer needs
-  ansible.builtin.include_tasks: 22-timeseries-plugin-cleanup.yml
+  ansible.builtin.include_tasks:
+    file: 22-timeseries-plugin-cleanup.yml
+    apply:
+      tags:
+        - core
   tags:
     - core
     - timeseries
@@ -482,7 +551,11 @@
     - always
 
 - name: Include tasks to configure Firewall rules
-  ansible.builtin.include_tasks: 50-firewall.yml
+  ansible.builtin.include_tasks:
+    file: 50-firewall.yml
+    apply:
+      tags:
+        - core
   when:
     - ansible_facts['os_family'] == 'Debian'
     - ufw_binary_check.rc == 0
@@ -503,7 +576,11 @@
     - opennms
 
 - name: Include tasks to configure firewalld rules
-  ansible.builtin.include_tasks: 50-firewall-RedHat.yml
+  ansible.builtin.include_tasks:
+    file: 50-firewall-RedHat.yml
+    apply:
+      tags:
+        - core
   when:
     - ansible_facts['os_family'] == 'RedHat'
     - (ansible_facts.services['firewalld.service'].state | default('')) == 'running'

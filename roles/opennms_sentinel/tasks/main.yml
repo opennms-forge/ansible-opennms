@@ -9,6 +9,11 @@
 # tasks keep being filtered by their own tags, so the union widens what can be
 # reached, never what runs. Add a tag inside one of these files and add it here
 # too.
+#
+# The one tag that does widen what runs is `sentinel`. Every include that is not
+# tagged `always` applies it, so `--tags sentinel` selects every task below and
+# brings the component up on a fresh host (#353). `make check-tags` fails when
+# the tag misses a task.
 - name: Verify credentials before anything else
   ansible.builtin.include_tasks: 00-credentials-check.yml
   tags:
@@ -80,17 +85,25 @@
 - name: Verify the host clock is synchronised
   ansible.builtin.include_role:
     name: timesync
+    apply:
+      tags:
+        - sentinel
   tags:
+    - sentinel
     - timesync
 
 - name: Include OpenNMS OpenJDK roles
   ansible.builtin.include_role:
     name: openjdk
+    apply:
+      tags:
+        - sentinel
   vars:
     openjdk_version: 25
     openjdk_pkg_version: "25*"
   tags:
     - java
+    - sentinel
 
 # No `vars:` block. `opennms_repositories` derives its dist from
 # `opennms_version`, which is this role's own variable and is already in scope
@@ -109,9 +122,13 @@
 - name: Include OpenNMS repository roles
   ansible.builtin.include_role:
     name: opennms_repositories
+    apply:
+      tags:
+        - sentinel
   tags:
     - opennms
     - repository
+    - sentinel
 
 # In place of the package, never beside it, and everything below configures
 # either the same way. Before the pin and `always`, because without a URL it
@@ -137,14 +154,23 @@
 # bump rewrites the pin and permits the new version in the same run. Reversing
 # these two would mean the old pin blocks the upgrade the run is trying to make.
 - name: Pin OpenNMS packages to {{ opennms_version }}
-  ansible.builtin.include_tasks: "pin-{{ ansible_facts['os_family'] }}.yml"
+  ansible.builtin.include_tasks:
+    file: "pin-{{ ansible_facts['os_family'] }}.yml"
+    apply:
+      tags:
+        - sentinel
   when: opennms_sentinel_tarball_url | length == 0
   tags:
     - opennms
     - packages
+    - sentinel
 
 - name: Install OpenNMS Sentinel {{ opennms_version }}
-  ansible.builtin.include_tasks: "packages-{{ ansible_facts['os_family'] }}.yml"
+  ansible.builtin.include_tasks:
+    file: "packages-{{ ansible_facts['os_family'] }}.yml"
+    apply:
+      tags:
+        - sentinel
   when: opennms_sentinel_tarball_url | length == 0
   tags:
     - opennms
@@ -234,14 +260,22 @@
     - configuration
 
 - name: Set the Sentinel system properties
-  ansible.builtin.include_tasks: 33-system-properties.yml
+  ansible.builtin.include_tasks:
+    file: 33-system-properties.yml
+    apply:
+      tags:
+        - sentinel
   tags:
     - opennms
     - sentinel
     - configuration
 
 - name: Set the Sentinel Karaf HTTP port
-  ansible.builtin.include_tasks: 34-http-port.yml
+  ansible.builtin.include_tasks:
+    file: 34-http-port.yml
+    apply:
+      tags:
+        - sentinel
   tags:
     - opennms
     - sentinel
@@ -299,7 +333,11 @@
     - flows
 
 - name: Remove telemetry adapters not handled by Sentinel
-  ansible.builtin.include_tasks: 32-flow-adapters-cleanup.yml
+  ansible.builtin.include_tasks:
+    file: 32-flow-adapters-cleanup.yml
+    apply:
+      tags:
+        - sentinel
   tags:
     - opennms
     - sentinel
@@ -352,7 +390,11 @@
     - kafka
 
 - name: Configure Pyroscope continuous profiling
-  ansible.builtin.include_tasks: 30-pyroscope.yml
+  ansible.builtin.include_tasks:
+    file: 30-pyroscope.yml
+    apply:
+      tags:
+        - sentinel
   tags:
     - opennms
     - sentinel
@@ -361,7 +403,11 @@
     - jmx-prometheus-exporter
 
 - name: Install the JMX Prometheus exporter and load the Java agents
-  ansible.builtin.include_tasks: 31-java-agents.yml
+  ansible.builtin.include_tasks:
+    file: 31-java-agents.yml
+    apply:
+      tags:
+        - sentinel
   tags:
     - opennms
     - sentinel
@@ -370,7 +416,11 @@
     - configuration
 
 - name: Write the heap sized from host RAM
-  ansible.builtin.include_tasks: 35-heap.yml
+  ansible.builtin.include_tasks:
+    file: 35-heap.yml
+    apply:
+      tags:
+        - sentinel
   tags:
     - opennms
     - sentinel

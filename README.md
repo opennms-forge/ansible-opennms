@@ -248,6 +248,17 @@ This destroys the existing `vault.yml`. After it completes, you must also reset 
 - For `stub_pgsql` on a host you control: `sudo -u postgres psql -c '\password postgres'` and enter the new value at the prompt. The prompt takes any character, a quote included. Read the new value via `ansible-vault view --vault-password-file ~/.config/ansible-opennms/vault-pass <vault.yml path>`.
 - For external PostgreSQL: ask your DBA to reset the admin password to match the new vault value, or accept a database wipe.
 
+## 🏷 Tags
+
+`--tags core`, `--tags minion` and `--tags sentinel` each bring up their component on a fresh host.
+The tag selects every task of its role, from the JDK and the package repository to the firewall.
+
+A component tag does not deploy what the component talks to.
+Run the plays for PostgreSQL and Kafka first, or run once without a tag filter.
+
+Every other tag, such as `kafka`, `configuration` or `firewall`, selects a part of a role.
+Use those on a host that already had a full run.
+
 ## 🎯 Scope
 
 * Gives users the possibility to deploy the components following best-practices

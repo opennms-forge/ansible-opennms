@@ -19,6 +19,12 @@ Two rules, each of which has shipped broken before:
 - Published facts: a role sets a fact with set_fact and another role reads it
   in its tasks or templates. The reader's tag filter is unknown to the setting
   role, so the set_fact must be tagged `always`. Tag it `always`.
+- Component tags (#353): `--tags core`, `--tags minion` or `--tags sentinel`
+  must bring up its component on a fresh host, so the tag has to select every
+  task of the component role, through its includes and the roles it includes.
+  A task counts as selected when it carries the tag or `always`, or when an
+  include above it applies the tag with `apply:`, which reaches nested
+  includes too. Give the include the tag and `apply: {tags: [<tag>]}`.
 
 Reads the task YAML only; nothing is run. A variable counts as read where it
 appears in a Jinja expression or a condition key (`when`, `that`, ...), so a
@@ -46,6 +52,8 @@ EXPRESSION_KEYS = {"when", "that", "until", "failed_when", "changed_when", "loop
 JINJA = re.compile(r"\{\{(.*?)\}\}|\{%(.*?)%\}", re.S)
 # The os_family dispatch in this collection resolves to these two files only.
 FAMILIES = ("Debian", "RedHat")
+# The tag that must be enough to deploy each component on a fresh host.
+COMPONENT_TAGS = {"opennms_core": "core", "opennms_minion": "minion", "opennms_sentinel": "sentinel"}
 
 
 def tag_set(value):
@@ -185,12 +193,11 @@ def check_includes(role, entries):
                 name = argument.get("name") if isinstance(argument, dict) else argument
                 apply_tags = tag_set((argument.get("apply") or {}).get("tags")) if isinstance(argument, dict) else set()
                 target_role = local_role(name)
-                if apply_tags:
-                    needed = apply_tags - IGNORED
-                elif target_role is None:
+                if target_role is None and not apply_tags:
                     continue  # a role from another collection, without apply tags
-                else:
-                    needed = inner_tags(task_files(target_role))
+                needed = apply_tags - IGNORED
+                if target_role is not None:
+                    needed |= inner_tags(task_files(target_role))
                 what = f"role {name}"
             missing = needed - tags
             if missing:
@@ -231,6 +238,53 @@ def check_published(roles):
     return findings, checked
 
 
+def unselected(role, path, tag, applied, seen):
+    """Tasks under `path` that `--tags <tag>` skips, as (path, name) pairs.
+
+    `applied` holds the tags that includes above this file apply to it.
+    """
+    if (path, applied) in seen:
+        return []
+    seen.add((path, applied))
+    findings = []
+    for task, tags in walk(load(path)):
+        tags = tags | applied
+        if tag not in tags and "always" not in tags:
+            findings.append((path, task.get("name")))
+            continue
+        for key in (INCLUDE_TASKS | INCLUDE_ROLE) & task.keys():
+            argument = task[key]
+            options = argument if isinstance(argument, dict) else {}
+            below = applied | frozenset(tag_set((options.get("apply") or {}).get("tags")))
+            if key in INCLUDE_TASKS:
+                name = argument if isinstance(argument, str) else (options.get("file") or options.get("_raw_params"))
+                targets = [(role, target) for target in include_targets(role, name or "")]
+            else:
+                target_role = local_role(options.get("name") or argument)
+                entry = options.get("tasks_from", "main")
+                entry = entry if entry.endswith(".yml") else entry + ".yml"
+                targets = [(target_role, os.path.join(ROLES, target_role, "tasks", entry))] if target_role else []
+            for target_role, target in targets:
+                findings += unselected(target_role, target, tag, below, seen)
+    return findings
+
+
+def check_component_tags(roles):
+    findings = []
+    checked = 0
+    for role, tag in sorted(COMPONENT_TAGS.items()):
+        if role not in roles:
+            findings.append(f"{ROLES}/{role} is missing, so the tag `{tag}` was not checked.")
+            continue
+        checked += 1
+        for path, name in unselected(role, os.path.join(ROLES, role, "tasks", "main.yml"), tag, frozenset(), set()):
+            findings.append(
+                f"{path}: '{name}' is skipped under --tags {tag}. Give it the tag, "
+                f"or give the include above it the tag and `apply: {{tags: [{tag}]}}`."
+            )
+    return findings, checked
+
+
 def main():
     roles = sorted(os.path.basename(path) for path in glob.glob(os.path.join(ROLES, "*")) if os.path.isdir(path))
     if not roles:
@@ -243,9 +297,9 @@ def main():
         for check in (check_registered(entries), check_includes(role, entries)):
             findings += check[0]
             checked += check[1]
-    published = check_published(roles)
-    findings += published[0]
-    checked += published[1]
+    for check in (check_published(roles), check_component_tags(roles)):
+        findings += check[0]
+        checked += check[1]
     for finding in findings:
         print(finding)
     print(f"Checked {checked} reads and includes in {len(roles)} roles: {len(findings)} unreachable under a tag filter.")

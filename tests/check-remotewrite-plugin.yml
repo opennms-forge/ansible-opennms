@@ -109,8 +109,14 @@
           {{ lookup('ansible.builtin.file', _role ~ '/tasks/main.yml')
              | replace('ansible.builtin.include_tasks:', 'include_tasks:') | from_yaml
              | selectattr('include_tasks', 'defined') | list }}
-        _order: "{{ _includes | map(attribute='include_tasks') | list }}"
-        _cleanup: "{{ _includes | selectattr('include_tasks', 'equalto', '22-timeseries-plugin-cleanup.yml') | list }}"
+        # An include names its file as a plain string or under `file`.
+        _order: >-
+          {%- set files = [] -%}
+          {%- for include in _includes -%}
+          {%- set _ = files.append(include.include_tasks.file if include.include_tasks is mapping else include.include_tasks) -%}
+          {%- endfor -%}
+          {{ files }}
+        _cleanup: "{{ _includes | zip(_order) | selectattr('1', 'equalto', '22-timeseries-plugin-cleanup.yml') | map(attribute='0') | list }}"
       ansible.builtin.assert:
         that:
           - _cleanup | length == 1
