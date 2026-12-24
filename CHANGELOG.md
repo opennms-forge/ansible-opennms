@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- A `--skip-tags` filter that skips the JDK install on a Minion or Sentinel host also skips the JDK lookup. `--skip-tags minion`, `--skip-tags sentinel` and `--skip-tags java` stopped at the lookup on a host without a JDK. The lookup now carries the tags of the task that reads it.
+
+### Changed
+- `--tags opennms` selects every task of `opennms_core`, `opennms_minion` and `opennms_sentinel`, so it brings up all three components on a fresh host. It selected about half of Core's tasks and never started the service. A run with `--tags opennms` now also covers the clock check, the JDK, the firewall and the service start, and `--skip-tags opennms` skips these roles completely. `make check-tags` fails when `opennms` does not reach a task of a component role.
+- `stub_pgsql` and `stub_kafka` no longer carry the tag `opennms`. It sat on a part of their tasks, so `--tags opennms` installed PostgreSQL and stopped in the Kafka play on a fresh host. `--tags opennms` now selects the three components only. Use `--tags postgresql` and `--tags kafka` for the two stub roles, also with `hzn-core-db-deployment.yml`, where `--tags opennms` no longer installs PostgreSQL.
+
 ## [0.22.0] - 2026-12-24
 
 ### Fixed

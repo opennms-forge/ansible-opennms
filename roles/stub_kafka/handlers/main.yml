@@ -5,7 +5,6 @@
   ansible.builtin.systemd:
     daemon_reload: true
   tags:
-    - opennms
     - kafka
     - systemd
 
@@ -16,6 +15,5 @@
   when:
     - not (skip_kafka_startup | bool)
   tags:
-    - opennms
     - kafka
     - systemd

@@ -9,6 +9,5 @@
     group: root
     mode: "0644"
   tags:
-    - opennms
     - postgresql
     - repository

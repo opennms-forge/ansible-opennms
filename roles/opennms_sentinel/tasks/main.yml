@@ -87,8 +87,10 @@
     name: timesync
     apply:
       tags:
+        - opennms
         - sentinel
   tags:
+    - opennms
     - sentinel
     - timesync
 
@@ -97,12 +99,14 @@
     name: openjdk
     apply:
       tags:
+        - opennms
         - sentinel
   vars:
     openjdk_version: 25
     openjdk_pkg_version: "25*"
   tags:
     - java
+    - opennms
     - sentinel
 
 # No `vars:` block. `opennms_repositories` derives its dist from
@@ -124,6 +128,7 @@
     name: opennms_repositories
     apply:
       tags:
+        - opennms
         - sentinel
   tags:
     - opennms
@@ -158,6 +163,7 @@
     file: "pin-{{ ansible_facts['os_family'] }}.yml"
     apply:
       tags:
+        - opennms
         - sentinel
   when: opennms_sentinel_tarball_url | length == 0
   tags:
@@ -170,6 +176,7 @@
     file: "packages-{{ ansible_facts['os_family'] }}.yml"
     apply:
       tags:
+        - opennms
         - sentinel
   when: opennms_sentinel_tarball_url | length == 0
   tags:
@@ -182,6 +189,7 @@
     file: 05-environment-link.yml
     apply:
       tags:
+        - opennms
         - sentinel
   tags:
     - opennms
@@ -196,8 +204,15 @@
   changed_when: false
   check_mode: false
   # `always`: readers with other tags need this result under a tag filter (#241).
+  # The reader's tags beside it, so `--skip-tags` of one skips this probe with
+  # its reader. `--skip-tags opennms` also skips the JDK include, and the probe
+  # would fail on a host without a JDK.
   tags:
     - always
+    - configuration
+    - java
+    - opennms
+    - sentinel
 
 # Same reasoning as the Minion role, because Sentinel runs the same launcher.
 # With JAVA_HOME unset, bin/sentinel falls back to bin/find-java.sh, which
@@ -264,6 +279,7 @@
     file: 33-system-properties.yml
     apply:
       tags:
+        - opennms
         - sentinel
   tags:
     - opennms
@@ -275,6 +291,7 @@
     file: 34-http-port.yml
     apply:
       tags:
+        - opennms
         - sentinel
   tags:
     - opennms
@@ -337,6 +354,7 @@
     file: 32-flow-adapters-cleanup.yml
     apply:
       tags:
+        - opennms
         - sentinel
   tags:
     - opennms
@@ -394,6 +412,7 @@
     file: 30-pyroscope.yml
     apply:
       tags:
+        - opennms
         - sentinel
   tags:
     - opennms
@@ -407,6 +426,7 @@
     file: 31-java-agents.yml
     apply:
       tags:
+        - opennms
         - sentinel
   tags:
     - opennms
@@ -420,6 +440,7 @@
     file: 35-heap.yml
     apply:
       tags:
+        - opennms
         - sentinel
   tags:
     - opennms
