@@ -254,6 +254,7 @@
       tags:
         - configuration
         - core
+        - heap
         - jmx-prometheus-exporter
         - openjdk
         - opennms
@@ -266,6 +267,7 @@
   tags:
     - configuration
     - core
+    - heap
     - jmx-prometheus-exporter
     - openjdk
     - opennms

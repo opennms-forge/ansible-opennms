@@ -141,3 +141,24 @@
             path: "{{ _work.path }}"
             state: absent
           changed_when: false
+
+# opennms.conf loads the exporter jar when a port is set. A tag that renders
+# opennms.conf and does not install the jar leaves a JVM option that names a
+# missing file, and the restart fails.
+- name: Verify that every tag that renders opennms.conf installs the exporter jar
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Every tag of the opennms.conf include is applied to the exporter role
+      vars:
+        _tasks: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../roles/opennms_core/tasks/main.yml') | from_yaml }}"
+        _conf: "{{ _tasks | selectattr('name', 'eq', 'Render OpenNMS environment configuration before database init') | first }}"
+        _exporter: "{{ _tasks | selectattr('name', 'eq', 'Install the JMX Prometheus exporter') | first }}"
+        _missing: "{{ _conf.tags | difference(_exporter['ansible.builtin.include_role'].apply.tags) }}"
+      ansible.builtin.assert:
+        that: _missing | length == 0
+        fail_msg: "--tags {{ _missing | join(', ') }} renders opennms.conf and skips the exporter jar."
+        quiet: true
+      tags:
+        - always
