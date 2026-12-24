@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Fail when a tag filter can select a task without what it depends on.
 
-Two rules, each of which has shipped broken before:
+Four rules. Most have shipped broken before:
 
 - Registered values (#241): a task reads a variable that a task in the same
   role registers, and the reader carries a tag the registering task lacks. A
@@ -15,7 +15,9 @@ Two rules, each of which has shipped broken before:
   task in the included files carries. A dynamic include is entered only when
   its own tags match, so that inner tag selects nothing. Give the include the
   union of the inner tags. `apply:` tags reach the inner tasks but not the
-  include itself, so the include still needs them, or `always`.
+  include itself, so the include still needs them, or `always`. An `apply`
+  under `vars` is a variable and applies nothing (#355). Move it into the
+  include's own arguments.
 - Published facts: a role sets a fact with set_fact and another role reads it
   in its tasks or templates. The reader's tag filter is unknown to the setting
   role, so the set_fact must be tagged `always`. Tag it `always`.
@@ -177,10 +179,15 @@ def check_includes(role, entries):
             if key not in task:
                 continue
             checked += 1
-            if "always" in tags:
-                continue
             argument = task[key]
             where = f"{path}: '{task.get('name')}'"
+            if isinstance(task.get("vars"), dict) and "apply" in task["vars"]:
+                findings.append(
+                    f"{where} has `apply` under `vars`, where it is a variable and applies no tag. "
+                    "Move it into the include's own arguments."
+                )
+            if "always" in tags:
+                continue
             if key in INCLUDE_TASKS:
                 name = argument if isinstance(argument, str) else (argument.get("file") or argument.get("_raw_params"))
                 targets = include_targets(role, name or "")
