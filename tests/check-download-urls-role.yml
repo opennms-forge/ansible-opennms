@@ -58,3 +58,68 @@
   ansible.builtin.debug:
     var: checked_urls
   when: checked_urls | default([]) | length > 0
+
+# A digest pinned beside a URL is only as good as the file behind that URL. A
+# version bump that keeps the old digest resolves, passes the HEAD above, and
+# then fails on every host at install time. Null values are key pins, which the
+# repository_key checks cover.
+- name: Collect the digests pinned by {{ role_defaults_file }}
+  ansible.builtin.set_fact:
+    role_digest_names: >-
+      {{ (lookup('file', role_defaults_file) | from_yaml | default({}, true)) | dict2items
+         | selectattr('key', 'match', '.*_sha256$')
+         | selectattr('value', 'string')
+         | selectattr('value', 'match', 'sha256:')
+         | map(attribute='key') | map('regex_replace', '_sha256$', '') | list }}
+
+- name: Fail when a pinned digest has no download URL beside it
+  ansible.builtin.assert:
+    that:
+      - (item ~ '_url') in role_url_vars
+    fail_msg: "{{ item }}_sha256 is pinned but {{ item }}_url is missing or excluded."
+    quiet: true
+  loop: "{{ role_digest_names }}"
+
+- name: Reserve a file for each download with a pinned digest
+  ansible.builtin.tempfile:
+    suffix: .digest-check
+  loop: "{{ role_digest_names }}"
+  register: digest_files
+  changed_when: false
+  check_mode: false
+
+# The files are removed whether or not the comparison passes.
+- name: Verify the pinned digests and clean up
+  block:
+    # get_url compares the digest itself. A mismatch fails with both values, and a
+    # download that fails names the URL, so the two cannot be confused.
+    - name: Verify the pinned digests of {{ role_defaults_file }}
+      ansible.builtin.get_url:
+        url: "{{ lookup('vars', item.item ~ '_url') }}"
+        dest: "{{ item.path }}"
+        checksum: "{{ lookup('vars', item.item ~ '_sha256') }}"
+        force: true
+        mode: "0600"
+      loop: "{{ digest_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      register: digest_check
+      retries: 3
+      delay: 5
+      until: digest_check is succeeded
+      changed_when: false
+      check_mode: false
+  always:
+    - name: Remove the downloaded files
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ digest_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      changed_when: false
+      check_mode: false
+
+- name: Record the digests verified for {{ role_defaults_file }}
+  ansible.builtin.set_fact:
+    checked_digests: "{{ checked_digests | default([]) + role_digest_names }}"
