@@ -24,6 +24,7 @@ Four rules. Most have shipped broken before:
 - Component tags (#353): `--tags core`, `--tags minion` or `--tags sentinel`
   must bring up its component on a fresh host, so the tag has to select every
   task of the component role, through its includes and the roles it includes.
+  `--tags opennms` must do the same for all three.
   A task counts as selected when it carries the tag or `always`, or when an
   include above it applies the tag with `apply:`, which reaches nested
   includes too. Give the include the tag and `apply: {tags: [<tag>]}`.
@@ -54,8 +55,13 @@ EXPRESSION_KEYS = {"when", "that", "until", "failed_when", "changed_when", "loop
 JINJA = re.compile(r"\{\{(.*?)\}\}|\{%(.*?)%\}", re.S)
 # The os_family dispatch in this collection resolves to these two files only.
 FAMILIES = ("Debian", "RedHat")
-# The tag that must be enough to deploy each component on a fresh host.
-COMPONENT_TAGS = {"opennms_core": "core", "opennms_minion": "minion", "opennms_sentinel": "sentinel"}
+# The tags that must each be enough to deploy a component on a fresh host: its
+# own, and `opennms` for every component of the play.
+COMPONENT_TAGS = {
+    "opennms_core": ("core", "opennms"),
+    "opennms_minion": ("minion", "opennms"),
+    "opennms_sentinel": ("sentinel", "opennms"),
+}
 
 
 def tag_set(value):
@@ -279,16 +285,17 @@ def unselected(role, path, tag, applied, seen):
 def check_component_tags(roles):
     findings = []
     checked = 0
-    for role, tag in sorted(COMPONENT_TAGS.items()):
+    for role, tags in sorted(COMPONENT_TAGS.items()):
         if role not in roles:
-            findings.append(f"{ROLES}/{role} is missing, so the tag `{tag}` was not checked.")
+            findings.append(f"{ROLES}/{role} is missing, so the tags `{'`, `'.join(tags)}` were not checked.")
             continue
-        checked += 1
-        for path, name in unselected(role, os.path.join(ROLES, role, "tasks", "main.yml"), tag, frozenset(), set()):
-            findings.append(
-                f"{path}: '{name}' is skipped under --tags {tag}. Give it the tag, "
-                f"or give the include above it the tag and `apply: {{tags: [{tag}]}}`."
-            )
+        for tag in tags:
+            checked += 1
+            for path, name in unselected(role, os.path.join(ROLES, role, "tasks", "main.yml"), tag, frozenset(), set()):
+                findings.append(
+                    f"{path}: '{name}' is skipped under --tags {tag}. Give it the tag, "
+                    f"or give the include above it the tag and `apply: {{tags: [{tag}]}}`."
+                )
     return findings, checked
 
 

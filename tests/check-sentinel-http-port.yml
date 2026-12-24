@@ -51,10 +51,10 @@
       ansible.builtin.assert:
         that:
           - lookup('ansible.builtin.file', playbook_dir ~ '/../roles/opennms_sentinel/tasks/main.yml') is search(_include)
-        fail_msg: opennms_sentinel does not include 34-http-port.yml with the tags sentinel and configuration
+        fail_msg: opennms_sentinel does not include 34-http-port.yml with the tags opennms, sentinel and configuration
         quiet: true
       vars:
-        _include: 'include_tasks:\n\s+file: 34-http-port\.yml\n\s+apply:\n\s+tags:\n\s+- sentinel\n\s+tags:\n\s+- opennms\n\s+- sentinel\n\s+- configuration\n'
+        _include: 'include_tasks:\n\s+file: 34-http-port\.yml\n\s+apply:\n\s+tags:\n\s+- opennms\n\s+- sentinel\n\s+tags:\n\s+- opennms\n\s+- sentinel\n\s+- configuration\n'
 
     - name: Create a scratch Sentinel home
       ansible.builtin.tempfile:

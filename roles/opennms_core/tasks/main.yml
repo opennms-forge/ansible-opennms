@@ -139,8 +139,10 @@
     apply:
       tags:
         - core
+        - opennms
   tags:
     - core
+    - opennms
     - timesync
 
 - name: Include OpenNMS OpenJDK roles
@@ -149,12 +151,14 @@
     apply:
       tags:
         - core
+        - opennms
   vars:
     openjdk_version: 25
     openjdk_pkg_version: "25*"
   tags:
     - core
     - java
+    - opennms
 
 # No `vars:` block. `opennms_repositories` derives its dist from
 # `opennms_version`, which is this role's own variable and is already in scope
@@ -176,6 +180,7 @@
     apply:
       tags:
         - core
+        - opennms
   tags:
     - core
     - opennms
@@ -187,6 +192,7 @@
     apply:
       tags:
         - core
+        - opennms
   tags:
     - core
     - icmp
@@ -222,6 +228,7 @@
     apply:
       tags:
         - core
+        - opennms
   when: opennms_core_tarball_url | length == 0
   tags:
     - core
@@ -234,6 +241,7 @@
     apply:
       tags:
         - core
+        - opennms
   tags:
     - core
     - dependencies
@@ -278,6 +286,7 @@
     apply:
       tags:
         - core
+        - opennms
   tags:
     - opennms
     - core
@@ -301,6 +310,7 @@
     - core
     - initialize
     - java
+    - opennms
 
 # runjava -s rewrites java.conf on every run. When it names another JDK than
 # before, for example after the openjdk role removed the JDK Core runs on, the
@@ -317,6 +327,7 @@
     - core
     - initialize
     - java
+    - opennms
 
 - name: Render OpenNMS environment configuration before database init
   ansible.builtin.include_tasks:
@@ -324,6 +335,7 @@
     apply:
       tags:
         - core
+        - opennms
   tags:
     - configuration
     - core
@@ -340,6 +352,7 @@
     apply:
       tags:
         - core
+        - opennms
   tags:
     - configuration
     - core
@@ -363,6 +376,7 @@
     apply:
       tags:
         - core
+        - opennms
   tags:
     - core
     - credentials
@@ -376,6 +390,7 @@
     apply:
       tags:
         - core
+        - opennms
   tags:
     - configuration
     - core
@@ -391,6 +406,7 @@
     apply:
       tags:
         - core
+        - opennms
   when: opennms_message_broker == "kafka"
   tags:
     - configuration
@@ -405,9 +421,11 @@
     apply:
       tags:
         - core
+        - opennms
   when: opennms_remotewrite.enabled | default(false) | bool
   tags:
     - core
+    - opennms
     - timeseries
 
 - name: Remove remote_write plugin files this Core no longer needs
@@ -416,8 +434,10 @@
     apply:
       tags:
         - core
+        - opennms
   tags:
     - core
+    - opennms
     - timeseries
 
 - name: Configure the Telemetryd flow adapters
@@ -428,10 +448,12 @@
         - core
         - configuration
         - telemetryd
+        - opennms
   tags:
     - core
     - configuration
     - telemetryd
+    - opennms
 
 - name: Enable systemd unit for OpenNMS {{ opennms_distribution }}
   ansible.builtin.service:
@@ -439,6 +461,7 @@
     enabled: true
   tags:
     - core
+    - opennms
     - systemd
 
 # Run any restart the configuration tasks queued now, not at the end of the
@@ -466,6 +489,7 @@
     - not (skip_startup | bool)
   tags:
     - core
+    - opennms
     - systemd
     - timeseries
 
@@ -487,6 +511,7 @@
     - not (skip_startup | bool)
   tags:
     - core
+    - opennms
     - systemd
 
 # The HTTPS connector comes up with the plaintext one. The self-signed
@@ -506,6 +531,7 @@
     - not (skip_startup | bool)
   tags:
     - core
+    - opennms
     - systemd
 
 # Jetty is only one of the services Manager starts: login.jsp answered about
@@ -535,6 +561,7 @@
     - not (skip_startup | bool)
   tags:
     - core
+    - opennms
     - systemd
 
 - name: Check if UFW is installed
@@ -555,6 +582,7 @@
     apply:
       tags:
         - core
+        - opennms
   when:
     - ansible_facts['os_family'] == 'Debian'
     - ufw_binary_check.rc == 0
@@ -580,6 +608,7 @@
     apply:
       tags:
         - core
+        - opennms
   when:
     - ansible_facts['os_family'] == 'RedHat'
     - (ansible_facts.services['firewalld.service'].state | default('')) == 'running'

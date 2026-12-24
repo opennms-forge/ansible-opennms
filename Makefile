@@ -10,7 +10,7 @@ help:
 	@echo "  check-urls           Resolve every composed download URL in role defaults and verify pinned digests"
 	@echo "  check-render         Compare rendered configuration to the recorded expectations"
 	@echo "  check-render-record  Re-record those expectations after an intended change"
-	@echo "  check-tags           Fail when a tag filter can select a task without what it depends on, a component tag misses a task, or an include has apply under vars"
+	@echo "  check-tags           Fail when a tag filter can select a task without what it depends on, a component tag or opennms misses a task, or an include has apply under vars"
 	@echo "  check-flow-adapters  Run the Core flow adapter switch, the Sentinel adapter cleanup and the Sentinel system property on scratch files"
 	@echo "  check-kafka-disk-budget  Run the Kafka disk budget guard on fake mount facts"
 	@echo "  check-platform       Run every role's platform check on fake facts"

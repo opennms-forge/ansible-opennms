@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- `--tags opennms` selects every task of `opennms_core`, `opennms_minion` and `opennms_sentinel`, so it brings up all three components on a fresh host. It selected about half of Core's tasks and never started the service. A run with `--tags opennms` now also covers the clock check, the JDK, the firewall and the service start, and `--skip-tags opennms` skips these roles completely. `make check-tags` fails when `opennms` does not reach a task of a component role.
+
 ## [0.22.0] - 2026-12-24
 
 ### Fixed

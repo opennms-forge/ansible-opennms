@@ -103,8 +103,10 @@
     apply:
       tags:
         - minion
+        - opennms
   tags:
     - minion
+    - opennms
     - timesync
 
 - name: Include OpenNMS OpenJDK roles
@@ -113,12 +115,14 @@
     apply:
       tags:
         - minion
+        - opennms
   vars:
     openjdk_version: 25
     openjdk_pkg_version: "25*"
   tags:
     - java
     - minion
+    - opennms
 
 # No `vars:` block. `opennms_repositories` derives its dist from
 # `opennms_version`, which is this role's own variable and is already in scope
@@ -140,6 +144,7 @@
     apply:
       tags:
         - minion
+        - opennms
   tags:
     - minion
     - opennms
@@ -151,6 +156,7 @@
     apply:
       tags:
         - minion
+        - opennms
   tags:
     - icmp
     - minion
@@ -186,6 +192,7 @@
     apply:
       tags:
         - minion
+        - opennms
   when: opennms_minion_tarball_url | length == 0
   tags:
     - minion
@@ -198,6 +205,7 @@
     apply:
       tags:
         - minion
+        - opennms
   when: opennms_minion_tarball_url | length == 0
   tags:
     - opennms
@@ -210,6 +218,7 @@
     apply:
       tags:
         - minion
+        - opennms
   tags:
     - opennms
     - minion
@@ -281,6 +290,7 @@
     apply:
       tags:
         - minion
+        - opennms
   tags:
     - configuration
     - kafka
@@ -293,6 +303,7 @@
     apply:
       tags:
         - minion
+        - opennms
   tags:
     - opennms
     - minion
@@ -306,6 +317,7 @@
     apply:
       tags:
         - minion
+        - opennms
   tags:
     - opennms
     - minion
@@ -319,6 +331,7 @@
     apply:
       tags:
         - minion
+        - opennms
   tags:
     - opennms
     - minion
@@ -347,6 +360,7 @@
     apply:
       tags:
         - minion
+        - opennms
   when:
     - ansible_facts['os_family'] == 'Debian'
     - opennms_minion_ufw_check.rc == 0
@@ -369,6 +383,7 @@
     apply:
       tags:
         - minion
+        - opennms
   when:
     - ansible_facts['os_family'] == 'RedHat'
     - (ansible_facts.services['firewalld.service'].state | default('')) == 'running'
