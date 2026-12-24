@@ -58,7 +58,6 @@
     owner: "{{ kafka_user }}"
     group: "{{ kafka_group }}"
   tags:
-    - opennms
     - kafka
     - package
 
@@ -88,7 +87,6 @@
     mode: "0640"
   with_dict: "{{ kafka_server_properties }}"
   tags:
-    - opennms
     - kafka
     - config
   notify:
@@ -99,7 +97,6 @@
     path: "{{ kafka_home }}/ansible_cluster_id"
   register: initialized_cluster_uuid
   tags:
-    - opennms
     - kafka
     - config
 
@@ -117,7 +114,6 @@
   failed_when: false
   when: kafka_cluster_id | length == 0
   tags:
-    - opennms
     - kafka
     - config
 
@@ -131,7 +127,6 @@
     - kafka_cluster_id | length == 0
     - _kafka_existing_cluster_id.content is not defined
   tags:
-    - opennms
     - kafka
     - config
 
@@ -143,7 +138,6 @@
                if _kafka_existing_cluster_id.content is defined
                else _kafka_generated_cluster_id.stdout | trim) }}
   tags:
-    - opennms
     - kafka
     - config
 
@@ -164,7 +158,6 @@
   register: cluster_uuid_output
   changed_when: cluster_uuid_output.rc == 0
   tags:
-    - opennms
     - kafka
     - config
 
@@ -178,7 +171,6 @@
     - Restart kafka
   # java: the unit names the JDK, so a JDK-only run keeps it current.
   tags:
-    - opennms
     - kafka
     - systemd
     - java
@@ -188,7 +180,6 @@
     name: kafka.service
     enabled: true
   tags:
-    - opennms
     - kafka
     - systemd
 
@@ -199,6 +190,5 @@
   when:
     - not (skip_kafka_startup | bool)
   tags:
-    - opennms
     - kafka
     - systemd

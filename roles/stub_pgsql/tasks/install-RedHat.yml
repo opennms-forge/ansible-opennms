@@ -7,7 +7,6 @@
     state: present
     update_cache: true
   tags:
-    - opennms
     - postgresql
 
 # PGDG packages ship no cluster. Debian's postinst creates one; on EL the
@@ -17,5 +16,4 @@
     cmd: "/usr/pgsql-{{ pg_version }}/bin/postgresql-{{ pg_version }}-setup initdb"
     creates: "{{ _pgsql_conf_dir }}/PG_VERSION"
   tags:
-    - opennms
     - postgresql

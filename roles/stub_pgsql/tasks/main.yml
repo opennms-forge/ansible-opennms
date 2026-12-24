@@ -53,21 +53,18 @@
     repository_key_ring_file: "{{ pgsql_key_ring_file }}"
     repository_key_rpm_file: "{{ pgsql_rpm_key_file }}"
   tags:
-    - opennms
     - postgresql
     - repository
 
 - name: Add the PostgreSQL package source
   ansible.builtin.include_tasks: "repository-{{ ansible_facts['os_family'] }}.yml"
   tags:
-    - opennms
     - postgresql
     - repository
 
 - name: Install PostgreSQL Server {{ pg_version }}
   ansible.builtin.include_tasks: "install-{{ ansible_facts['os_family'] }}.yml"
   tags:
-    - opennms
     - postgresql
 
 - name: Configure PostgreSQL Server interface listening
@@ -78,7 +75,6 @@
   notify:
     - Restart postgresql
   tags:
-    - opennms
     - postgresql
 
 - name: Configure PostgreSQL authentication and access
@@ -91,7 +87,6 @@
   notify:
     - Restart postgresql
   tags:
-    - opennms
     - postgresql
 
 - name: Enable and start systemd unit for PostgreSQL
@@ -100,7 +95,6 @@
     enabled: true
     state: started
   tags:
-    - opennms
     - postgresql
     - systemd
 
@@ -109,7 +103,6 @@
     name: python3-psycopg2
     state: present
   tags:
-    - opennms
     - postgresql
     - ansible
 
@@ -122,7 +115,6 @@
   notify:
     - Restart postgresql
   tags:
-    - opennms
     - postgresql
     - initialize
     - credentials
@@ -139,7 +131,6 @@
     password: "{{ postgres_password }}"
   no_log: true
   tags:
-    - opennms
     - postgresql
     - initialize
     - credentials
@@ -152,7 +143,6 @@
     name: "{{ opennms_datasource_db_user }}"
     password: "{{ opennms_datasource_db_password }}"
   tags:
-    - opennms
     - postgresql
     - initialize
     - database
@@ -164,7 +154,6 @@
     name: "{{ opennms_datasource_db_name }}"
     owner: "{{ opennms_datasource_db_user }}"
   tags:
-    - opennms
     - postgresql
     - initialize
     - database
