@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 ---
 # The RPM ships it, and bin/minion sources it (SYSCONFDIR=/etc/sysconfig). The
-# EnvironmentFile of the RPM's unit points elsewhere, so systemd does not read
-# this one. On a tarball host it does, through a link opennms_tarball makes.
+# EnvironmentFile of the RPM's unit points into the home, so the role links
+# that path to this file and systemd reads it too.
 _opennms_minion_sysconfig_file: /etc/sysconfig/minion
 
 # Where the jicmp and jicmp6 RPMs install libjicmp.so and libjicmp6.so, from

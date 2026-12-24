@@ -177,6 +177,18 @@
     - sentinel
     - package
 
+- name: Let systemd read the Sentinel environment file
+  ansible.builtin.include_tasks:
+    file: 05-environment-link.yml
+    apply:
+      tags:
+        - sentinel
+  tags:
+    - opennms
+    - sentinel
+    - configuration
+    - pyroscope
+
 - name: Resolve the installed JDK home
   # `-e`, not `-f`: fail when no JDK is installed instead of resolving /usr.
   ansible.builtin.command: readlink -e /usr/bin/java
@@ -197,9 +209,8 @@
 # Not needed to make Sentinel start. Measured on 37.0.0 with JDK 21 and JDK 25
 # both installed: it comes up on JDK 25 with nothing pinned.
 #
-# No `export`. On Debian systemd parses the file as KEY=value. On an EL 10
-# package install only bin/sentinel sources it. On an EL 10 tarball install
-# systemd parses it too. The same line works in all three cases.
+# No `export`. systemd parses the file as KEY=value on every host, on EL 10
+# and on a tarball host through the link in the home.
 - name: Point the Sentinel service at the installed JDK
   ansible.builtin.lineinfile:
     path: "{{ _opennms_sentinel_sysconfig_file }}"

@@ -21,12 +21,3 @@
         remote_src: true
         force: false
         mode: "0644"
-
-    # The shipped unit and the start script both read <home>/etc/<component>. Only
-    # systemd puts the PYROSCOPE_* keys into the JVM environment, because the
-    # script does not export them.
-    - name: Link the environment file into the home
-      ansible.builtin.file:
-        src: "{{ _opennms_tarball_sysconfig_dir }}/{{ opennms_tarball_component }}"
-        path: "{{ _opennms_tarball_home }}/etc/{{ opennms_tarball_component }}"
-        state: link

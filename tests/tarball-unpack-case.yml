@@ -160,11 +160,47 @@
         _opennms_tarball_home: "{{ _scratch }}/minion"
         _opennms_tarball_sysconfig_dir: "{{ _scratch }}/sysconfig"
 
+    # The component role makes the link. environment-link-case.yml checks where.
+    - name: Link the environment file as opennms_minion does
+      ansible.builtin.include_tasks: ../roles/opennms_minion/tasks/05-environment-link.yml
+      vars:
+        opennms_minion_home: "{{ _scratch }}/minion"
+        opennms_minion_tarball_url: "{{ _minion_url }}"
+        _opennms_minion_sysconfig_file: "{{ _scratch }}/sysconfig/minion"
+
     - name: Look at the start script and the link
       ansible.builtin.stat:
         path: "{{ _scratch }}/minion/{{ item }}"
       loop: [bin/minion, etc/minion]
       register: _made
+
+    - name: Make a Sentinel home with an environment file
+      ansible.builtin.file:
+        path: "{{ _scratch }}/{{ item.path }}"
+        state: "{{ item.state }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - {path: sentinel/etc, state: directory, mode: "0755"}
+        - {path: sysconfig/sentinel, state: touch, mode: "0644"}
+
+    - name: Link the environment file as opennms_sentinel does
+      ansible.builtin.include_tasks: ../roles/opennms_sentinel/tasks/05-environment-link.yml
+      vars:
+        opennms_sentinel_home: "{{ _scratch }}/sentinel"
+        opennms_sentinel_tarball_url: "{{ _minion_url }}"
+        _opennms_sentinel_sysconfig_file: "{{ _scratch }}/sysconfig/sentinel"
+
+    - name: Look at the Sentinel link
+      ansible.builtin.stat:
+        path: "{{ _scratch }}/sentinel/etc/sentinel"
+      register: _sentinel_link
+
+    - name: The Sentinel home links to its environment file
+      ansible.builtin.assert:
+        that:
+          - _sentinel_link.stat.islnk | default(false)
+          - _sentinel_link.stat.lnk_target == _scratch ~ '/sysconfig/sentinel'
+        quiet: true
 
     - name: Read the start script, the environment file and their sources
       ansible.builtin.slurp:

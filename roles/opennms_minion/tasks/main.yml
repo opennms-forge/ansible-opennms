@@ -204,6 +204,18 @@
     - minion
     - package
 
+- name: Let systemd read the Minion environment file
+  ansible.builtin.include_tasks:
+    file: 05-environment-link.yml
+    apply:
+      tags:
+        - minion
+  tags:
+    - opennms
+    - minion
+    - configuration
+    - pyroscope
+
 - name: Resolve the installed JDK home
   # `-e`, not `-f`: fail when no JDK is installed instead of resolving /usr.
   ansible.builtin.command: readlink -e /usr/bin/java
@@ -225,9 +237,8 @@
 # JDK 25 both installed: with this line commented out the service comes up on
 # /usr/lib/jvm/java-25-openjdk-amd64.
 #
-# No `export`. On Debian systemd parses the file as KEY=value. On an EL 10
-# package install only bin/minion sources it. On an EL 10 tarball install
-# systemd parses it too. The same line works in all three cases.
+# No `export`. systemd parses the file as KEY=value on every host, on EL 10
+# and on a tarball host through the link in the home.
 - name: Point the Minion service at the installed JDK
   ansible.builtin.lineinfile:
     path: "{{ _opennms_minion_sysconfig_file }}"

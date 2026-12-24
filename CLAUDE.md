@@ -43,13 +43,13 @@ Endpoints (database host, Kafka bootstrap servers, `elasticUrl`, remote_write UR
 
 ## Gotchas an agent gets wrong
 
-- The Minion and Sentinel tarballs ship no start script and no environment file; `opennms_tarball` creates both and links `<home>/etc/<component>` to the environment file, where the shipped unit and start script read it.
+- The Minion and Sentinel tarballs ship no start script and no environment file; `opennms_tarball` creates both. `opennms_minion` and `opennms_sentinel` link `<home>/etc/<component>` to the environment file, where the unit of an RPM or a tarball reads it.
 - Platform-specific work dispatches on `ansible_facts['os_family']` to `tasks/<step>-<family>.yml` and `vars/<family>.yml`. Each dispatching role carries its own copy of `tasks/assert-platform.yml`, which refuses anything but Debian family and EL 10, and Debian itself below 13. Variables loaded by `include_vars` outlive the role for that host, so their names carry the role prefix.
 
 - A tag defined only inside a dynamically included file is unreachable; put the tags on the `include_tasks`/`include_role` too, or use `apply:` on `include_role` (#175, #186). A probe whose result tasks with other tags read is tagged `always` (#241). `make check-tags` enforces both.
 - `--tags core`, `--tags minion` and `--tags sentinel` must each be enough on a fresh host (#353). Every include in those roles' `tasks/main.yml` that is not tagged `always` carries the component tag and applies it with `apply:`; `make check-tags` fails for a task the tag does not reach.
 - `opennms_jvm_conf` and `opennms_env` merge over role defaults; a `PYROSCOPE_*` key restated in both aborts the run.
-- `/etc/default/minion` and `/etc/default/sentinel` are parsed by systemd *and* sourced by a shell; on EL 10 the files are `/etc/sysconfig/*`, which only the shell sources on a package install and systemd parses too on a tarball install; values there are single-quoted and may not contain a single quote. Two escaping defects shipped past lint here, which is why `make check-render` exists.
+- `/etc/default/minion` and `/etc/default/sentinel` are parsed by systemd *and* sourced by a shell; on EL 10 the files are `/etc/sysconfig/*`, which systemd parses through the link `<home>/etc/<component>` that the role makes (#352); values there are single-quoted and may not contain a single quote. Two escaping defects shipped past lint here, which is why `make check-render` exists.
 - Mimir must always be told its address; on a host without a private-range interface it will not start otherwise (#158). The unit's start limit is disabled before the package installs (#159).
 - Variables are scoped per role on purpose (`opennms_<role>_pinned_packages`); a shared name silently misconfigured two roles (#182). Removed names fail the run naming the replacement.
 - Endpoint values in the reference inventory carry the literal alternative commented beneath them; keep that pattern when adding one.

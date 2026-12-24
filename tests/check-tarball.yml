@@ -45,6 +45,14 @@
       - {name: a packaged minion, component: minion, installed: [opennms-minion], msg: 'fresh host'}
       - {name: a packaged sentinel, component: sentinel, installed: [opennms-sentinel], msg: 'fresh host'}
       - {name: a moved home, component: minion, installed: [], home: /usr/share/minion, msg: '/opt/minion'}
+  # The link tasks of the component roles notify these.
+  handlers:
+    - name: Restart minion
+      ansible.builtin.debug:
+        msg: Restart minion
+    - name: Restart sentinel
+      ansible.builtin.debug:
+        msg: Restart sentinel
   tasks:
     - name: Load the role's computed values
       ansible.builtin.include_vars: ../roles/opennms_tarball/vars/main.yml
@@ -58,6 +66,20 @@
 
     - name: Unpack the tarballs and make the start script
       ansible.builtin.include_tasks: tarball-unpack-case.yml
+
+    # The unit of a Debian package reads /etc/default itself. A link there would
+    # only restart the service once for nothing.
+    - name: Link the environment file only where the unit reads it through the home
+      ansible.builtin.include_tasks: environment-link-case.yml
+      loop: "{{ ['minion', 'sentinel'] | product(_platforms) | list }}"
+      loop_control:
+        loop_var: _case
+        label: "{{ _case.0 }} on {{ _case.1.name }}"
+      vars:
+        _platforms:
+          - {name: a Debian package host, family: Debian, url: '', linked: false}
+          - {name: an EL package host, family: RedHat, url: '', linked: true}
+          - {name: a Debian tarball host, family: Debian, url: 'https://x/build.tar.gz', linked: true}
 
     - name: Check how the component roles include opennms_tarball
       ansible.builtin.include_tasks: tarball-caller-case.yml
