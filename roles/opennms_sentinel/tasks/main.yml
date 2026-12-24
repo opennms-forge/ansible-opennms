@@ -204,8 +204,15 @@
   changed_when: false
   check_mode: false
   # `always`: readers with other tags need this result under a tag filter (#241).
+  # The reader's tags beside it, so `--skip-tags` of one skips this probe with
+  # its reader. `--skip-tags opennms` also skips the JDK include, and the probe
+  # would fail on a host without a JDK.
   tags:
     - always
+    - configuration
+    - java
+    - opennms
+    - sentinel
 
 # Same reasoning as the Minion role, because Sentinel runs the same launcher.
 # With JAVA_HOME unset, bin/sentinel falls back to bin/find-java.sh, which
