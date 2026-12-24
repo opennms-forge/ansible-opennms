@@ -9,10 +9,6 @@
 - name: Install the Pyroscope Java agent
   ansible.builtin.include_role:
     name: pyroscope_agent
-  vars:
-    pyroscope_agent_jar: "{{ opennms_sentinel_pyroscope_jar }}"
-    pyroscope_agent_notify:
-      - Restart sentinel
     # The java-agents block that loads this jar runs under all of these tags,
     # so the install must too.
     apply:
@@ -22,6 +18,10 @@
         - sentinel
         - opennms
         - pyroscope
+  vars:
+    pyroscope_agent_jar: "{{ opennms_sentinel_pyroscope_jar }}"
+    pyroscope_agent_notify:
+      - Restart sentinel
   when: opennms_sentinel_pyroscope | length > 0
   tags:
     - configuration

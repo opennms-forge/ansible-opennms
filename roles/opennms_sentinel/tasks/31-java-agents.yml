@@ -6,11 +6,6 @@
 - name: Install the JMX Prometheus exporter
   ansible.builtin.include_role:
     name: prom_jmx_exporter
-  vars:
-    prom_jmx_exporter_jar: "{{ _opennms_sentinel_jmx_exporter_jar }}"
-    prom_jmx_exporter_config_file: "{{ _opennms_sentinel_jmx_exporter_config_file }}"
-    prom_jmx_exporter_notify:
-      - Restart sentinel
     # The block below runs under every one of these tags, so the jar must too,
     # or a tag filter loads a jar that was never downloaded.
     apply:
@@ -20,6 +15,11 @@
         - sentinel
         - opennms
         - pyroscope
+  vars:
+    prom_jmx_exporter_jar: "{{ _opennms_sentinel_jmx_exporter_jar }}"
+    prom_jmx_exporter_config_file: "{{ _opennms_sentinel_jmx_exporter_config_file }}"
+    prom_jmx_exporter_notify:
+      - Restart sentinel
   when: opennms_sentinel_jmx_exporter_port | int > 0
   tags:
     - configuration
