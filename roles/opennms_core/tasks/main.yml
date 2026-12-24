@@ -248,14 +248,6 @@
 - name: Install the JMX Prometheus exporter
   ansible.builtin.include_role:
     name: prom_jmx_exporter
-    apply:
-      tags:
-        - core
-  vars:
-    prom_jmx_exporter_jar: "{{ _opennms_core_jmx_exporter_jar }}"
-    prom_jmx_exporter_config_file: "{{ _opennms_core_jmx_exporter_config_file }}"
-    prom_jmx_exporter_notify:
-      - Restart opennms
     # Every tag opennms.conf renders under, applied to the inner tasks too, so
     # no tag filter writes the -javaagent option without installing the jar.
     apply:
@@ -265,6 +257,11 @@
         - jmx-prometheus-exporter
         - openjdk
         - opennms
+  vars:
+    prom_jmx_exporter_jar: "{{ _opennms_core_jmx_exporter_jar }}"
+    prom_jmx_exporter_config_file: "{{ _opennms_core_jmx_exporter_config_file }}"
+    prom_jmx_exporter_notify:
+      - Restart opennms
   when: opennms_core_jmx_exporter_port | int > 0
   tags:
     - configuration
