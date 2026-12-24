@@ -16,7 +16,7 @@ pyroscope_agent_url: "https://github.com/grafana/pyroscope-java/releases/downloa
 # No checksum asset is published alongside the jar, so this is the digest of the
 # artefact as downloaded. Renovate cannot derive it - a version bump has to
 # bring a new digest with it, which renovate.json says in the PR body.
-pyroscope_agent_sha256: sha256:ad738199a90734f7b8392bae1ab892027d411acb953ef1f00cd6e8e7c669ff8f
+pyroscope_agent_sha256: sha256:31532aadc816fae18203a40713b6f83585df031fab1b76e2188b93af091e4b92
 
 # Absolute path to install the agent to. No default is possible: Core's path is
 # fixed by upstream's launcher, which hardcodes

@@ -8,7 +8,7 @@ Ansible collection `indigo423.opennms`: deploys OpenNMS Horizon (Core, Minion, S
 pip install -r requirements-dev.txt && make deps   # tooling and collections
 make lint                 # ansible-lint, production profile; skipped rules in .ansible-lint
 make check-credentials    # no placeholder passwords in defaults or group_vars
-make check-urls           # every composed download URL in role defaults resolves
+make check-urls           # every composed download URL in role defaults resolves, every pinned digest matches its download
 make check-render         # rendered templates match tests/render/expected/ byte for byte
 make check-render-record  # re-record after an intended rendering change; read the diff
 make check-tags           # a tag filter cannot select a task without its registered inputs or an include without its inner tags; a component tag selects every task of its role

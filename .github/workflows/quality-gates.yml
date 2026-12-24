@@ -43,7 +43,8 @@ jobs:
     # Renders every *_url variable in role defaults through the same Jinja the
     # roles use, then HEADs it. Catches a version variable and its URL template
     # disagreeing about a tag prefix, which ansible-lint cannot see because the
-    # YAML is valid either way.
+    # YAML is valid either way. A URL with a pinned digest is downloaded and
+    # compared with it, which catches a version bump that kept the old digest.
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -55,7 +56,7 @@ jobs:
           python-version: '3.14'
       - name: Install the Python tooling
         run: pip install -r requirements-dev.txt
-      - name: Resolve composed download URLs
+      - name: Resolve composed download URLs and verify pinned digests
         run: make check-urls
 
   render-config:

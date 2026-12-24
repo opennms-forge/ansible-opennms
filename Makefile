@@ -7,7 +7,7 @@ help:
 	@echo "  deps                 Install the Ansible collections this repo depends on"
 	@echo "  lint                 Run ansible-lint against the production profile"
 	@echo "  check-credentials    Fail on plaintext placeholder credentials in defaults or group_vars"
-	@echo "  check-urls           Resolve every composed download URL in role defaults"
+	@echo "  check-urls           Resolve every composed download URL in role defaults and verify pinned digests"
 	@echo "  check-render         Compare rendered configuration to the recorded expectations"
 	@echo "  check-render-record  Re-record those expectations after an intended change"
 	@echo "  check-tags           Fail when a tag filter can select a task without what it depends on, or a component tag misses a task"
@@ -37,6 +37,8 @@ check-credentials:
 
 # Catches a version variable and its URL template disagreeing about a tag
 # prefix — a defect ansible-lint cannot see, since the YAML is valid either way.
+# Also downloads every file with a pinned <name>_sha256 and compares the digest,
+# so a version bump that keeps the old digest fails here and not on a host.
 check-urls:
 	ansible-playbook tests/check-download-urls.yml
 

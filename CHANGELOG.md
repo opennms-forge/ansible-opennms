@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Fixed
+- `pyroscope_agent_sha256` is the digest of agent 2.10.0. The version bump had kept the digest of 2.9.2, so every run that installed the agent stopped at the checksum. `make check-urls` now downloads each file with a pinned `<name>_sha256` and compares the digest, so such a bump fails in CI. (#351)
 - `--tags core`, `--tags minion` and `--tags sentinel` each select every task of their role. On a fresh host they skipped the JDK, the package repository, the ICMP setup and the clock check, and Core also its database and web setup, so the run failed with a package that could not be found. `make check-tags` now fails when a task of a component role is not reached by its tag. (#353)
 
 ### Changed
